@@ -21,8 +21,6 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- What is the part for a link's words called? `text.link.text` reads badly, and `alt` is for images. If it gets another
-  name, the location uses it too.
 - Does text in bold or italics get a tag of its own? If it counted as a wrapper, a bold word in a heading would lose its
   `text.heading` tag.
 - What is the address of a link or an image tagged as, next to its location? It isn't text people read.

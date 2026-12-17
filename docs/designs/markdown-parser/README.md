@@ -143,10 +143,13 @@ The title cells are named apart from the rest of their column, as in `location.t
 skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
 inside a normal cell, which an HTML table can have.
 
-A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The title is what shows
-when hovering over the link. In a level 2 heading, the words of a link are in `location.heading.h2.link.text`. They're
-tagged `text.link`, and not `text.heading`, because the link is their immediate wrapper. The words of links are often
-names, so people can skip them without skipping the sentences around them.
+A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The text is what people
+click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are tagged
+`text.link.text`, in `location.heading.h2.link.text`. They're often names, so people can skip them without skipping the
+sentences around them.
+
+`text.link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification.
+"Content" could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
 
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
