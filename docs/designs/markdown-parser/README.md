@@ -44,6 +44,7 @@ The parts:
 
 - **[Text](#text):** what people read, cleaned up so it can be checked, with a tag for what it belongs to.
 - **[Locations](#locations):** where a piece sits, such as in a list in a quote.
+- **[URLs](#urls):** tagged alike, wherever they are.
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
@@ -153,6 +154,12 @@ sentences around them.
 
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
+
+## URLs
+
+Every URL is tagged `url`, whether it's the address of a link, the address of an image, or written out in a sentence.
+The location says which one it is, so the tag doesn't repeat it. A URL in a sentence isn't tagged as text, because
+nobody reads it as words. One filter on `url` then covers them all.
 
 ## Inline code
 

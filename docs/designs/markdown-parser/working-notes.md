@@ -23,15 +23,13 @@ Tag names in the design and in these notes are placeholders.
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - Does text in bold or italics get a tag of its own? If it counted as a wrapper, a bold word in a heading would lose its
   `text.heading` tag.
-- What is the address of a link or an image tagged as, next to its location? It isn't text people read.
 - A word can run past a link, as in `[parser](address)s`. It should be checked as one word. Which tags does it get?
 - `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
-- Are URLs a family of their own? Which other pieces meant only for software are passed on, if any: keys such as
-  `[^note]`, and HTML tags and attributes?
+- What are keys such as `[^note]` tagged as? What about HTML tags and attributes?
 - Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
