@@ -75,8 +75,8 @@ word also fits a plain text document, where nothing more is known. A filter on `
 
 ## Locations
 
-A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing. A piece that isn't inside anything has none.
-Quotes and lists are locations.
+A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing. A
+piece that isn't inside anything has none. Quotes and lists are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -98,10 +98,15 @@ Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `
 quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can be in
 another language.
 
+Each kind of location is tagged once, however deep the nesting goes. Text in a list inside another list is in a list.
+The tags don't say how deep it is, or which location is inside the other. People choose what a spell checker looks at,
+and that doesn't take selectors as rich as the ones in CSS. If someone turns out to need the nesting, it can be added
+to the tags then.
+
 ## Inline code
 
-Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the parser adds
-nothing more.
+Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the
+parser adds nothing more.
 
 ## Embedded blocks
 

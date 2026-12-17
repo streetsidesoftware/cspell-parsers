@@ -89,6 +89,8 @@ Tag names in the design and in these notes are placeholders.
 
 - In the tree, an opening tag, the Markdown after it, and the closing tag are siblings. The parser has to connect them
   to know what is inside a `<blockquote>`.
+- The same goes for a Markdown list in a cell of an HTML table. A Markdown table's cells can't hold lists, quotes, or
+  other tables, so only HTML puts those in a table.
 - Without a blank line after the opening tag, the whole section is one HTML block, and Markdown in it isn't formatted.
   GitHub renders it the same way.
 
