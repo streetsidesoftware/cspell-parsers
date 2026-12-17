@@ -31,9 +31,10 @@ Tag names in the design and in these notes are placeholders.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
 - Which word goes in a code block's tag: our match, the author's word, or both, as with the file types?
-- Which other families of tags are there, besides `text`, `code`, and `location`? Links, images, math, front matter, HTML,
-  and comments are candidates.
-- Which tags do inline math and HTML comments get?
+- Is a code block marked `math` tagged `math.block`, like `$$`? GitHub shows both the same way.
+- Are URLs a family of their own? Which other pieces meant only for software are passed on, if any: keys such as
+  `[^note]`, HTML tags and attributes, and what follows the language on a code block?
+- Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
 ### Filtering and defaults
@@ -105,6 +106,15 @@ Tag names in the design and in these notes are placeholders.
   other tables, so only HTML puts those in a table.
 - Without a blank line after the opening tag, the whole section is one HTML block, and Markdown in it isn't formatted.
   GitHub renders it the same way.
+
+### What isn't words to read
+
+- **Written in another language:** code, math, front matter, and HTML. In Sätteri, math has to be turned on.
+- **Only meant for software:** URLs, keys such as `[guide][install]` and `[^note]`, HTML tags and attributes, and the line
+  that starts a code block. cspell skips URLs today, and checks footnote keys and HTML attributes.
+- **Looks like a word in a sentence:** GitHub names, emoji codes such as `:rocket:`, and `[!NOTE]`. Sätteri gives these as
+  ordinary text. cspell checks the names and the emoji codes today.
+- A URL written out in a sentence comes out as a link whose text is the URL.
 
 ### Link titles
 

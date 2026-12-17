@@ -174,6 +174,11 @@ Each block carries a hint for the receiver, in the field cspell's types already 
 A code block's tag includes its language, such as `code.block.ts`. People can then filter by language today, before
 cspell can hand a block to another parser.
 
+Code, math, front matter, and HTML each have their own family of tags, as in `code.block.ts`, `math.block`, and
+`frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
+choose differently for each. Someone who skips code may still want the title and description in the front matter
+checked.
+
 A code block's file types come from the word the author put on it:
 
 | On the block | File types     | Reason                                                                 |
