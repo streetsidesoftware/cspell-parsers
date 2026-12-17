@@ -1,0 +1,7 @@
+{
+  "name": "@internal/parser-markdown-samples",
+  "private": true,
+  "devDependencies": {
+    "@cspell/parser-markdown": "workspace:*"
+  }
+}

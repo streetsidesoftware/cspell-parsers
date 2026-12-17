@@ -1,0 +1,438 @@
+import type { MarkdownNode } from './markdownTree.ts';
+import { parseMarkdown } from './satteri/index.ts';
+import type { Unit } from './sourceText.ts';
+import { align, decode, makeUnit, splitUnits, textOf } from './sourceText.ts';
+
+/** What a piece is. Only tests use it. It isn't a tag, and it isn't given to cspell. */
+export type PieceKind =
+  | 'text'
+  | 'linkText'
+  | 'alt'
+  | 'url'
+  | 'title'
+  | 'inlineCode'
+  | 'code'
+  | 'codeMeta'
+  | 'inlineMath'
+  | 'math'
+  | 'frontMatter'
+  | 'html';
+
+export interface Piece {
+  readonly kind: PieceKind;
+  readonly units: readonly Unit[];
+  /** True if the text wasn't found in the source, so all of it points at the whole Markdown construct. */
+  readonly isApproximate?: boolean;
+}
+
+/** Splits a Markdown file into pieces of clean text. It never recurses, since blocks can be nested thousands deep. */
+export function* collectPieces(source: string, root: MarkdownNode): Generator<Piece> {
+  const stack = [root];
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    switch (node.type) {
+      case 'paragraph':
+      case 'heading':
+      case 'tableCell':
+        yield* collectInlinePieces(source, node.children ?? []);
+        break;
+      case 'code':
+        yield* codeBlock(source, node, 'code');
+        break;
+      case 'math':
+        yield* codeBlock(source, node, 'math');
+        break;
+      case 'yaml':
+      case 'toml':
+        yield* valuePiece(source, node, 'frontMatter', alignBlock(source, node));
+        break;
+      case 'html':
+        yield* html(source, node);
+        break;
+      case 'definition':
+        yield* linkTarget(source, node, findLabelEnd(source, startOf(node), endOf(node)) + 2, endOf(node));
+        break;
+      default:
+        pushReversed(stack, node.children);
+    }
+  }
+}
+
+function startOf(node: MarkdownNode): number {
+  return node.position?.start.offset ?? 0;
+}
+
+function endOf(node: MarkdownNode): number {
+  return node.position?.end.offset ?? startOf(node);
+}
+
+function pushReversed<T>(stack: T[], items: readonly T[] = []): void {
+  for (let i = items.length - 1; i >= 0; i--) stack.push(items[i] as T);
+}
+
+/** Yields the piece for a node's `value`, pointing at the whole node if `units` couldn't be found. */
+function* valuePiece(
+  source: string,
+  node: MarkdownNode,
+  kind: PieceKind,
+  units: Unit[] | undefined,
+  value: string | null | undefined = node.value,
+): Generator<Piece> {
+  if (!value) return;
+  yield units ? { kind, units } : { kind, units: approximate(source, node, value), isApproximate: true };
+}
+
+function approximate(source: string, node: MarkdownNode, value: string): Unit[] {
+  return [makeUnit(source, startOf(node), endOf(node), value)];
+}
+
+// Blocks
+
+const fence = /^ {0,3}(?:`{3,}|~{3,}|\${2,}|---|\+\+\+)/;
+
+function* codeBlock(source: string, node: MarkdownNode, kind: 'code' | 'math'): Generator<Piece> {
+  const meta = node.meta?.trim();
+  if (meta) {
+    const start = startOf(node);
+    const lineLength = /^[^\r\n]*/.exec(source.slice(start, endOf(node)))?.[0].length ?? 0;
+    yield* valuePiece(source, node, 'codeMeta', alignEnd(source, start, start + lineLength, meta), meta);
+  }
+  yield* valuePiece(source, node, kind, alignBlock(source, node));
+}
+
+/** Finds `value` at the end of a line, such as the words after the language of a code block. */
+function alignEnd(source: string, start: number, lineEnd: number, value: string): Unit[] | undefined {
+  const units = decode(source, start, lineEnd, 'text');
+  const text = textOf(units).trimEnd();
+  if (!text.endsWith(value)) return undefined;
+  return splitUnits(source, splitUnits(source, units, text.length)[0], text.length - value.length)[1];
+}
+
+/** Aligns a block whose content is whole lines, with or without a fence around it. */
+function alignBlock(source: string, node: MarkdownNode): Unit[] | undefined {
+  const { value = '' } = node;
+  const start = startOf(node);
+  const end = endOf(node);
+  const options = { notation: 'literal', allowMoreLines: true } as const;
+  const firstLine = /^[^\r\n]*(?:\r\n|\n|\r)?/.exec(source.slice(start, end))?.[0] ?? '';
+  const fenced = fence.test(firstLine) && align(source, start + firstLine.length, end, value, options);
+  return fenced || align(source, start, end, value, options);
+}
+
+function* html(source: string, node: MarkdownNode): Generator<Piece> {
+  const units = align(source, startOf(node), endOf(node), node.value ?? '', {
+    notation: 'literal',
+    allowMoreLines: true,
+  });
+  yield* valuePiece(source, node, 'html', units);
+}
+
+// Inline content
+
+/** A run of text, or another piece that stands between two runs. */
+type InlineItem = Run | Piece;
+
+interface Run {
+  readonly kind: 'text' | 'linkText';
+  units: Unit[];
+  isApproximate?: boolean;
+  /** True if only the edge of a link is between this run and the previous one, so a word can continue into it. */
+  readonly continues: boolean;
+}
+
+/** Collects the pieces of a paragraph, heading, or cell. */
+function collectInlinePieces(source: string, nodes: readonly MarkdownNode[]): Iterable<Piece> {
+  const items: InlineItem[] = [];
+  const runs: Run[] = [];
+  let run: Run | undefined;
+  let continues = false;
+  let kind: Run['kind'] = 'text';
+
+  const addUnits = (units: readonly Unit[], isApproximate = false) => {
+    if (!run) {
+      run = { kind, units: [], continues };
+      items.push(run);
+      runs.push(run);
+    }
+    for (const unit of units) run.units.push(unit);
+    if (isApproximate) run.isApproximate = true;
+  };
+  const addPieces = (pieces: Iterable<Piece>) => {
+    run = undefined;
+    continues = false;
+    for (const piece of pieces) items.push(piece);
+  };
+
+  /** A function runs after the nodes before it. */
+  const stack: (MarkdownNode | (() => void))[] = [];
+  pushReversed(stack, nodes);
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    if (typeof node === 'function') {
+      node();
+      continue;
+    }
+    const current = node;
+    switch (node.type) {
+      case 'text': {
+        const units = alignText(source, node);
+        addUnits(units ?? approximate(source, node, node.value ?? ''), !units);
+        break;
+      }
+      case 'break':
+        addUnits([makeUnit(source, startOf(node), endOf(node), '\n')]);
+        break;
+      case 'inlineCode':
+        addPieces(valuePiece(source, node, 'inlineCode', alignSpan(source, node, '`')));
+        break;
+      case 'inlineMath':
+        addPieces(valuePiece(source, node, 'inlineMath', alignSpan(source, node, '$')));
+        break;
+      case 'html':
+        addPieces(html(source, node));
+        break;
+      case 'image':
+      case 'imageReference':
+        addPieces(image(source, node));
+        break;
+      case 'link':
+      case 'linkReference':
+        if (source[startOf(node)] !== '[') {
+          addPieces(writtenOutUrl(source, node));
+          break;
+        }
+        run = undefined;
+        continues = true;
+        kind = 'linkText';
+        stack.push(() => {
+          run = undefined;
+          continues = true;
+          kind = 'text';
+          if (current.type !== 'link') return;
+          const lastChild = current.children?.at(-1);
+          const textEnd = lastChild ? endOf(lastChild) : startOf(current) + 1;
+          const labelEnd = source.indexOf('](', textEnd);
+          for (const piece of linkTarget(source, current, labelEnd + 2, endOf(current) - 1)) items.push(piece);
+        });
+        pushReversed(stack, node.children);
+        break;
+      default:
+        if (node.children) pushReversed(stack, node.children);
+        // Anything else has nothing to check, such as a reference to a footnote.
+        else addPieces([]);
+    }
+  }
+  joinWords(source, runs);
+  // Between two links there's often nothing but a space.
+  return items.filter((item) => item.units.some((unit) => /\S/.test(unit.text)));
+}
+
+function alignText(source: string, node: MarkdownNode): Unit[] | undefined {
+  const { value = '' } = node;
+  return (
+    align(source, startOf(node), endOf(node), value, { notation: 'text' }) ??
+    align(source, startOf(node), endOf(node), value, { notation: 'literal' })
+  );
+}
+
+const wordEnd = /[\p{L}\p{M}]$/u;
+const wordStart = /^[\p{L}\p{M}'’]+/u;
+
+/** Moves the rest of a word that crosses the edge of a link to the run it starts in, as in `[parser](address)s`. */
+function joinWords(source: string, runs: readonly Run[]): void {
+  let previous: Run | undefined;
+  for (const run of runs) {
+    if (previous && run.continues && wordEnd.test(previous.units.at(-1)?.text.slice(-2) ?? '')) {
+      const text = textOf(run.units);
+      const rest = wordStart.exec(text)?.[0].replace(/['’]+$/, '') ?? '';
+      const [moved, kept] = splitUnits(source, run.units, rest.length);
+      for (const unit of moved) previous.units.push(unit);
+      run.units = kept;
+      if (!kept.length) continue;
+    }
+    previous = run;
+  }
+}
+
+/** Aligns inline code or math, which can be fenced by any number of `marker`. */
+function alignSpan(source: string, node: MarkdownNode, marker: string): Unit[] | undefined {
+  const { value = '' } = node;
+  let start = startOf(node);
+  let end = endOf(node);
+  while (source[start] === marker && source[end - 1] === marker && end - start >= 2) {
+    start++;
+    end--;
+  }
+  const alignContent = (from: number, to: number) =>
+    align(source, from, to, value, { notation: 'literal' }) ??
+    align(source, from, to, value, { notation: 'tableCell' });
+  // A line break next to the markers counts as a space, and one space is removed on each side.
+  const content = source.slice(start, end);
+  const firstBreak = /^(?:\r\n|\n|\r)?/.exec(content)?.[0].length ?? 0;
+  const lastBreak = /(?:\r\n|\n|\r)?[ \t>]*$/.exec(content)?.[0].length ?? 0;
+  return (
+    alignContent(start, end) ??
+    alignContent(start + firstBreak, end) ??
+    alignContent(start + firstBreak, end - lastBreak)
+  );
+}
+
+// Links and images
+
+/** An address written out in a sentence, as in `<https://example.com>`. The library can add a protocol to its `url`. */
+function* writtenOutUrl(source: string, node: MarkdownNode): Generator<Piece> {
+  const isBracketed = source[startOf(node)] === '<';
+  const start = startOf(node) + (isBracketed ? 1 : 0);
+  const end = endOf(node) - (isBracketed ? 1 : 0);
+  yield { kind: 'url', units: [makeUnit(source, start, end, source.slice(start, end))] };
+}
+
+function* image(source: string, node: MarkdownNode): Generator<Piece> {
+  const { start, labelEnd, units } = findAlt(source, node);
+  yield* valuePiece(source, node, 'alt', units, node.alt);
+  if (node.type === 'image') yield* linkTarget(source, node, (labelEnd ?? start) + 2, endOf(node) - 1);
+}
+
+/**
+ * Yields the address and title of a link, image, or definition.
+ * The library gives both without a position. They're read from `start`, and compared with what it gave.
+ */
+function* linkTarget(source: string, node: MarkdownNode, start: number, end: number): Generator<Piece> {
+  const from = skipBlanks(source, start, end);
+  const to = findAddressEnd(source, from, end);
+  const isBracketed = source[from] === '<';
+  const url = decode(source, isBracketed ? from + 1 : from, isBracketed ? to - 1 : to, 'text');
+  const isFound = textOf(url) === (node.url ?? '');
+  yield* valuePiece(source, node, 'url', isFound ? url : undefined, node.url);
+
+  if (!node.title) return;
+  const titleStart = skipBlanks(source, to, end) + 1;
+  let titleEnd = end;
+  while (titleEnd > titleStart && /[ \t\r\n>]/.test(source[titleEnd - 1] ?? '')) titleEnd--;
+  const title = isFound ? align(source, titleStart, titleEnd - 1, node.title, { notation: 'text' }) : undefined;
+  yield* valuePiece(source, node, 'title', title, node.title);
+}
+
+/** Skips spaces and line breaks, with the quote markers that can follow a line break. */
+function skipBlanks(source: string, start: number, end: number): number {
+  let i = start;
+  let isNewLine = false;
+  for (; i < end; i++) {
+    const c = source[i];
+    if (c === '\n' || c === '\r') isNewLine = true;
+    else if (c !== ' ' && c !== '\t' && !(c === '>' && isNewLine)) break;
+  }
+  return i;
+}
+
+function findAddressEnd(source: string, start: number, end: number): number {
+  const isBracketed = source[start] === '<';
+  let depth = 0;
+  for (let i = start; i < end; i++) {
+    const c = source[i] ?? '';
+    if (c === '\\') i++;
+    else if (isBracketed) {
+      if (c === '>') return i + 1;
+    } else if (c <= ' ') return i;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth < 0) return i;
+  }
+  return end;
+}
+
+/** Finds the `]:` of a definition. A label can't contain a bracket that isn't escaped. */
+function findLabelEnd(source: string, start: number, end: number): number {
+  for (let i = start; i < end; i++) {
+    if (source[i] === '\\') i++;
+    else if (source[i] === ']') return i;
+  }
+  return end;
+}
+
+/** Images in the alt text of images. Each level parses the rest again, so this keeps the work bounded. */
+const MAX_ALT_DEPTH = 8;
+/** How many closing brackets are tried as the end of an alt text. */
+const MAX_ALT_ENDS = 8;
+
+interface Alt {
+  readonly start: number;
+  /** Where the `]` after the alt text is, if it was found. */
+  readonly labelEnd?: number;
+  readonly units?: Unit[];
+}
+
+/**
+ * Finds the alt text of an image. The library gives it as plain text, without any formatting, and without positions.
+ * Parses what's between the brackets again, and checks that its text is the same.
+ */
+function findAlt(source: string, node: MarkdownNode, depth = 0): Alt {
+  const start = startOf(node) + 2;
+  if (depth > MAX_ALT_DEPTH) return { start };
+  let firstEnd: number | undefined;
+  let tries = 0;
+  for (const labelEnd of labelEnds(source, start, endOf(node), node.type === 'image' ? '(' : undefined)) {
+    firstEnd ??= labelEnd;
+    const units = alignAlt(source, start, labelEnd, node.alt ?? '', depth);
+    if (units) return { start, labelEnd, units };
+    if (++tries === MAX_ALT_ENDS) break;
+  }
+  return firstEnd === undefined ? { start } : { start, labelEnd: firstEnd };
+}
+
+/** Yields each `]` that can end a label, starting with the first one whose brackets are balanced. */
+function* labelEnds(source: string, start: number, end: number, next: string | undefined): Generator<number> {
+  const unbalanced: number[] = [];
+  let depth = 0;
+  for (let i = start; i < end; i++) {
+    const c = source[i];
+    if (c === '\\') i++;
+    else if (c === '[') depth++;
+    else if (c === ']') {
+      const canEnd = !next || source[i + 1] === next;
+      if (depth > 0) {
+        depth--;
+        if (canEnd && unbalanced.length < MAX_ALT_ENDS) unbalanced.push(i);
+      } else if (canEnd) yield i;
+    }
+  }
+  yield* unbalanced;
+}
+
+function alignAlt(source: string, start: number, end: number, alt: string, depth: number): Unit[] | undefined {
+  // Between quotes, the text can't start a list or a heading, and keeps its spaces.
+  // Quote markers become spaces, so every position still matches.
+  const text = source.slice(start, end).replace(/(?<=[\r\n])[ \t>]+/g, (prefix) => ' '.repeat(prefix.length));
+  const quoted = `"${text}"`;
+  const shift = start - 1;
+  const units: Unit[] = [];
+  const stack: MarkdownNode[] = [parseMarkdown(quoted)];
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    if (node.children) {
+      pushReversed(stack, node.children);
+      continue;
+    }
+    const found = alignAltNode(quoted, node, depth);
+    if (!found) return undefined;
+    for (const unit of found) units.push({ ...unit, start: unit.start + shift, end: unit.end + shift });
+  }
+  if (textOf(units) !== `"${alt}"`) return undefined;
+  return splitUnits(source, splitUnits(source, units, 1)[1], alt.length)[0];
+}
+
+function alignAltNode(source: string, node: MarkdownNode, depth: number): Unit[] | undefined {
+  switch (node.type) {
+    case 'text':
+      return alignText(source, node);
+    case 'inlineCode':
+      return alignSpan(source, node, '`');
+    case 'inlineMath':
+      // Sätteri leaves math out of the alt text.
+      return [];
+    case 'html':
+      return [makeUnit(source, startOf(node), endOf(node), node.value ?? '')];
+    case 'break':
+      return [makeUnit(source, startOf(node), endOf(node), '\n')];
+    case 'image':
+    case 'imageReference':
+      return findAlt(source, node, depth + 1).units;
+  }
+  return undefined;
+}

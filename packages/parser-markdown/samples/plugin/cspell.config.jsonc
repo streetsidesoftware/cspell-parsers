@@ -1,0 +1,9 @@
+{
+  "import": ["@cspell/parser-markdown"],
+  "languageSettings": [
+    {
+      "languageId": "markdown",
+      "parser": "markdown",
+    },
+  ],
+}
