@@ -79,8 +79,8 @@ word also fits a plain text document, where nothing more is known. A filter on `
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
-is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, and links are
-locations.
+is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links, and
+images are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -125,6 +125,9 @@ A link is part of the path too, followed by the part of the link: `text`, `title
 when hovering over the link. In a level 2 heading, the words of a link are in `location.heading.h2.link.text`. They're
 tagged `text.link`, and not `text.heading`, because the link is the closest thing they belong to. The words of links are
 often names, so people can skip them without skipping the sentences around them.
+
+Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
+a link, such as a badge, has both in its path: `location.link.text.image.alt`.
 
 ## Inline code
 

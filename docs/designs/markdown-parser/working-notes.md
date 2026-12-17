@@ -22,8 +22,7 @@ Tag names in the design and in these notes are placeholders.
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - Does text in bold or italics get a tag of its own?
-- Do images work like links, with `text`, `title`, and `address`? What is the alt text called?
-- What is a link's address tagged as, next to its location? It isn't text people read.
+- What is the address of a link or an image tagged as, next to its location? It isn't text people read.
 - A word can run past a link, as in `[parser](address)s`. It should be checked as one word. Which tags does it get?
 - `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there? What is an ordinary paragraph's tag?
