@@ -5,6 +5,7 @@ import { commonmark } from 'commonmark.json';
 import { markdownToMdast } from 'satteri';
 import { describe, expect, it, vi } from 'vitest';
 
+import { parseMdastWire } from './binding.ts';
 import { decodeCharacterReference, parseMarkdown } from './index.ts';
 
 const varied = readFileSync(join(import.meta.dirname, '../../fixtures/varied.md'), 'utf8');
@@ -27,6 +28,15 @@ describe('parseMarkdown', () => {
     const fresh = await import('./index.ts');
     expect(fresh.parseMarkdown('one').children).toHaveLength(1);
     expect(emitWarning).not.toHaveBeenCalled();
+  });
+});
+
+describe('parseMdastWire', () => {
+  it('works again after an error, and leaves no listener behind', () => {
+    const listeners = process.listenerCount('beforeExit');
+    expect(() => parseMdastWire(undefined as never, 0)).toThrow();
+    expect(parseMdastWire('one', 0).length).toBeGreaterThan(0);
+    expect(process.listenerCount('beforeExit')).toBe(listeners);
   });
 });
 

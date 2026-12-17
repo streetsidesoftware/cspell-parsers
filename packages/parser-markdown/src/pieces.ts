@@ -378,7 +378,8 @@ function findAddressEnd(source: string, start: number, end: number): number {
   let depth = 0;
   for (let i = start; i < end; i++) {
     const c = source[i] ?? '';
-    if (c === '\\') i++;
+    // A space or line break can't be escaped, so it ends the address, as in `[docs](C:\docs\ "Title")`.
+    if (c === '\\' && /\S/.test(source[i + 1] ?? '')) i++;
     else if (isBracketed) {
       if (c === '>') return i + 1;
     } else if (c <= ' ') return i;

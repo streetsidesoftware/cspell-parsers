@@ -89,6 +89,8 @@ describe('links and images', () => {
     ['> ![one\n> two](u)', 'alt one\ntwo|url u'],
     ['![- one [two](x) ![three](y)](u)', 'alt - one two three|url u'],
     ['[![alt](i "t")](u)', 'alt alt|url i|title t|url u'],
+    [String.raw`[guide](C:\docs\ "The title")`, String.raw`linkText guide|url C:\docs\|title The title`],
+    ['[guide]: C:\\docs\\\n"The title"', String.raw`url C:\docs\|title The title`],
     ['<https://a.b> www.c.d e@f.gh', 'url https://a.b|url www.c.d|url e@f.gh'],
   ])('%j', (source, expected) => {
     expect(
