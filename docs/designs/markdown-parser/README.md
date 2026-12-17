@@ -171,10 +171,11 @@ Each block carries a hint for the receiver, in the field cspell's types already 
 - **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
   right configuration is found.
 
-A code block's tag includes its language, such as `code.block.ts`. People can then filter by language today, before
-cspell can hand a block to another parser.
+The code in a code block is tagged with its language, as in `code.block.content.ts`. People can then filter by language
+today, before cspell can hand a block to another parser. The language comes last because it can be any word. Everything
+before it is a fixed name, so a filter on `code.block.content` reaches all code, whatever its language.
 
-Code, math, front matter, and HTML each have their own family of tags, as in `code.block.ts`, `math.block`, and
+Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content.ts`, `math.block`, and
 `frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
 choose differently for each. Someone who skips code may still want the title and description in the front matter
 checked.
