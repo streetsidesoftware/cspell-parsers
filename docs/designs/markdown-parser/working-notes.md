@@ -108,9 +108,7 @@ Tag names in the design and in these notes are placeholders.
 
 ### Link titles
 
-- A title can be written as `"title"`, `'title'`, or `(title)` after the address.
-- Some Markdown is said to support `[text](address <title>)`. Sätteri, micromark, and GitHub don't read that as a link.
-  They give the text between the brackets as ordinary text, and `<title>` isn't read as a title.
+A title comes after the address, as `"title"`, `'title'`, or `(title)`. Sätteri reads all three.
 
 ### Tag names elsewhere
 
