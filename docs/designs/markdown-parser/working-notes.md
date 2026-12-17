@@ -37,6 +37,11 @@ Tag names in the design and in these notes are placeholders.
 
 ### Filtering and defaults
 
+- Should a narrower filter be applied before a wider one, whatever their segments? By the design's order, some narrower
+  filters are never applied. In `{ '*.module': false, module: true }`, the second one isn't, because `*.module` also
+  matches everything that `module` matches, and has more segments. Filters with `!` have the same problem, since a longer
+  tag after `!` leaves out less. Comparing filters pair by pair can go around in a circle, so the wider ones have to be
+  dropped first, among those that match the piece. This would also settle the next question.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
   `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
   has the same problem.
