@@ -87,8 +87,16 @@ The tag never looks further up. The words of a link in a heading belong to the l
 What's around the wrapper is up to the location. That way, people who want one kind of text need only one tag, and
 nesting matters only to those who ask for it.
 
-A paragraph counts only when nothing else is around the text, as `text.paragraph`. Markdown also puts a paragraph inside
-quotes and lists, so `text.quote` and `text.list` would otherwise hardly ever be used.
+A paragraph isn't a wrapper. Ordinary text is just `text`, as in a plain text document. Otherwise, the tag would depend
+on how someone wrote the same thing. In this cell, both sentences are `text.table.c1`:
+
+```html
+<td>
+  This is some text.
+
+  <p>So is this.</p>
+</td>
+```
 
 ## Locations
 
