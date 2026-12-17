@@ -216,8 +216,9 @@ More filters (not every parser has all of these tags):
 
 When several filters match the same text, only one is applied:
 
-1. The one that names the most tags.
-1. If they're equal, the one with the longest path: `comment.line` is applied before `comment`.
+1. The one that names the most tags. A tag with `!` counts, and so does a `*` next to another tag.
+1. If they're equal, the one with the most segments, which are the names between the periods: `comment.line` has two,
+   and `comment` has one. The segments of all the tags in a filter are added up.
 1. If they're still equal, the last one written. The exception is a filter that matches only a part of what the other
    one matches, such as `comment.line` and `comment.l*`. Then the narrower one is applied.
 

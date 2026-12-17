@@ -50,8 +50,8 @@ export function createParsedTextFilter(
   };
 
   function keepsTags(tags: ParsedTags): boolean {
-    const names = Object.keys(tags).filter((tag) => tags[tag]);
-    return applyFilters(filters, names) ?? wildcard ?? applyFilters(defaults, names) ?? true;
+    const tagNames = Object.keys(tags).filter((tag) => tags[tag]);
+    return applyFilters(filters, tagNames) ?? wildcard ?? applyFilters(defaults, tagNames) ?? true;
   }
 }
 
@@ -96,9 +96,9 @@ function createFilter(filterTags: readonly FilterTag[], value: boolean): Filter 
  * For now it doesn't, so `a.*.b` isn't applied before the more exact `a.b`.
  */
 function countSegments(pattern: string): number {
-  const names = splitTagPattern(pattern);
-  if (names.length === 1 && names[0] === '*') return 0;
-  return names.filter((name, i) => name !== '*' || i === 0 || i === names.length - 1).length;
+  const segments = splitTagPattern(pattern);
+  if (segments.length === 1 && segments[0] === '*') return 0;
+  return segments.filter((segment, i) => segment !== '*' || i === 0 || i === segments.length - 1).length;
 }
 
 /** Puts the filters in the order to try them: most tags, then most segments, then the last one written. */
@@ -130,12 +130,12 @@ function isFilterTagWithin(a: FilterTag, b: FilterTag): boolean {
 }
 
 /** Returns the value of the filter that applies to a piece, or `undefined` if none matches. */
-function applyFilters(ranked: readonly RankedFilter[], tags: readonly string[]): boolean | undefined {
+function applyFilters(ranked: readonly RankedFilter[], tagNames: readonly string[]): boolean | undefined {
   return ranked.find(
-    (filter) => matchesTags(filter, tags) && !filter.narrower.some((other) => matchesTags(other, tags)),
+    (filter) => matchesTags(filter, tagNames) && !filter.narrower.some((other) => matchesTags(other, tagNames)),
   )?.value;
 }
 
-function matchesTags(filter: Filter, tags: readonly string[]): boolean {
-  return filter.filterTags.every((filterTag) => tags.some(filterTag.matchesTag) !== filterTag.negated);
+function matchesTags(filter: Filter, tagNames: readonly string[]): boolean {
+  return filter.filterTags.every((filterTag) => tagNames.some(filterTag.matchesTag) !== filterTag.negated);
 }

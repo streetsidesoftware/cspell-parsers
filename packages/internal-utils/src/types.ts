@@ -42,8 +42,11 @@ export type TagPattern = string;
 /**
  * Chooses which tagged text to check.
  *
- * When several filters match, the one that names the most tags is applied, then the one with the longest path, then the
- * last one written.
+ * When several filters match, only one is applied:
+ *
+ * 1. The one that names the most tags. A tag with `!` counts, and so does a `*` next to another tag.
+ * 2. If they're equal, the one with the most segments, added up over all its tags. `comment.line` has two.
+ * 3. If they're still equal, the last one written, unless the other matches only a part of what it matches.
  */
 // Declared here rather than imported from cspell's `ValidationTags`, since filtering is this repo's own behavior.
 export interface TagFilterOptions {
