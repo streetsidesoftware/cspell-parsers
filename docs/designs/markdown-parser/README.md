@@ -43,7 +43,7 @@ customizePlugin({ tags: { 'location.quote': false, 'code.inline': false } });
 The parts:
 
 - **[Text](#text):** what people read, cleaned up so it can be checked, with a tag for what it belongs to.
-- **[Locations](#locations):** everything a piece sits in, such as a quote or a list.
+- **[Locations](#locations):** where a piece sits, such as in a list in a quote.
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
@@ -56,14 +56,14 @@ The decisions this rests on:
   could read it.
 - **The parser never calls another parser.** It passes a block on whole and says what it is. Whoever receives it decides
   what to do with it, so this parser doesn't need to know which other parsers exist.
-- **The tags are useful on their own.** cspell can't hand a block to another parser yet, or choose settings by tag. Until
-  it can, people can already filter by tag.
+- **The tags are useful on their own.** cspell can't hand a block to another parser yet, or choose settings by tag.
+  Until it can, people can already filter by tag.
 - **Everything that applies is checked by default.** The whole document is what this parser is for, code included. The
   recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
   in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
   hand them to a parser for their language.
-- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in
-  quotes", and today's filter can't. The parsers share one filter, so the change reaches all of them.
+- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in quotes",
+  and today's filter can't. The parsers share one filter, so the change reaches all of them.
 
 ## Text
 
@@ -75,8 +75,9 @@ word also fits a plain text document, where nothing more is known. A filter on `
 
 ## Locations
 
-A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing. A
-piece that isn't inside anything has none. Quotes and lists are locations.
+A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
+is in `location.quote.list`. As with the other tags, the piece also gets the shorter ones the path starts with, such as
+`location.quote`. A piece that isn't inside anything has none. Quotes, lists, and tables are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -88,20 +89,22 @@ Together, the two kinds of tags tell apart the text of a thing and everything in
 > - Install the server
 ```
 
-| Text               | What it is     | Where it sits                     |
-| ------------------ | -------------- | --------------------------------- |
-| Setup              | `text.heading` | `location.quote`                  |
-| Read this first.   | `text.quote`   | `location.quote`                  |
-| Install the server | `text.list`    | `location.quote`, `location.list` |
+| Text               | What it is     | Where it sits         |
+| ------------------ | -------------- | --------------------- |
+| Setup              | `text.heading` | `location.quote`      |
+| Read this first.   | `text.quote`   | `location.quote`      |
+| Install the server | `text.list`    | `location.quote.list` |
 
-Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in the
-quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can be in
-another language.
+Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in
+the quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can
+be in another language.
 
-Each kind of location is tagged once, however deep the nesting goes. Text in a list inside another list is in a list.
-The tags don't say how deep it is, or which location is inside the other. People choose what a spell checker looks at,
-and that doesn't take selectors as rich as the ones in CSS. If someone turns out to need the nesting, it can be added
-to the tags then.
+The path keeps the order, because separate tags can't tell a list in a table from a table in a list. With the order in
+the tag, people can write that as one simple filter. The aim is to let people choose what a spell checker looks at, not
+to offer selectors as rich as the ones in CSS.
+
+A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
+so people may want to skip it, along with the code and links in it. A tag for the kind of text wouldn't reach those.
 
 ## Inline code
 
@@ -120,8 +123,8 @@ Each block carries a hint for the receiver, in the field cspell's types already 
 - **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
   right configuration is found.
 
-A code block's tag includes its language, such as `code.block.ts`. People can then filter by language today, before cspell
-can hand a block to another parser.
+A code block's tag includes its language, such as `code.block.ts`. People can then filter by language today, before
+cspell can hand a block to another parser.
 
 A code block's file types come from the word the author put on it:
 
@@ -132,8 +135,8 @@ A code block's file types come from the word the author put on it:
 | `mermaid`    | `mermaid`      | No match, so the author's word is the type, and users can configure it |
 | No word      | `plaintext`    | It's a block of text                                                   |
 
-The receiver's configuration decides which parser is used, because only the user knows which parsers they have. The order
-of the file types isn't meant to decide it, so this parser doesn't rely on it.
+The receiver's configuration decides which parser is used, because only the user knows which parsers they have. The
+order of the file types isn't meant to decide it, so this parser doesn't rely on it.
 
 ## HTML
 
@@ -152,21 +155,27 @@ HTML.
 What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The tag filter
 was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers here.
 
-A filter can therefore name several tags, joined with `&`. This skips quotes, except the lists in them:
+A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
 
 ```js
-{ 'location.quote': false, 'location.quote & location.list': true }
+{ 'location.quote': false, 'code.inline & location.quote': true }
 ```
 
-It matches a piece that has all the tags, whichever location is inside the other. A `*` stands for any tag, so
-`location.quote & *` covers everything in a quote.
+It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.quote & *`
+covers everything in a quote.
+
+Within a tag, a `*` works on the names between the periods:
+
+- **On its own between periods**, it crosses nesting. `location.quote.*.table` reaches a table in a list in a quote.
+- **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
+  match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
 When more than one filter matches a piece:
 
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
    counts here.
 2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
-   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & location.list` is
+   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & code.inline` is
    applied before `location.quote & *`. Inside a name it counts as usual, so `comment.*` has two.
 3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
    same way.
@@ -176,10 +185,11 @@ today. There, the longer one really is more specific.
 
 A `*` with nothing else is used only when no other filter matches.
 
-The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people can
-put any word on a block, so there's no complete list.
+The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people
+can put any word on a block, so there's no complete list.
 
 Existing filters can give a different result in the other parsers:
 
 - where two unrelated tags disagree;
-- where a pattern such as `*.doc` disagrees with a shorter tag such as `comment`.
+- where a pattern such as `*.doc` disagrees with a shorter tag such as `comment`;
+- where a `*` is part of a name and matches across a period today, such as `comment.*doc`.
