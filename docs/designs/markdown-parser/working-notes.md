@@ -29,6 +29,7 @@ Tag names in the design and in these notes are placeholders.
 ### Embedded blocks
 
 - Where does the list that matches names to file types live: in `@cspell/filetypes`, or in a new library it uses?
+- Which extension does a block get when its word isn't matched, such as `mermaid`? cspell's type requires one.
 - What is the second file type for front matter called, next to `yaml`? Does math get a second one too?
 
 ### HTML and links
@@ -46,7 +47,7 @@ Tag names in the design and in these notes are placeholders.
 ### For cspell, when it hands blocks to other parsers
 
 - With several file types, cspell 10.7.0 goes by the order of the types to pick a parser, not by the order of the
-  settings.
+  settings. The last type that has a parser is used, so `go,golang` uses the one for `golang`.
 - An override for `*.md` also matches `README.md/1.ts`. If it sets a `languageId`, that replaces the block's own type.
 
 ## Notes
@@ -67,7 +68,8 @@ Tag names in the design and in these notes are placeholders.
   - It doesn't find `python` or `rust`, although those are its own names for file types.
   - It has nothing for `golang`, `shell`, `c#`, or `console`.
 - GitHub's [Linguist](https://github.com/github-linguist/linguist) has 869 languages, with about 1,330 names and aliases
-  and their extensions. It's MIT licensed. It covers `golang`, `shell`, and `c#`.
+  and their extensions. It's MIT licensed. It covers `golang`, `shell`, `c#`, and
+  `console`, which it calls ShellSession.
 
 ### HTML in Markdown
 
@@ -80,7 +82,8 @@ Tag names in the design and in these notes are placeholders.
 
 - A filter applied to a set of tags gives the same answer every time, so the answer can be kept. A scratch version took
   about 40 ms for 5 million pieces.
-- Comparing lengths still makes sense between two patterns for the same tag, such as `comment.b*` and `comment.*`.
+- The test "still applies exact and prefix rules alongside general ones" in `customize.test.ts` expects `comment` to be
+  applied before `*.doc`. Counting segments reverses that.
 
 ### Sätteri 0.11.7
 

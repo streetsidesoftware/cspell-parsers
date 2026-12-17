@@ -5,8 +5,8 @@
 cspell checks a Markdown file as one long piece of text. It skips link addresses, but otherwise treats everything alike:
 
 - Inline code and code blocks are checked like ordinary sentences, so names and commands are reported as mistakes.
-- Nobody can say "skip quotes" or "check only the headers", because cspell doesn't know where they are.
-- Nothing tells cspell that a code block is TypeScript, or that a quote sits in a table.
+- Skipping a part of the document, such as code blocks or quotes, takes a regular expression that finds it.
+- Nothing tells cspell that a code block is TypeScript, or that a table sits in a quote.
 
 The parser is for people who write documentation in Markdown, mainly on GitHub. It's also for whatever receives its
 output. Today that's cspell. Later, it could be a cspell that hands each code block to a parser for its language, or
@@ -19,7 +19,8 @@ The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX w
 The parser splits a Markdown file into two kinds of pieces, and tags each one:
 
 - **Prose:** the text people read.
-- **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML.
+- **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML that isn't common in
+  Markdown.
 
 ```markdown
 > Run `npm start` in the **server** folder.
@@ -32,6 +33,22 @@ The parser splits a Markdown file into two kinds of pieces, and tags each one:
 Here, "in the server folder." comes out as prose, without the `>` and the `**`. The inline code comes out as its own
 piece. Everything is tagged as being in a quote.
 
+People choose what's checked by filtering on the tags. The tag names here are placeholders:
+
+```js
+// Skip quotes and inline code.
+export default customizePlugin({ tags: { quote: false, 'code.inline': false } }).defineConfig();
+```
+
+The parts:
+
+- **[Prose](#prose):** the text, cleaned up so it can be checked.
+- **[Places](#places):** where a piece sits, such as in a quote.
+- **[Inline code](#inline-code):** tagged on its own.
+- **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
+- **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
+- **[Filtering](#filtering):** filters that combine tags, in every parser in this repo.
+
 The decisions this rests on:
 
 - **The Markdown is removed.** Each piece comes out as the author meant it, with a map back to its place in the file. A
@@ -43,7 +60,10 @@ The decisions this rests on:
   it can, people can already filter by tag.
 - **Everything that applies is checked by default.** The whole document is what this parser is for, code included. The
   recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
-  in a code comment is still found.
+  in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
+  hand them to a parser for their language.
+- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "tables in
+  quotes", and today's filter can't. The parsers share one filter, so the change reaches all of them.
 
 ## Prose
 
@@ -68,14 +88,15 @@ nothing more.
 
 ## Embedded blocks
 
-Code blocks aren't special. Front matter, math, and HTML blocks are also pieces in another language, so they all work the
-same way.
+Code blocks aren't special. Front matter, math, and the HTML blocks this parser doesn't handle itself are also pieces in
+another language, so they all work the same way.
 
 Each block carries a hint for the receiver, in the field cspell's types already have for handing text to another parser:
 
-- **File types.** This is what the receiver should look at first.
+- **File types.** The receiver should look at these first, because they say directly what the block is. An extension is
+  only a clue.
 - **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
-  right configuration is found. VS Code does much the same for notebook cells.
+  right configuration is found.
 
 A code block's file types come from the word the author put on it:
 
@@ -89,7 +110,8 @@ A code block's file types come from the word the author put on it:
 When there's a match, the file name uses its extension, so `**/*.md/*.go` matches every Go block, whatever the author
 called it.
 
-The receiver's configuration decides which parser is used. The parser doesn't rely on the order of the file types.
+The receiver's configuration decides which parser is used, because only the user knows which parsers they have. The order
+of the file types isn't meant to decide it, so this parser doesn't rely on it.
 
 ## HTML
 
@@ -108,22 +130,33 @@ HTML.
 What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The tag filter
 was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers here.
 
-A filter can therefore name several tags, joined with `&`. This checks the quotes in tables, but nothing else in them:
+A filter can therefore name several tags, joined with `&`. This skips quotes, except the tables in them:
 
 ```js
-{ 'table & *': false, 'table & quote': true }
+{ quote: false, 'quote & table': true }
 ```
+
+It matches a piece that has all the tags, whichever place is inside the other. A `*` stands for any tag, so `quote & *`
+covers everything in a quote.
 
 When more than one filter matches a piece:
 
-1. The one that names the most tags is applied.
-2. If they name equally many, the one with more segments is applied: `comment.block` has two, and `comment` has one.
-3. If they're still equal, the last one written is applied, as with parsers in cspell.
+1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
+   counts here.
+2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
+   has two, and `comment` has one. A `*` on its own adds none, so `quote & table` is applied before `quote & *`.
+3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
+   same way.
 
-A `*` on its own is used only when nothing else matches.
+Two patterns for the same tag, such as `comment.b*` and `comment.*`, are an exception: the longer one is applied, as
+today. There, the longer one really is more specific.
 
-The filter also has to accept tags that aren't known in advance. People can put any word on a code block, so there's no
-complete list of languages.
+A `*` with nothing else is used only when no other filter matches.
 
-All the parsers in this repo share the filter, so they all get this. A filter in another parser can give a different
-result where two unrelated tags disagree.
+If a code block's language becomes part of its tag, the filter also has to accept tags that aren't known in advance.
+People can put any word on a code block, so there's no complete list.
+
+Existing filters can give a different result in the other parsers:
+
+- where two unrelated tags disagree;
+- where a pattern such as `*.doc` disagrees with a shorter tag such as `comment`.
