@@ -19,17 +19,29 @@ Tag names in the design and in these notes are placeholders.
 
 ### Tags
 
-- Do tables and headers get a tag, next to quotes? The proposal is yes for both, and no for lists.
+- Are tables and headers locations too, next to quotes and lists?
+- Does text in bold, italics, or a link get its own kind of prose tag? Does a link title, or an image's alt text?
+- Are finer tags worth it, such as header levels, or a table's titles apart from its cells?
+- Which other kinds of prose are there? What is an ordinary paragraph's tag?
+- How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
 - Does a code block's language appear in its tag, as in `code.block.go`? It would let people filter by language today.
 - Which tags do inline math and HTML comments get?
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
+### Filtering and defaults
+
+- Turning a combination back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
+  and `location.quote & location.list` checked, inline code in those lists is checked. Is that acceptable?
+- Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it
+  checked again.
+
 ### Embedded blocks
 
 - Where does the list that matches names to file types live: in `@cspell/filetypes`, or in a new library it uses?
-- Which extension does a block get when its word isn't matched, such as `mermaid`? cspell's type requires one.
+- Which extension does a block's file name get? The proposal is the one for our match, so a `golang` block becomes
+  `1.go`. A word with no match, such as `mermaid`, needs one too, because cspell's type requires it.
 - What is the second file type for front matter called, next to `yaml`? Does math get a second one too?
 
 ### HTML and links

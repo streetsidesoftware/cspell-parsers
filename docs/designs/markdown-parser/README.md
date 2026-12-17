@@ -31,19 +31,19 @@ The parser splits a Markdown file into two kinds of pieces, and tags each one:
 ```
 
 Here, "in the server folder." comes out as prose, without the `>` and the `**`. The inline code comes out as its own
-piece. Everything is tagged as being in a quote.
+piece. Everything is tagged as sitting in a quote.
 
 People choose what's checked by filtering on the tags. The tag names here are placeholders:
 
 ```js
 // Skip quotes and inline code.
-customizePlugin({ tags: { quote: false, 'code.inline': false } });
+customizePlugin({ tags: { 'location.quote': false, 'code.inline': false } });
 ```
 
 The parts:
 
-- **[Prose](#prose):** the text, cleaned up so it can be checked.
-- **[Places](#places):** where a piece sits, such as in a quote.
+- **[Prose](#prose):** the text, cleaned up so it can be checked, with a tag for what it belongs to.
+- **[Locations](#locations):** everything a piece sits in, such as a quote or a list.
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
@@ -62,7 +62,7 @@ The decisions this rests on:
   recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
   in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
   hand them to a parser for their language.
-- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "tables in
+- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in
   quotes", and today's filter can't. The parsers share one filter, so the change reaches all of them.
 
 ## Prose
@@ -70,16 +70,32 @@ The decisions this rests on:
 Formatting is removed and words are joined back together, so `**un**believable` is checked as "unbelievable". HTML
 entities are converted to the characters they stand for. Without this, the text can't be checked properly.
 
-There are no tags for bold, italic, or links. Nobody seems to need to treat them differently, and a single word can be
-partly bold.
+A tag names the closest thing the text belongs to, such as a header, a list, or a quote.
 
-## Places
+## Locations
 
-A tag can also say where a piece sits. It's added to everything inside that place, next to the tag for what the text is.
-Inline code in a quote is tagged both as inline code and as being in a quote.
+A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing.
+Quotes and lists are locations.
 
-A place gets a tag when people would filter it, or want other settings for it. Quotes qualify. They can be someone
-else's words, and in a multilingual document they can be in another language.
+Together, the two kinds of tags tell apart the text of a thing and everything inside it:
+
+```markdown
+> ## Setup
+>
+> Read this first.
+>
+> - Install the server
+```
+
+| Text               | What it is      | Where it sits                     |
+| ------------------ | --------------- | --------------------------------- |
+| Setup              | `prose.heading` | `location.quote`                  |
+| Read this first.   | `prose.quote`   | `location.quote`                  |
+| Install the server | `prose.list`    | `location.quote`, `location.list` |
+
+Filtering on `prose.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in the
+quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can be in
+another language.
 
 ## Inline code
 
@@ -107,9 +123,6 @@ A code block's file types come from the word the author put on it:
 | `mermaid`    | `mermaid`      | No match, so the author's word is the type, and users can configure it |
 | No word      | `plaintext`    | It's a block of text                                                   |
 
-When there's a match, the file name uses its extension, so `**/*.md/*.go` matches every Go block, whatever the author
-called it.
-
 The receiver's configuration decides which parser is used, because only the user knows which parsers they have. The order
 of the file types isn't meant to decide it, so this parser doesn't rely on it.
 
@@ -130,22 +143,22 @@ HTML.
 What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The tag filter
 was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers here.
 
-A filter can therefore name several tags, joined with `&`. This skips quotes, except the tables in them:
+A filter can therefore name several tags, joined with `&`. This skips quotes, except the lists in them:
 
 ```js
-{ quote: false, 'quote & table': true }
+{ 'location.quote': false, 'location.quote & location.list': true }
 ```
 
-It matches a piece that has all the tags, whichever place is inside the other. A `*` stands for any tag, so `quote & *`
-covers everything in a quote.
+It matches a piece that has all the tags, whichever location is inside the other. A `*` stands for any tag, so
+`location.quote & *` covers everything in a quote.
 
 When more than one filter matches a piece:
 
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
    counts here.
 2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
-   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `quote & table` is applied before
-   `quote & *`. Inside a name it counts as usual, so `comment.*` has two.
+   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & location.list` is
+   applied before `location.quote & *`. Inside a name it counts as usual, so `comment.*` has two.
 3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
    same way.
 
