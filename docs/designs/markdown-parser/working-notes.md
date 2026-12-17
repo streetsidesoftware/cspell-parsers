@@ -9,7 +9,7 @@ source of truth.
 
 - [ ] Agree on the whole overview.
 - [ ] Work through each part, with its open questions below.
-- [ ] Review the licenses of the Rust crates compiled into Sätteri's `.wasm` file, if we ship it.
+- [ ] Decide on the three licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Extend the shared tag filter in `@internal/utils`.
 - [ ] Build the parser package or packages.
 - [ ] Switch the other parsers to only the full tag, each on its own, and update the convention in `docs/tags.md`.
@@ -64,6 +64,8 @@ Tag names in the design and in these notes are placeholders.
 
 ### HTML and links
 
+- When is a `$` math? GitHub shows `$x^2$` as a formula, but `cost $5 and $10` as plain text. Sätteri reads the second one
+  as math too, unless math with a single `$` is turned off.
 - Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as text people read?
 - What happens with link addresses? cspell skips them by looking for the `](` in front, which no longer works once the
   address is a piece of its own.
@@ -148,6 +150,9 @@ A title comes after the address, as `"title"`, `'title'`, or `(title)`. Sätteri
 
 ### Sätteri 0.11.7
 
+The trial is in [pull request 273](https://github.com/streetsidesoftware/cspell-parsers/pull/273). It maps the text back
+to the file, and ships the wasm in our own package.
+
 [Sätteri](https://github.com/bruits/satteri) is a candidate for the Markdown library. It's MIT licensed.
 
 |                               | Native                        | Wasm                     |
@@ -163,6 +168,10 @@ A title comes after the address, as `"title"`, `'title'`, or `(title)`. Sätteri
   ship the `.wasm` file ourselves.
 - Node prints an `ExperimentalWarning` about WASI when the wasm build loads.
 - The wasm build goes one position too far when a fragment ends in the middle of an emoji.
+- A reference link in an image's alt text, as in `![the [guide][1]](address)`, can't be mapped exactly. A mistake in it is
+  reported on the whole image.
+- Three licenses in the wasm aren't covered by `docs/dependency-licenses.md` yet: Zlib, Unicode-3.0, and a choice between
+  Boost and Apache-2.0 with the LLVM exception.
 - It gives the cleaned-up text and its position, but no map between the two. Link addresses, link titles, and image alt
   text have no positions of their own.
 
