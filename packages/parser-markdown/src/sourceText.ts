@@ -171,7 +171,11 @@ export function makeUnit(source: string, start: number, end: number, text: strin
   return { start, end, text, verbatim: source.slice(start, end) === text };
 }
 
-/** Finds the first line break. Its length is 0, and its index is `end`, if there is none. */
+/**
+ * Finds the first line break.
+ *
+ * If there is none, its index is `end` and its length is 0.
+ */
 export function nextLineBreak(text: string, from: number, end: number): { index: number; length: number } {
   for (let i = from; i < end; i++) {
     if (text[i] === '\n') return { index: i, length: 1 };

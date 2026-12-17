@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 import type { InstantiateOptions, NapiModule } from '@emnapi/core';
 import { instantiateNapiModuleSync } from '@emnapi/core';
+import type { Context } from '@emnapi/runtime';
 import { createContext } from '@emnapi/runtime';
 
 /** The one function we use from Sätteri's bindings. */
@@ -11,11 +12,13 @@ interface Binding {
   parseMdastWire(source: string, parseOptions: number, mdx: boolean, trackPositions: boolean): Uint8Array;
 }
 
-/** The size Sätteri's build asks for, in 64 KiB pages. It's reserved, and only used as needed. */
+/**
+ * The size Sätteri's build asks for, in 64 KiB pages.
+ *
+ * It's reserved, and only used as needed.
+ */
 const MEMORY_PAGES = { initial: 4000, maximum: 65536 };
 
-/** Shared, since each context adds a listener to `process`. */
-const context = createContext();
 const wasm = new WebAssembly.Module(readFileSync(wasmFile()));
 /** Created on import, so a problem with the wasm file shows there, and not as a file that can't be parsed. */
 let binding: Binding | undefined = instantiate();
@@ -38,7 +41,7 @@ export function parseMdastWire(source: string, parseOptions: number): Uint8Array
 function instantiate(): Binding {
   const memory = new WebAssembly.Memory({ ...MEMORY_PAGES, shared: true });
   const { napiModule } = instantiateNapiModuleSync(wasm, {
-    context,
+    context: createCollectableContext(),
     asyncWorkPoolSize: 0,
     wasi: createWasi(memory),
     onCreateWorker() {
@@ -48,8 +51,8 @@ function instantiate(): Binding {
       ...imports,
       env: { ...imports.env, ...imports.napi, ...imports.emnapi, memory },
     }),
-    beforeInit(context) {
-      for (const [name, register] of Object.entries(context.instance.exports)) {
+    beforeInit(source) {
+      for (const [name, register] of Object.entries(source.instance.exports)) {
         if (name.startsWith('__napi_register__')) (register as () => void)();
       }
     },
@@ -57,7 +60,26 @@ function instantiate(): Binding {
   return (napiModule as NapiModule).exports as Binding;
 }
 
-/** The build copies the wasm file next to the bundle. From source, it's in `node_modules`. */
+/**
+ * Creates the context that holds everything of one wasm instance.
+ *
+ * A context cleans up when the process exits, which we don't need.
+ * The listener for that would keep a discarded instance in memory, so it's removed.
+ */
+function createCollectableContext(): Context {
+  const before = new Set(process.listeners('beforeExit'));
+  const context = createContext();
+  for (const listener of process.listeners('beforeExit')) {
+    if (!before.has(listener)) process.removeListener('beforeExit', listener);
+  }
+  return context;
+}
+
+/**
+ * Finds the wasm file.
+ *
+ * The build copies it next to the bundle. From source, it's in `node_modules`.
+ */
 function wasmFile(): URL | string {
   const bundled = new URL('./satteri.wasm', import.meta.url);
   if (existsSync(bundled)) return bundled;

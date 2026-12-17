@@ -30,7 +30,7 @@ function check(content: string): string[] {
     .replace(/\s+/g, '');
   return [
     ...findProblems(content, parse(content, 'README.md').parsedTexts),
-    ...pieces.filter((piece) => piece.isApproximate).map((piece) => `not found: ${JSON.stringify(piece)}`),
+    ...pieces.filter((piece) => piece.isAsWritten).map((piece) => `not found: ${JSON.stringify(piece)}`),
     ...(words === wordsOfTree(source) ? [] : [`text was lost: ${JSON.stringify(content)}`]),
   ];
 }

@@ -3,7 +3,7 @@
 A trial of a Markdown parser for cspell. It isn't published, and its API and output will change.
 
 The parser gives cspell the text of a Markdown file without the formatting, so `**un**believable` is checked as
-"unbelievable". Every mistake is still reported where it's written in the file.
+"unbelievable". Mistakes are reported where they're written in the file.
 
 ## Usage
 

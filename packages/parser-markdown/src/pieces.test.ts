@@ -124,14 +124,25 @@ describe('links and images', () => {
     ).toBe(expected);
   });
 
-  it('points at the whole image when the alt text cannot be found', () => {
+  it('gives the alt text as it is written when it cannot be found', () => {
     // The alt text is parsed on its own, where `[1]` isn't defined.
-    const image = '![the [guide][1]](u)';
-    const source = `${image}\n\n[1]: x`;
+    const source = '![the [guide][1]](u)\n\n[1]: x';
     const [alt, url] = piecesOf(source);
-    expect(alt).toMatchObject({ kind: 'alt', isApproximate: true });
-    expect(alt && toParsedText(source, alt.units)?.range).toEqual([0, image.length]);
-    expect(url?.isApproximate).toBeUndefined();
+    expect(alt).toMatchObject({ kind: 'alt', isAsWritten: true });
+    expect(alt && toParsedText(source, alt.units)).toEqual({ text: 'the [guide][1]', range: [2, 16] });
+    expect(url?.isAsWritten).toBeUndefined();
+  });
+
+  it.each([
+    ['![first  \nsentence](u)', [2, 18], [5, 5, 3, 1, 8, 8]],
+    ['![first\\\nsentence](u)', [2, 17], [5, 5, 2, 1, 8, 8]],
+  ])('keeps the words around a line break in an alt text apart: %j', (source, range, map) => {
+    const alt = piecesOf(source).find((piece) => piece.kind === 'alt');
+    expect(alt && toParsedText(source, alt.units)).toMatchObject({ text: 'first\nsentence', range, map });
+  });
+
+  it('finds a line break in an image in an alt text', () => {
+    expect(read('![the ![small  \nimage](x) end](u)')[0]).toEqual(['alt', 'the small\nimage end']);
   });
 });
 
