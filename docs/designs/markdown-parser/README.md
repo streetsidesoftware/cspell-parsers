@@ -37,7 +37,7 @@ People choose what's checked by filtering on the tags. The tag names here are pl
 
 ```js
 // Skip quotes and inline code.
-customizePlugin({ tags: { 'location.quote': false, 'code.inline': false } });
+customizePlugin({ tags: { 'location.*.quote': false, 'code.inline': false } });
 ```
 
 The parts:
@@ -105,6 +105,10 @@ The path keeps the order, because separate tags can't tell a list in a table fro
 the tag, people can write that as one simple filter. The aim is to let people choose what a spell checker looks at, not
 to offer selectors as rich as the ones in CSS.
 
+A piece gets only its path, and no extra tag for each place in it. `location.quote` then reaches only quotes that aren't
+inside anything, and `location.*.quote` reaches every quote. An extra `location.quote` on a quote in a list would give
+the same words two meanings, and would add a tag for every level.
+
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
 so people may want to skip it, along with the code and links in it. A tag for the kind of text wouldn't reach those.
 
@@ -164,10 +168,10 @@ was built for tags in a single family, and compares the lengths of their names. 
 A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
 
 ```js
-{ 'location.quote': false, 'code.inline & location.quote': true }
+{ 'location.*.quote': false, 'code.inline & location.*.quote': true }
 ```
 
-It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.quote & *`
+It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.*.quote & *`
 covers everything in a quote.
 
 A filter reaches everything below the tag it names, so `location.quote` covers text in `location.quote.list`. That's
