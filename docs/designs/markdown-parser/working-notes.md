@@ -38,10 +38,11 @@ Tag names in the design and in these notes are placeholders.
 
 ### Filtering and defaults
 
-- Can a `*` between periods also stand for nothing? Then `location.quote.*.table` includes a table directly in the quote,
-  and `location.*.quote` finds every quote. Today it stands for at least one name.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
-  `location.quote.table`, although the second is more exact.
+  `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
+  has the same problem.
+- Does a `*` at the end also stand for nothing? Today `comment.*` doesn't match `comment` itself, and a test relies on
+  that.
 - Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
   and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable?
 - Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it

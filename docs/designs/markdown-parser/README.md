@@ -170,7 +170,9 @@ covers everything in a quote.
 
 Within a tag, a `*` works on the names between the periods:
 
-- **On its own between periods**, it crosses nesting. `location.quote.*.table` reaches a table in a list in a quote.
+- **On its own between periods**, it stands for any number of names, or none. `location.quote.*.table` reaches a table
+  directly in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest
+  case, and could easily miss it.
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
@@ -200,4 +202,5 @@ Existing filters can give a different result in the other parsers:
 
 - where two unrelated tags disagree;
 - where a pattern such as `*.doc` disagrees with a shorter tag such as `comment`;
-- where a `*` is part of a name and matches across a period today, such as `comment.*doc`.
+- where a `*` is part of a name and matches across a period today, such as `comment.*doc`;
+- where a `*` on its own now also stands for nothing, so that `*.doc` matches a tag named `doc`.
