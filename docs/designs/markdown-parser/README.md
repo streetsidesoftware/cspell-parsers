@@ -185,6 +185,9 @@ Code, math, front matter, and HTML each have their own family of tags, as in `co
 choose differently for each. Someone who skips code may still want the title and description in the front matter
 checked.
 
+A piece that truly is two things gets a tag for each. GitHub shows a code block marked `math` as a formula, like `$$`,
+so it's both `math.block` and `code.block.content.math`. A filter on `math` then finds every formula.
+
 Authors can put more on a code block than its language, such as `npm2yarn` or `title="src/index.ts"`, for the tool that
 builds the page. The parser passes these on too, and people choose whether to check them. They're tagged
 `code.block.attribute`, except the title, which is `code.block.title`, because readers see it. It isn't tagged as text,
