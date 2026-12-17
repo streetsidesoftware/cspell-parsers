@@ -419,10 +419,17 @@ describe('combined tag filters', () => {
       expect(isKept(options, 'string.raw', 'module.specifier')).toBe(true);
     });
 
+    // OPEN: the design doesn't settle this. This is the current choice.
+    it('applies the last one written of two patterns that only overlap', () => {
+      expect(isKept({ 'comment.*': false, '*.doc': true }, 'comment.block.doc')).toBe(true);
+      expect(isKept({ '*.doc': true, 'comment.*': false }, 'comment.block.doc')).toBe(false);
+    });
+
     // OPEN: see `countSegments`. This is the current choice, not a settled one.
     it('counts no segment for a "*" between periods', () => {
       const piece = ['location.quote.table', 'code.inline.x'];
       expect(isKept({ 'location.quote.table': true, 'location.quote.*.table': false }, ...piece)).toBe(true);
+      expect(isKept({ 'location.quote.*.table': false, 'location.quote.table': true }, ...piece)).toBe(true);
       expect(isKept({ 'location.quote.*.table': false, 'code.inline.x': true }, ...piece)).toBe(true);
       expect(isKept({ 'code.inline.x': true, 'location.quote.*.table': false }, ...piece)).toBe(false);
     });
