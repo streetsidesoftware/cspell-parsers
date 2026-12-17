@@ -62,8 +62,10 @@ Tag names in the design and in these notes are placeholders.
 
 ### Matching names to file types
 
-- `@cspell/filetypes` looks up extensions, not names. It finds `ts` and `py`. `python` and `rust` aren't extensions, but
-  are its names for file types. It has nothing for `golang`, `shell`, `c#`, or `console`.
+- `@cspell/filetypes` looks up extensions, not names.
+  - It finds `ts` and `py`.
+  - It doesn't find `python` or `rust`, although those are its own names for file types.
+  - It has nothing for `golang`, `shell`, `c#`, or `console`.
 - GitHub's [Linguist](https://github.com/github-linguist/linguist) has 869 languages, with about 1,330 names and aliases
   and their extensions. It's MIT licensed. It covers `golang`, `shell`, and `c#`.
 
