@@ -41,8 +41,6 @@ Tag names in the design and in these notes are placeholders.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
   `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
   has the same problem.
-- Does a `*` at the end also stand for nothing? Today `comment.block.*` doesn't reach plain block comments. If it does,
-  `.*` at the end adds nothing, because `comment.block` already reaches everything below it.
 - Ideas for later, if people need them, for use between periods: `?` or `*?` for exactly one name, and `*+` for at least
   one.
 - Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,

@@ -236,6 +236,9 @@ Within a tag, a `*` works on the names between the periods:
 - **On its own between periods**, it stands for any number of names, or none. `location.quote.*.table` reaches a table
   directly in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest
   case, and could easily miss it.
+- **At the end**, it stands for everything below. `text` reaches all text, and `text.*` only the text that has something
+  after `text`, such as `text.heading.h2`. Together they pick out the thing itself: `text & !text.*` is only ordinary
+  text. Patterns in `.gitignore` files treat the middle and the end the same way.
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
