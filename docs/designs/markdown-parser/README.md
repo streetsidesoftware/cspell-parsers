@@ -76,6 +76,9 @@ entities are converted to the characters they stand for. Without this, the text 
 Its tags start with `text`, and name the closest thing the text belongs to, such as `text.heading` or `text.quote`. The
 word also fits a plain text document, where nothing more is known. A filter on `text` then works for both.
 
+The tag also says which part it is, as in `text.heading.h2`, `text.link.title`, or `text.image.alt`. The location has
+the same part at its end, but people who want one kind of text shouldn't have to combine it with a location.
+
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
@@ -92,11 +95,11 @@ Together, the two kinds of tags tell apart the text of a thing and everything in
 > - Install the server
 ```
 
-| Text               | What it is     | Where it sits               |
-| ------------------ | -------------- | --------------------------- |
-| Setup              | `text.heading` | `location.quote.heading.h2` |
-| Read this first.   | `text.quote`   | `location.quote`            |
-| Install the server | `text.list`    | `location.quote.list`       |
+| Text               | What it is        | Where it sits               |
+| ------------------ | ----------------- | --------------------------- |
+| Setup              | `text.heading.h2` | `location.quote.heading.h2` |
+| Read this first.   | `text.quote`      | `location.quote`            |
+| Install the server | `text.list`       | `location.quote.list`       |
 
 Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in
 the quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can
@@ -110,9 +113,9 @@ A piece gets only its path, and no extra tag for each place in it. `location.quo
 inside anything, and `location.*.quote` reaches every quote. An extra `location.quote` on a quote in a list would give
 the same words two meanings, and would add a tag for every level.
 
-A heading's level is part of the path, as in `location.heading.h2`. The words in a heading are also `text.heading`, but
-only the path reaches the code and links in it. The path keeps the word `heading`, because `location.*.h2` alone would
-also find the title of a table's second column.
+A heading's level is part of the path, as in `location.heading.h2`. The words in it are also `text.heading.h2`, but only
+the path reaches the code and links in it. The path keeps the word `heading`, because `location.*.h2` alone would also
+find the title of a table's second column.
 
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
 so people may want to skip it, along with the code and links in it. A tag for the kind of text wouldn't reach those.

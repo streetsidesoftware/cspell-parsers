@@ -21,6 +21,9 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
+- Does the text in a table get its column in the text tag too, as in `text.table.c1`?
+- What is the part for a link's words called? `text.link.text` reads badly, and `alt` is for images. If it gets another
+  name, the location uses it too.
 - Does text in bold or italics get a tag of its own?
 - What is the address of a link or an image tagged as, next to its location? It isn't text people read.
 - A word can run past a link, as in `[parser](address)s`. It should be checked as one word. Which tags does it get?
