@@ -2,7 +2,7 @@ import type { ParsedText, ParseResult } from '@cspell/cspell-types';
 import type { IParser } from '@internal/utils';
 import { createPluginParserWithFilterTags } from '@internal/utils';
 
-import type { MarkdownRoot } from './markdownTree.ts';
+import type { MarkdownNode } from './markdownTree.ts';
 import { collectPieces } from './pieces.ts';
 import { parseMarkdown } from './satteri/index.ts';
 import { toParsedText } from './sourceText.ts';
@@ -20,7 +20,7 @@ function* parseTexts(content: string): Generator<ParsedText> {
   const offset = wellFormed.startsWith(BYTE_ORDER_MARK) ? 1 : 0;
   const source = offset ? wellFormed.slice(offset) : wellFormed;
 
-  let root: MarkdownRoot;
+  let root: MarkdownNode;
   try {
     root = parseMarkdown(source);
   } catch {

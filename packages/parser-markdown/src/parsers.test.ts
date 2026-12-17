@@ -35,14 +35,18 @@ function check(content: string): string[] {
   ];
 }
 
-/** All words of the tree's text nodes, in order, to check that none is lost. Skips what becomes a URL or alt text. */
+/**
+ * All words of the tree's text nodes, in order, to check that none is lost.
+ *
+ * Skips what becomes a URL or alt text.
+ */
 function wordsOfTree(source: string): string {
   const stack = [parseMarkdown(source)];
   let text = '';
   for (let node = stack.pop(); node; node = stack.pop()) {
     if (node.type === 'text') text += node.value ?? '';
     if (node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[') continue;
-    stack.push(...(node.children ?? []).toReversed());
+    for (const child of node.children?.toReversed() ?? []) stack.push(child);
   }
   return text.replace(/\s+/g, '');
 }

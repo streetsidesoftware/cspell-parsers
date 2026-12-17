@@ -22,6 +22,7 @@ let binding: Binding | undefined = instantiate();
 
 /**
  * Parses Markdown into Sätteri's binary tree.
+ *
  * Discards the wasm instance when it fails, since a trap can leave it broken. The next call starts a new one.
  */
 export function parseMdastWire(source: string, parseOptions: number): Uint8Array {
@@ -47,8 +48,8 @@ function instantiate(): Binding {
       ...imports,
       env: { ...imports.env, ...imports.napi, ...imports.emnapi, memory },
     }),
-    beforeInit({ instance }) {
-      for (const [name, register] of Object.entries(instance.exports)) {
+    beforeInit(context) {
+      for (const [name, register] of Object.entries(context.instance.exports)) {
         if (name.startsWith('__napi_register__')) (register as () => void)();
       }
     },
@@ -65,11 +66,11 @@ function wasmFile(): URL | string {
 
 /**
  * Implements the few WASI calls Sätteri imports.
+ *
  * `node:wasi` would do, but prints an `ExperimentalWarning`, and gives access to files we don't need.
  */
 function createWasi(memory: WebAssembly.Memory): NonNullable<InstantiateOptions['wasi']> {
   const SUCCESS = 0;
-  const view = () => new DataView(memory.buffer);
   const wasiImport = {
     random_get(ptr: number, length: number) {
       new Uint8Array(memory.buffer, ptr, length).set(randomBytes(length));
@@ -85,7 +86,7 @@ function createWasi(memory: WebAssembly.Memory): NonNullable<InstantiateOptions[
       view().setBigUint64(timePtr, BigInt(Date.now()) * 1_000_000n, true);
       return SUCCESS;
     },
-    /** Only a panic message is ever written. Drops it, and reports everything as written. */
+    // Only a panic message is ever written. It's dropped, and reported as written.
     fd_write(_fd: number, iovsPtr: number, iovsLength: number, writtenPtr: number) {
       let written = 0;
       for (let i = 0; i < iovsLength; i++) written += view().getUint32(iovsPtr + i * 8 + 4, true);
@@ -102,4 +103,9 @@ function createWasi(memory: WebAssembly.Memory): NonNullable<InstantiateOptions[
     initialize: (instance: WebAssembly.Instance) => (instance.exports._initialize as () => void)(),
     start: () => SUCCESS,
   } as NonNullable<InstantiateOptions['wasi']>;
+
+  /** Made for each call, since the buffer is replaced when the memory grows. */
+  function view(): DataView {
+    return new DataView(memory.buffer);
+  }
 }

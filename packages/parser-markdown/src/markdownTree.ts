@@ -1,6 +1,8 @@
 /**
  * The parts of an mdast tree this package reads.
+ *
  * Other Markdown libraries give the same shape, so only `satteri/` knows which one is used.
+ *
  * See https://github.com/syntax-tree/mdast.
  */
 export interface MarkdownNode {
@@ -13,5 +15,3 @@ export interface MarkdownNode {
   readonly alt?: string | null;
   readonly meta?: string | null;
 }
-
-export type MarkdownRoot = MarkdownNode;

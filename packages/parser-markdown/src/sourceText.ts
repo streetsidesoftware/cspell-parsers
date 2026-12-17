@@ -28,15 +28,12 @@ export function textOf(units: readonly Unit[]): string {
 export function decode(source: string, start: number, end: number, notation: Notation): Unit[] {
   const units: Unit[] = [];
   let from = start;
-  const flush = (to: number) => {
-    if (to > from) units.push({ start: from, end: to, text: source.slice(from, to), verbatim: true });
-  };
   for (let i = start; i < end && notation !== 'literal'; i++) {
     const c = source[i];
     if (c === '\\' && i + 1 < end) {
       const escaped = source[i + 1] ?? '';
       if (notation === 'tableCell' ? escaped !== '|' : !asciiPunctuation.test(escaped)) continue;
-      flush(i);
+      pushVerbatim(units, source, from, i);
       units.push({ start: i, end: i + 2, text: escaped, verbatim: false });
       from = i + 2;
       i++;
@@ -46,14 +43,18 @@ export function decode(source: string, start: number, end: number, notation: Not
       if (!raw || i + raw.length > end) continue;
       const text = decodeCharacterReference(raw);
       if (text === raw) continue;
-      flush(i);
+      pushVerbatim(units, source, from, i);
       units.push({ start: i, end: i + raw.length, text, verbatim: false });
       from = i + raw.length;
       i = from - 1;
     }
   }
-  flush(end);
+  pushVerbatim(units, source, from, end);
   return units;
+}
+
+function pushVerbatim(units: Unit[], source: string, start: number, end: number): void {
+  if (end > start) units.push(verbatimUnit(source, start, end));
 }
 
 export interface AlignOptions {
@@ -123,6 +124,7 @@ function alignLine(source: string, decoded: Unit[], decodedText: string, value: 
 
 /**
  * Handles a tab that's partly indentation: only the columns that are left over are in `value`, as spaces.
+ *
  * The tab can also be in front of the source we were given.
  */
 function alignPartialTab(source: string, units: Unit[], text: string, value: string): Unit[] | undefined {
@@ -139,7 +141,11 @@ function alignPartialTab(source: string, units: Unit[], text: string, value: str
   return [{ start: tab < 0 ? end : end - 1, end, text: spaces, verbatim: false }, ...rest];
 }
 
-/** Splits `units` where their text is `length` long. A unit that isn't verbatim is never split: it goes to the second part. */
+/**
+ * Splits `units` where their text is `length` long.
+ *
+ * A unit that isn't verbatim is never split. It goes to the second part.
+ */
 export function splitUnits(source: string, units: readonly Unit[], length: number): [Unit[], Unit[]] {
   let left = length;
   for (const [i, unit] of units.entries()) {
@@ -150,18 +156,23 @@ export function splitUnits(source: string, units: readonly Unit[], length: numbe
     if (!left || !unit.verbatim) return [units.slice(0, i), units.slice(i)];
     const at = unit.start + left;
     return [
-      [...units.slice(0, i), makeUnit(source, unit.start, at, source.slice(unit.start, at))],
-      [makeUnit(source, at, unit.end, source.slice(at, unit.end)), ...units.slice(i + 1)],
+      [...units.slice(0, i), verbatimUnit(source, unit.start, at)],
+      [verbatimUnit(source, at, unit.end), ...units.slice(i + 1)],
     ];
   }
   return [[...units], []];
+}
+
+export function verbatimUnit(source: string, start: number, end: number): Unit {
+  return { start, end, text: source.slice(start, end), verbatim: true };
 }
 
 export function makeUnit(source: string, start: number, end: number, text: string): Unit {
   return { start, end, text, verbatim: source.slice(start, end) === text };
 }
 
-function nextLineBreak(text: string, from: number, end: number): { index: number; length: number } {
+/** Finds the first line break. Its length is 0, and its index is `end`, if there is none. */
+export function nextLineBreak(text: string, from: number, end: number): { index: number; length: number } {
   for (let i = from; i < end; i++) {
     if (text[i] === '\n') return { index: i, length: 1 };
     if (text[i] === '\r') return { index: i, length: text[i + 1] === '\n' && i + 1 < end ? 2 : 1 };
