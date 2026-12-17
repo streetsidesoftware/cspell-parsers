@@ -30,7 +30,6 @@ Tag names in the design and in these notes are placeholders.
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
-- Which word goes in a code block's tag: our match, the author's word, or both, as with the file types?
 - Is a code block marked `math` tagged `math.block`, like `$$`? GitHub shows both the same way.
 - Are URLs a family of their own? Which other pieces meant only for software are passed on, if any: keys such as
   `[^note]`, and HTML tags and attributes?

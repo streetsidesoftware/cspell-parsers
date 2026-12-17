@@ -175,6 +175,11 @@ The code in a code block is tagged with its language, as in `code.block.content.
 today, before cspell can hand a block to another parser. The language comes last because it can be any word. Everything
 before it is a fixed name, so a filter on `code.block.content` reaches all code, whatever its language.
 
+The language in the tag is the word the author wrote, such as `bash`, because that's what people see in their files. Our
+own name for it, such as `shellscript`, is left out: people would have to know it, and it can change as cspell learns
+more names. A block with no word is the exception. It gets `plaintext`, since there would be no way to pick it out
+otherwise.
+
 Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content.ts`, `math.block`, and
 `frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
 choose differently for each. Someone who skips code may still want the title and description in the front matter
