@@ -12,6 +12,7 @@ source of truth.
 - [ ] Review the licenses of the Rust crates compiled into Sätteri's `.wasm` file, if we ship it.
 - [ ] Extend the shared tag filter in `@internal/utils`.
 - [ ] Build the parser package or packages.
+- [ ] Switch the other parsers to only the full tag, each on its own, and update the convention in `docs/tags.md`.
 
 ## Open questions
 
@@ -41,7 +42,9 @@ Tag names in the design and in these notes are placeholders.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
   `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
   has the same problem.
-- Does a `*` at the end also stand for nothing? Today `comment.*` doesn't match the tag `comment` itself.
+- Does a `*` at the end also stand for nothing? Today `comment.block.*` doesn't reach plain block comments. If it does,
+  `.*` at the end adds nothing, because `comment.block` already reaches everything below it.
+- A possible later addition: `?` between periods for exactly one name.
 - Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
   and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable?
 - Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it
@@ -111,6 +114,11 @@ Tag names in the design and in these notes are placeholders.
 
 ### Filter
 
+- One full tag and a filter that reaches everything below it gives the same answers as a tag for every level. A scratch
+  version compared 15 filters on about 5,600 tags.
+- With one piece of text at each level of nested quotes, 100 levels take 5,150 tags when every level is added, and 100
+  when only the full tag is. At 1,000 levels, it's 501,500 and 1,000.
+- Anything else that reads the tags needs the same matching, such as cspell when it gets settings by tag.
 - A filter applied to a set of tags gives the same answer every time, so the answer can be kept. A scratch version took
   about 40 ms for 5 million pieces.
 - The test "still applies exact and prefix rules alongside general ones" in `customize.test.ts` expects `comment` to be

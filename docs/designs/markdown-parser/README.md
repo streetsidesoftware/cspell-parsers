@@ -62,6 +62,9 @@ The decisions this rests on:
   recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
   in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
   hand them to a parser for their language.
+- **A piece gets only its full tags.** Text in a list in a quote is tagged `location.quote.list`, and not also
+  `location.quote`. The other parsers add every level, so that a filter can look up a tag by its exact name. With
+  nesting, that list grows with the square of the depth. The filter can work out the levels itself instead.
 - **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in quotes",
   and today's filter can't. The parsers share one filter, so the change reaches all of them.
 
@@ -76,8 +79,7 @@ word also fits a plain text document, where nothing more is known. A filter on `
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
-is in `location.quote.list`. As with the other tags, the piece also gets the shorter ones the path starts with, such as
-`location.quote`. A piece that isn't inside anything has none. Quotes, lists, and tables are locations.
+is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, and tables are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -167,6 +169,9 @@ A filter can therefore name several tags, joined with `&`. This skips quotes, ex
 
 It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.quote & *`
 covers everything in a quote.
+
+A filter reaches everything below the tag it names, so `location.quote` covers text in `location.quote.list`. That's
+what people get today from parsers that add every level, and those parsers keep working as they are.
 
 Within a tag, a `*` works on the names between the periods:
 
