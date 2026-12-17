@@ -1,0 +1,103 @@
+# Markdown parser: working notes
+
+Status: in progress
+
+Working notes for [the design](./README.md). They aren't kept current once the feature is finished. The code is the
+source of truth.
+
+## To do
+
+- [ ] Agree on the whole overview.
+- [ ] Work through each part, with its open questions below.
+- [ ] Review the licenses of the Rust crates compiled into Sätteri's `.wasm` file, if we ship it.
+- [ ] Extend the shared tag filter in `@internal/utils`.
+- [ ] Build the parser package or packages.
+
+## Open questions
+
+Tag names in the design and in these notes are placeholders.
+
+### Tags
+
+- Do tables and headers get a tag, next to quotes? The proposal is yes for both, and no for lists.
+- Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
+  own words, so someone who skips quotes may still want them checked.
+- Does a code block's language appear in its tag, as in `code.block.go`? It would let people filter by language today.
+- Which tags do inline math and HTML comments get?
+- What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
+
+### Embedded blocks
+
+- Where does the list that matches names to file types live: in `@cspell/filetypes`, or in a new library it uses?
+- What is the second file type for front matter called, next to `yaml`? Does math get a second one too?
+
+### HTML and links
+
+- Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as prose?
+- What happens with link addresses? cspell skips them by looking for the `](` in front, which no longer works once the
+  address is a piece of its own.
+
+### Packages and scope
+
+- Which Markdown files are covered? VS Code gives `SKILL.md` the file type `skill`.
+- Is Sätteri the right library? If so, how are a native and a wasm package shipped?
+- Does the change to the tag filter go in first, as its own pull request?
+
+### For cspell, when it hands blocks to other parsers
+
+- With several file types, cspell 10.7.0 goes by the order of the types to pick a parser, not by the order of the
+  settings.
+- An override for `*.md` also matches `README.md/1.ts`. If it sets a `languageId`, that replaces the block's own type.
+
+## Notes
+
+### The hint in cspell's types
+
+- The field is `delegate` on `ParsedText`, with `filename`, `originFilename`, `extension`, and an optional `fileType`. Our
+  filter passes it through unchanged. Nothing in `cspell-lib` 10.7.0 was found to read it, or to read tags.
+- Tag values are only true or false, so a language can't be a tag's value.
+- `fileType` is a single string. cspell accepts several types in one, separated by commas.
+- `plaintext` has the extension `.txt`. cspell doesn't know `.text`.
+- cspell accepts settings for a file type it doesn't know, such as `mermaid`.
+
+### Matching names to file types
+
+- `@cspell/filetypes` looks up extensions, not names. It finds `ts` and `py`. `python` and `rust` aren't extensions, but
+  are its names for file types. It has nothing for `golang`, `shell`, `c#`, or `console`.
+- GitHub's [Linguist](https://github.com/github-linguist/linguist) has 869 languages, with about 1,330 names and aliases
+  and their extensions. It's MIT licensed. It covers `golang`, `shell`, and `c#`.
+
+### HTML in Markdown
+
+- In the tree, an opening tag, the Markdown after it, and the closing tag are siblings. The parser has to connect them
+  to know what is inside a `<blockquote>`.
+- Without a blank line after the opening tag, the whole section is one HTML block, and Markdown in it isn't formatted.
+  GitHub renders it the same way.
+
+### Filter
+
+- A filter applied to a set of tags gives the same answer every time, so the answer can be kept. A scratch version took
+  about 40 ms for 5 million pieces.
+- Comparing lengths still makes sense between two patterns for the same tag, such as `comment.b*` and `comment.*`.
+
+### Sätteri 0.11.7
+
+[Sätteri](https://github.com/bruits/satteri) is a candidate for the Markdown library. It's MIT licensed.
+
+|                               | Native                        | Wasm                     |
+| ----------------------------- | ----------------------------- | ------------------------ |
+| This repo's 97 Markdown files | All text positions correct    | Identical output         |
+| 778 fragments of a test file  | No failures                   | 3 positions past the end |
+| 668 fragments of an MDX file  | No failures                   | No failures              |
+| 147,000 characters            | 6.5 ms                        | 8.7 ms                   |
+| Load time                     | About 11 ms                   | About 27 ms              |
+| Size                          | 3.3 MB, prebuilt per platform | 3.2 MB                   |
+
+- npm refuses to install the wasm package as a normal dependency, because it's marked `cpu: wasm32`. We would probably
+  ship the `.wasm` file ourselves.
+- Node prints an `ExperimentalWarning` about WASI when the wasm build loads.
+- The wasm build goes one position too far when a fragment ends in the middle of an emoji.
+- It gives the cleaned-up text and its position, but no map between the two. Link addresses, link titles, and image alt
+  text have no positions of their own.
+
+<!-- cspell:ignore Sätteri Sätteri's -->

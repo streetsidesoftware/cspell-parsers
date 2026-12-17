@@ -1,0 +1,129 @@
+# Markdown parser
+
+## Why
+
+cspell checks a Markdown file as one long piece of text. It skips link addresses, but otherwise treats everything alike:
+
+- Inline code and code blocks are checked like ordinary sentences, so names and commands are reported as mistakes.
+- Nobody can say "skip quotes" or "check only the headers", because cspell doesn't know where they are.
+- Nothing tells cspell that a code block is TypeScript, or that a quote sits in a table.
+
+The parser is for people who write documentation in Markdown, mainly on GitHub. It's also for whatever receives its
+output. Today that's cspell. Later, it could be a cspell that hands each code block to a parser for its language, or
+that uses different settings for different parts of a document, such as French quotes in an English text.
+
+The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX well would take a parser of its own.
+
+## Overview
+
+The parser splits a Markdown file into two kinds of pieces, and tags each one:
+
+- **Prose:** the text people read.
+- **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML.
+
+```markdown
+> Run `npm start` in the **server** folder.
+>
+> | Option   | Meaning    |
+> | -------- | ---------- |
+> | `--port` | Which port |
+```
+
+Here, "in the server folder." comes out as prose, without the `>` and the `**`. The inline code comes out as its own
+piece. Everything is tagged as being in a quote.
+
+The decisions this rests on:
+
+- **The Markdown is removed.** Each piece comes out as the author meant it, with a map back to its place in the file. A
+  code block in a quote comes out without the `>` on each line. Otherwise, neither a spell checker nor another parser
+  could read it.
+- **The parser never calls another parser.** It passes a block on whole and says what it is. Whoever receives it decides
+  what to do with it, so this parser doesn't need to know which other parsers exist.
+- **The tags are useful on their own.** cspell can't hand a block to another parser yet, or choose settings by tag. Until
+  it can, people can already filter by tag.
+- **Everything that applies is checked by default.** The whole document is what this parser is for, code included. The
+  recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
+  in a code comment is still found.
+
+## Prose
+
+Formatting is removed and words are joined back together, so `**un**believable` is checked as "unbelievable". HTML
+entities are converted to the characters they stand for. Without this, the text can't be checked properly.
+
+There are no tags for bold, italic, or links. Nobody seems to need to treat them differently, and a single word can be
+partly bold.
+
+## Places
+
+A tag can also say where a piece sits. It's added to everything inside that place, next to the tag for what the text is.
+Inline code in a quote is tagged both as inline code and as being in a quote.
+
+A place gets a tag when people would filter it, or want other settings for it. Quotes qualify. They can be someone
+else's words, and in a multilingual document they can be in another language.
+
+## Inline code
+
+Inline code gets a tag of its own, separate from code blocks. Nothing says which language it's in, so the parser adds
+nothing more.
+
+## Embedded blocks
+
+Code blocks aren't special. Front matter, math, and HTML blocks are also pieces in another language, so they all work the
+same way.
+
+Each block carries a hint for the receiver, in the field cspell's types already have for handing text to another parser:
+
+- **File types.** This is what the receiver should look at first.
+- **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
+  right configuration is found. VS Code does much the same for notebook cells.
+
+A code block's file types come from the word the author put on it:
+
+| On the block | File types     | Reason                                                                 |
+| ------------ | -------------- | ---------------------------------------------------------------------- |
+| `golang`     | `go`, `golang` | Our match, then the author's word, so nothing they said is lost        |
+| `go`         | `go`           | Both are the same                                                      |
+| `mermaid`    | `mermaid`      | No match, so the author's word is the type, and users can configure it |
+| No word      | `plaintext`    | It's a block of text                                                   |
+
+When there's a match, the file name uses its extension, so `**/*.md/*.go` matches every Go block, whatever the author
+called it.
+
+The receiver's configuration decides which parser is used. The parser doesn't rely on the order of the file types.
+
+## HTML
+
+The parser handles the HTML itself, from a Markdown point of view. A general HTML parser is a poor fit: a `<details>`
+section is often split into an opening piece, ordinary Markdown, and a closing piece, so no single piece is complete
+HTML.
+
+- **HTML that's commonly used in Markdown is part of the document.** The tags are removed and the text is prose. Where
+  Markdown has its own way to write the same thing, both are treated alike: a `<blockquote>` is a quote, and `<code>` is
+  inline code. What GitHub supports is the guide to what counts as common.
+- **For anything else, the parser follows Markdown's own structure.** If Markdown sees one block, it's passed on as one
+  block. If Markdown sees separate pieces, they stay separate.
+
+## Filtering
+
+What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The tag filter
+was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers here.
+
+A filter can therefore name several tags, joined with `&`. This checks the quotes in tables, but nothing else in them:
+
+```js
+{ 'table & *': false, 'table & quote': true }
+```
+
+When more than one filter matches a piece:
+
+1. The one that names the most tags is applied.
+2. If they name equally many, the one with more segments is applied. `comment.block` has two, and `comment` has one.
+3. If they're still equal, the last one written is applied, as with parsers in cspell.
+
+A `*` on its own is used only when nothing else matches.
+
+The filter also has to accept tags that aren't known in advance. People can put any word on a code block, so there's no
+complete list of languages.
+
+All the parsers in this repo share the filter, so they all get this. A filter in another parser can give a different
+result where two unrelated tags disagree.
