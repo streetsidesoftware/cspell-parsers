@@ -29,6 +29,8 @@ Tag names in the design and in these notes are placeholders.
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
+- An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
+  would still reach all of them.
 - What are keys such as `[^note]` tagged as? What about HTML tags and attributes?
 - Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
