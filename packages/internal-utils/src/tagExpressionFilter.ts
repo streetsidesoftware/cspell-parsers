@@ -129,7 +129,12 @@ function compareRank(a: Filter, b: Filter): number {
   return b.filterTags.length - a.filterTags.length || b.segmentCount - a.segmentCount;
 }
 
-/** Reports whether `a` ranks the same as `b`, but matches only a part of what `b` matches. */
+/**
+ * Reports whether `a` ranks the same as `b`, but matches only a part of what `b` matches.
+ *
+ * OPEN: it isn't decided yet whether a narrower filter goes first when the wider one has more segments.
+ * For now it doesn't, so `module` is never applied next to `*.module`.
+ */
 function isNarrower(a: Filter, b: Filter): boolean {
   return compareRank(a, b) === 0 && isFilterWithin(a, b) && !isFilterWithin(b, a);
 }
@@ -152,6 +157,12 @@ function applyFilters(ranked: readonly RankedFilter[], tagNames: readonly string
   )?.value;
 }
 
+/**
+ * Reports whether a filter matches a piece with these tags.
+ *
+ * OPEN: it isn't decided yet whether a tag after `!` also leaves out everything below it.
+ * For now it does, so `!comment` leaves out `comment.line`.
+ */
 function matchesTags(filter: Filter, tagNames: readonly string[]): boolean {
   return filter.filterTags.every((filterTag) => tagNames.some(filterTag.matchesTag) !== filterTag.negated);
 }

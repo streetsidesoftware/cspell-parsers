@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createTagExpressionFilter } from './tagExpressionFilter.ts';
 import type { TagFilterOptions } from './types.ts';
 
-function mkText(content: string, tags: ParsedTags | undefined): ParsedText {
-  return { text: content, range: [0, content.length], tags };
+function mkText(tags: ParsedTags | undefined): ParsedText {
+  return { text: 'x', range: [0, 1], tags };
 }
 
 describe('createTagExpressionFilter', () => {
@@ -14,10 +14,10 @@ describe('createTagExpressionFilter', () => {
     const filter = createTagExpressionFilter(options, { code: false });
     const fullTags = Object.fromEntries(tags.map((tag) => [tag, true]));
     const everyLevel = Object.fromEntries(
-      tags.flatMap((tag) => tag.split('.').map((_, i, names) => [names.slice(0, i + 1).join('.'), true])),
+      tags.flatMap((tag) => tag.split('.').map((_, i, segments) => [segments.slice(0, i + 1).join('.'), true])),
     );
-    const kept = filter(mkText('x', fullTags));
-    expect(filter(mkText('x', everyLevel))).toBe(kept);
+    const kept = filter(mkText(fullTags));
+    expect(filter(mkText(everyLevel))).toBe(kept);
     return kept;
   }
 
@@ -112,11 +112,11 @@ describe('createTagExpressionFilter', () => {
 
   it('ignores tags that are set to false', () => {
     const filter = createTagExpressionFilter({ '*': false, comment: true }, {});
-    expect(filter(mkText('x', { comment: false }))).toBe(false);
+    expect(filter(mkText({ comment: false }))).toBe(false);
   });
 
   it('treats a piece without tags as having none of them', () => {
-    const untagged = mkText('x', undefined);
+    const untagged = mkText(undefined);
     expect(createTagExpressionFilter({}, {})(untagged)).toBe(true);
     expect(createTagExpressionFilter({ '*': false }, {})(untagged)).toBe(false);
     expect(createTagExpressionFilter({ '!comment': false }, {})(untagged)).toBe(false);
@@ -192,8 +192,9 @@ describe('createTagExpressionFilter', () => {
 
   describe('built-in defaults', () => {
     const defaults = { code: false, 'code.block': true };
-    const keeps = (options: TagFilterOptions, tag: string) =>
-      createTagExpressionFilter(options, defaults)(mkText('x', { [tag]: true }));
+    function keeps(options: TagFilterOptions, tag: string): boolean {
+      return createTagExpressionFilter(options, defaults)(mkText({ [tag]: true }));
+    }
 
     it('reach the tags below them, and the longest one is applied', () => {
       expect(keeps({}, 'code.inline')).toBe(false);
@@ -209,11 +210,11 @@ describe('createTagExpressionFilter', () => {
 
   it('gives the same answer again for a frozen tags object, and follows changes to one that is not frozen', () => {
     const filter = createTagExpressionFilter({ '*': true, comment: false }, {});
-    const frozen = mkText('x', Object.freeze({ comment: true }));
+    const frozen = mkText(Object.freeze({ comment: true }));
     expect([filter(frozen), filter(frozen)]).toEqual([false, false]);
     const tags = { comment: true };
-    expect(filter(mkText('x', tags))).toBe(false);
+    expect(filter(mkText(tags))).toBe(false);
     tags.comment = false;
-    expect(filter(mkText('x', tags))).toBe(true);
+    expect(filter(mkText(tags))).toBe(true);
   });
 });
