@@ -37,7 +37,7 @@ People choose what's checked by filtering on the tags. The tag names here are pl
 
 ```js
 // Skip quotes and inline code.
-export default customizePlugin({ tags: { quote: false, 'code.inline': false } }).defineConfig();
+customizePlugin({ tags: { quote: false, 'code.inline': false } });
 ```
 
 The parts:
@@ -144,7 +144,8 @@ When more than one filter matches a piece:
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
    counts here.
 2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
-   has two, and `comment` has one. A `*` on its own adds none, so `quote & table` is applied before `quote & *`.
+   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `quote & table` is applied before
+   `quote & *`. Inside a name it counts as usual, so `comment.*` has two.
 3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
    same way.
 
