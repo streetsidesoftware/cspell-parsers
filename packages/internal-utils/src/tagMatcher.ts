@@ -3,13 +3,9 @@ export type TagMatcher = (tag: string) => boolean;
 
 type NameMatcher = (name: string) => boolean;
 
-/** Normalizes `pattern` and splits it into the names between its periods. */
-export function splitTagPattern(pattern: string): string[] {
-  return pattern.replace(/\*+/g, '*').split('.');
-}
-
 /**
  * Creates a matcher that reaches everything below the tag it names.
+ *
  * It gives the same answer whether a piece has every level of a tag or only the full one.
  */
 export function createTagMatcher(pattern: string): TagMatcher {
@@ -40,6 +36,11 @@ export function createTagMatcher(pattern: string): TagMatcher {
     }
     return !needsMore || end < tagNames.length;
   };
+}
+
+/** Splits a tag pattern into the names between its periods, treating several `*` in a row as one. */
+export function splitTagPattern(pattern: string): string[] {
+  return pattern.replace(/\*+/g, '*').split('.');
 }
 
 function matchesRunAt(run: readonly NameMatcher[], tagNames: readonly string[], start: number): boolean {

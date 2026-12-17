@@ -1,4 +1,4 @@
-import type { CSpellPlugin, ParsedTags, ParsedText, ParseResult } from '@cspell/cspell-types';
+import type { CSpellPlugin, ParsedText, ParseResult } from '@cspell/cspell-types';
 
 export interface ParserTags {
   /**
@@ -59,11 +59,6 @@ export interface TagFilterOptions {
    */
   [tag: TagPattern]: boolean | undefined;
 }
-
-/**
- * Decides whether a `ParsedText` should be kept (spell checked), given its `tags`.
- */
-export type TagsFilter = (tags: ParsedTags | undefined) => boolean;
 
 /**
  * A parser as read-only data, with no customization methods.

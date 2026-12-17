@@ -29,5 +29,4 @@ export type {
   SelectedCSpellSettings,
   TagFilterOptions,
   TagPattern,
-  TagsFilter,
 } from './types.ts';
