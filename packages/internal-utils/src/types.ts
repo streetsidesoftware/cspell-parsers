@@ -28,28 +28,34 @@ export interface RecommendedSettings {
 }
 
 /**
- * A tag name, or a `*`-wildcard pattern matching one (see {@link TagFilterOptions}).
+ * A filter on tags, such as `comment`, `comment.*`, or `comment & !comment.line`.
+ *
+ * - It reaches everything below the tag it names, so `comment` also matches `comment.line`.
+ * - `&` matches text that has all the tags.
+ * - `!` in front of a tag matches text that doesn't have it.
+ * - `*` on its own between periods, or at the start, stands for any number of names, or none.
+ * - `*` on its own at the end stands for at least one name.
+ * - `*` as part of a name stands for any characters in that name.
  */
 export type TagPattern = string;
 
 /**
- * Which tagged segments to keep.
+ * Chooses which tagged text to check.
  *
- * Deliberately declared here rather than imported from `@cspell/cspell-types`'s `ValidationTags` - the
- * two happen to share a shape today, but that's incidental. These options are a property of this repo's
- * own filtering behavior and should be free to diverge from it.
+ * When several filters match, the one that names the most tags is applied, then the one with the longest path, then the
+ * last one written.
  */
+// Declared here rather than imported from cspell's `ValidationTags`, since filtering is this repo's own behavior.
 export interface TagFilterOptions {
   /**
-   * The default filter setting for any tag not otherwise matched.
-   * @default true
+   * Whether to check text that no other filter matches.
+   *
+   * If not specified, each tag's own default is used.
    */
   '*'?: boolean | undefined;
 
   /**
-   * Filter setting for the specific tag or wildcard pattern.
-   *
-   * If not specified, the default (`'*'`) will be used.
+   * Whether to check the text that the filter matches.
    */
   [tag: TagPattern]: boolean | undefined;
 }

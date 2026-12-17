@@ -1,193 +1,134 @@
 import type { ParsedTags, ParsedText } from '@cspell/cspell-types';
 
+import type { TagMatcher } from './tagMatcher.ts';
+import { createTagMatcher, splitTagPattern } from './tagMatcher.ts';
 import type { TagFilterOptions, TagsFilter } from './types.ts';
 
-interface Best {
-  specificity: number;
-  value: boolean | undefined;
+/** One tag in a filter, such as `!comment.block` in `comment & !comment.block`. */
+interface Term {
+  readonly pattern: string;
+  readonly negated: boolean;
+  readonly matchesTag: TagMatcher;
 }
 
-interface Rule {
-  readonly specificity: number;
+interface Filter {
+  readonly terms: readonly Term[];
   readonly value: boolean;
+  readonly segments: number;
+  /** Filters that rank the same as this one, but match only a part of what it matches. */
+  narrower: readonly Filter[];
 }
 
-interface PrefixRule extends Rule {
-  readonly prefix: string;
-}
-
-interface GeneralRule extends Rule {
-  readonly regExp: RegExp;
-}
-
-interface ClassifiedPatterns {
-  exact: Map<string, boolean>;
-  prefixes: PrefixRule[];
-  general: GeneralRule[];
-}
-
-/** Splits `options`' keys into exact, prefix (`comment.*`, longest first) and general (`*.doc`) patterns. */
-function classifyTagPatterns(options: TagFilterOptions): ClassifiedPatterns {
-  const exact = new Map<string, boolean>();
-  const prefixes: PrefixRule[] = [];
-  const general: GeneralRule[] = [];
-
-  for (const [pattern, value] of Object.entries(options)) {
-    // An explicit `undefined` (vs. the key being absent) means "no opinion here" - same as unset.
-    if (pattern === '*' || value === undefined) continue;
-    const starIndex = pattern.indexOf('*');
-    if (starIndex === -1) {
-      exact.set(pattern, value);
-      continue;
-    }
-    const isTrailingWildcardOnly = starIndex === pattern.length - 1;
-    if (isTrailingWildcardOnly) {
-      prefixes.push({ prefix: pattern.slice(0, -1), specificity: starIndex, value });
-      continue;
-    }
-    general.push({ regExp: patternToRegExp(pattern), specificity: starIndex, value });
-  }
-  // Longest-prefix-first, so matching can stop at the first hit.
-  prefixes.sort((a, b) => b.specificity - a.specificity);
-
-  return { exact, prefixes, general };
-}
-
-function matchExact(best: Best, tag: string, exact: ReadonlyMap<string, boolean>): void {
-  if (tag.length < best.specificity) return;
-  const value = exact.get(tag);
-  if (value === undefined) return;
-  best.value = value;
-  best.specificity = tag.length;
-}
-
-/** `prefixes` must already be sorted longest-first (see `classifyTagPatterns`). */
-function matchPrefixes(best: Best, tag: string, prefixes: readonly PrefixRule[]): void {
-  for (const rule of prefixes) {
-    // Sorted desc by specificity: once one rule can't beat the floor, none after it can either.
-    if (rule.specificity <= best.specificity) return;
-    if (tag.startsWith(rule.prefix)) {
-      best.value = rule.value;
-      best.specificity = rule.specificity;
-      return;
-    }
-  }
-}
-
-function patternToRegExp(pattern: string): RegExp {
-  return new RegExp(`^${pattern.split('*').map(escapeRegExp).join('.*')}$`);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Positive = on, negative = off; magnitude = strength of the match. */
-type TagScore = number;
-
-interface TagScoreCard {
-  [tag: string]: TagScore;
-}
-
-type KnownTagsAndDefaults = Record<string, boolean>;
-
-/**
- * Resolves one tag name against classified `options`: the most specific matching pattern wins.
- * Returns `undefined` if `options` doesn't address this tag at all.
- */
-function matchSingleTag(
-  tag: string,
-  exact: ReadonlyMap<string, boolean>,
-  prefixes: readonly PrefixRule[],
-  general: readonly GeneralRule[],
-): { value: boolean; specificity: number } | undefined {
-  const best: Best = { specificity: -1, value: undefined };
-  matchExact(best, tag, exact);
-  matchPrefixes(best, tag, prefixes);
-  for (const rule of general) {
-    if (rule.specificity <= best.specificity) continue;
-    if (rule.regExp.test(tag)) {
-      best.specificity = rule.specificity;
-      best.value = rule.value;
-    }
-  }
-  return best.value === undefined ? undefined : { value: best.value, specificity: best.specificity };
-}
-
-// Magnitude bands, weakest to strongest, so a stronger band always outranks a weaker one regardless of
-// how unspecific its own match was (e.g. a bare general pattern like "*.doc" has raw specificity 0, but
-// as an explicit `options` match it must still outrank "*").
-const TAG_DEFAULT_MAGNITUDE = 1; // no `options` pattern addresses this tag - its own built-in default
-const WILDCARD_MAGNITUDE = 2; // `options['*']`, when nothing more specific matches
-const EXPLICIT_MATCH_OFFSET = 3; // an exact/prefix/general `options` pattern; + its own specificity on top
-
-function toScore(included: boolean, magnitude: number): TagScore {
-  return included ? magnitude : -magnitude;
+function parseTerm(text: string): Term {
+  const trimmed = text.trim();
+  const negated = trimmed.startsWith('!');
+  const pattern = negated ? trimmed.slice(1).trim() : trimmed;
+  return { pattern, negated, matchesTag: createTagMatcher(pattern) };
 }
 
 /**
- * Precomputes a {@link TagScoreCard}: one score per tag in `knownTagsAndDefaults`, so filtering a
- * `ParsedText` (via {@link compileTagFilterFromScoreCard}) is map lookups instead of re-running pattern
- * matching per segment.
+ * Counts the segments used to rank a filter.
+ * A `*` that's the whole tag adds none.
  *
- * Per tag, resolution order is: an explicit `options` pattern, then `options['*']`, then the tag's own
- * default (e.g. `code` in `@cspell/parser-php-strings-comments`, which defaults off). `'*'` being merely
- * *absent* from `options` must NOT implicitly mean `true` - that would make every tag's own default
- * unreachable.
- *
- * A real `ParsedText`'s tags carry the whole ancestor chain, so `compileTagFilterFromScoreCard` still
- * picks whichever known tag is present on a segment *and* has the strongest score.
+ * OPEN: whether a `*` between periods counts isn't decided yet.
+ * For now it doesn't, so `a.*.b` doesn't rank above the more exact `a.b`.
  */
-function compileTagScoreCard(options: TagFilterOptions, knownTagsAndDefaults: KnownTagsAndDefaults): TagScoreCard {
-  const { exact, prefixes, general } = classifyTagPatterns(options);
-  const wildcard = options['*'];
-
-  const scoreCard: TagScoreCard = {};
-  for (const [tag, tagDefault] of Object.entries(knownTagsAndDefaults)) {
-    const match = matchSingleTag(tag, exact, prefixes, general);
-    if (match) {
-      scoreCard[tag] = toScore(match.value, match.specificity + EXPLICIT_MATCH_OFFSET);
-    } else if (wildcard !== undefined) {
-      scoreCard[tag] = toScore(wildcard, WILDCARD_MAGNITUDE);
-    } else {
-      scoreCard[tag] = toScore(tagDefault, TAG_DEFAULT_MAGNITUDE);
-    }
-  }
-  return scoreCard;
+function countSegments(pattern: string): number {
+  const names = splitTagPattern(pattern);
+  if (names.length === 1 && names[0] === '*') return 0;
+  return names.filter((name, i) => name !== '*' || i === 0 || i === names.length - 1).length;
 }
 
-function compileTagFilterFromScoreCard(scoreCard: TagScoreCard, defaultValue: boolean): TagsFilter {
-  const cachedResult: Map<ParsedTags, boolean> = new Map();
-  // Most-specific (largest |score|) first
-  const scores = new Map(Object.entries(scoreCard).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])));
+function createFilter(terms: readonly Term[], value: boolean): Filter {
+  const segments = terms.reduce((sum, term) => sum + countSegments(term.pattern), 0);
+  return { terms, value, segments, narrower: [] };
+}
 
-  return (tags: ParsedTags | undefined) => {
-    if (!tags) return defaultValue;
-    const cached = cachedResult.get(tags);
-    if (cached !== undefined) return cached;
+/** Reports whether every piece that matches `a` also matches `b`. */
+function isTermWithin(a: Term, b: Term): boolean {
+  if (a.negated !== b.negated) return false;
+  // Matching a pattern's own text treats its `*` as a character that only another `*` can match.
+  return a.negated ? a.matchesTag(b.pattern) : b.matchesTag(a.pattern);
+}
 
-    for (const [tag, score] of scores) {
-      if (tag in tags && tags[tag]) {
-        const resultForTag = score > 0;
-        if (Object.isFrozen(tags)) {
-          cachedResult.set(tags, resultForTag);
-        }
-        return resultForTag;
-      }
-    }
-    if (Object.isFrozen(tags)) {
-      cachedResult.set(tags, defaultValue);
-    }
-    return defaultValue;
+function isFilterWithin(a: Filter, b: Filter): boolean {
+  return b.terms.every((termB) => a.terms.some((termA) => isTermWithin(termA, termB)));
+}
+
+/** Puts the filters in the order to try them: most tags, then most segments, then the last one written. */
+function rankFilters(filters: readonly Filter[]): readonly Filter[] {
+  const ranked = filters.toReversed().sort((a, b) => b.terms.length - a.terms.length || b.segments - a.segments);
+  for (const filter of ranked) {
+    filter.narrower = ranked.filter(
+      (other) =>
+        other.terms.length === filter.terms.length &&
+        other.segments === filter.segments &&
+        isFilterWithin(other, filter) &&
+        !isFilterWithin(filter, other),
+    );
+  }
+  return ranked;
+}
+
+function matchesPiece(filter: Filter, tags: readonly string[]): boolean {
+  return filter.terms.every((term) => tags.some(term.matchesTag) !== term.negated);
+}
+
+/** Returns the value of the filter that applies to a piece, or `undefined` if none matches. */
+function applyFilters(ranked: readonly Filter[], tags: readonly string[]): boolean | undefined {
+  return ranked.find(
+    (filter) => matchesPiece(filter, tags) && !filter.narrower.some((other) => matchesPiece(other, tags)),
+  )?.value;
+}
+
+/** Compiles `options`, leaving out `'*'`, which is only used when nothing else matches. */
+function compileFilters(options: TagFilterOptions): readonly Filter[] {
+  const filters: Filter[] = [];
+  for (const [key, value] of Object.entries(options)) {
+    // An explicit `undefined` means the same as leaving the key out.
+    if (key === '*' || value === undefined) continue;
+    const terms = key.split('&').map(parseTerm);
+    // An unfinished filter, such as `comment &`, never matches.
+    if (terms.some((term) => !term.pattern)) continue;
+    filters.push(createFilter(terms, value));
+  }
+  return rankFilters(filters);
+}
+
+/** Compiles each tag's built-in default, so it also reaches the tags below it. */
+function compileDefaults(knownTagsAndDefaults: Readonly<Record<string, boolean>>): readonly Filter[] {
+  return rankFilters(Object.entries(knownTagsAndDefaults).map(([tag, value]) => createFilter([parseTerm(tag)], value)));
+}
+
+/** Creates a filter that keeps each answer it gives for a frozen tags object, since parsers share those. */
+function cacheByTags(decide: (tags: ParsedTags) => boolean): (tags: ParsedTags) => boolean {
+  const answers = new WeakMap<ParsedTags, boolean>();
+  return (tags) => {
+    const known = answers.get(tags);
+    if (known !== undefined) return known;
+    const answer = decide(tags);
+    if (Object.isFrozen(tags)) answers.set(tags, answer);
+    return answer;
   };
 }
 
+/**
+ * Compiles `options` into a function that decides whether a piece of text is kept.
+ * A piece that no filter matches goes by `'*'`, then by its tags' own defaults, and is kept otherwise.
+ */
 export function createParsedTextFilter(
   options: TagFilterOptions,
-  knownTagsAndDefaults: KnownTagsAndDefaults,
+  knownTagsAndDefaults: Readonly<Record<string, boolean>>,
 ): (text: ParsedText) => boolean {
-  const scoreCard = compileTagScoreCard(options, knownTagsAndDefaults);
-  // `options['*']` decides untagged/unknown-tagged segments.
-  const tagFilter = compileTagFilterFromScoreCard(scoreCard, options['*'] ?? true);
-  return (text: ParsedText) => tagFilter(text.tags);
+  const filters = compileFilters(options);
+  const wildcard = options['*'];
+  const defaults = wildcard === undefined ? compileDefaults(knownTagsAndDefaults) : [];
+
+  const decide = (names: readonly string[]): boolean =>
+    applyFilters(filters, names) ?? wildcard ?? applyFilters(defaults, names) ?? true;
+
+  const untagged = decide([]);
+  const decideTags = cacheByTags((tags) => decide(Object.keys(tags).filter((tag) => tags[tag])));
+  const tagFilter: TagsFilter = (tags) => (tags ? decideTags(tags) : untagged);
+  return (text) => tagFilter(text.tags);
 }
