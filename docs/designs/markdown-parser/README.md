@@ -48,7 +48,7 @@ The parts:
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
-- **[Filtering](#filtering):** filters that combine tags, in every parser in this repo.
+- **[Filtering](#filtering):** a new filter that can combine tags, first used by this parser.
 
 The decisions this rests on:
 
@@ -66,8 +66,9 @@ The decisions this rests on:
 - **A piece gets only its full tags.** Text in a list in a quote is tagged `location.quote.list`, and not also
   `location.quote`. The other parsers add every level, so that a filter can look up a tag by its exact name. With
   nesting, that list grows with the square of the depth. The filter can work out the levels itself instead.
-- **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in quotes",
-  and today's filter can't. The parsers share one filter, so the change reaches all of them.
+- **A new tag filter sits next to the current one.** People need to combine what a text is with where it sits, such as
+  "code in quotes", and the current filter can't. This parser is the first to use the new one. Nothing changes for the
+  other parsers, so the new filter can be worked out without breaking them. Each can choose it later.
 
 ## Text
 
@@ -226,8 +227,9 @@ HTML.
 
 ## Filtering
 
-What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The tag filter
-was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers here.
+What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The current tag
+filter was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers
+here.
 
 A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
 
@@ -239,7 +241,7 @@ It matches a piece that has all the tags. A `*` with nothing else in a tag stand
 covers everything in a quote.
 
 A filter reaches everything below the tag it names, so `location.quote` covers text in `location.quote.list`. That's
-what people get today from parsers that add every level, and those parsers keep working as they are.
+what people get today from parsers that add every level.
 
 Within a tag, a `*` works on the names between the periods:
 
@@ -283,10 +285,3 @@ A `*` with nothing else is used only when no other filter matches.
 
 The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people
 can put any word on a block, so there's no complete list.
-
-Existing filters can give a different result in the other parsers:
-
-- where two unrelated tags disagree;
-- where a pattern such as `*.doc` disagrees with a shorter tag such as `comment`;
-- where a `*` is part of a name and matches across a period today, such as `comment.*doc`;
-- where a `*` on its own now also stands for nothing, so that `*.doc` matches a tag named `doc`.

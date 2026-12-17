@@ -10,9 +10,8 @@ source of truth.
 - [ ] Agree on the whole overview.
 - [ ] Work through each part, with its open questions below.
 - [ ] Decide on the three licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
-- [ ] Extend the shared tag filter in `@internal/utils`.
+- [ ] Build the new tag filter next to the current one in `@internal/utils`.
 - [ ] Build the parser package or packages.
-- [ ] Switch the other parsers to only the full tag, each on its own, and update the convention in `docs/tags.md`.
 
 ## Open questions
 
@@ -76,7 +75,7 @@ Tag names in the design and in these notes are placeholders.
 
 - Which Markdown files are covered? VS Code gives `SKILL.md` the file type `skill`.
 - Is Sätteri the right library? If so, how are a native and a wasm package shipped?
-- Does the change to the tag filter go in first, as its own pull request?
+- Does the new tag filter go in on its own, or together with the parser that uses it?
 
 ### For cspell, when it hands blocks to other parsers
 
@@ -147,8 +146,6 @@ A title comes after the address, as `"title"`, `'title'`, or `(title)`. Sätteri
 - Anything else that reads the tags needs the same matching, such as cspell when it gets settings by tag.
 - A filter applied to a set of tags gives the same answer every time, so the answer can be kept. A scratch version took
   about 40 ms for 5 million pieces.
-- The test "still applies exact and prefix rules alongside general ones" in `customize.test.ts` expects `comment` to be
-  applied before `*.doc`. Counting segments reverses that.
 
 ### Sätteri 0.11.7
 
