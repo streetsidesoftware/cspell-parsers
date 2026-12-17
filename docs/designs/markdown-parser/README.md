@@ -174,6 +174,10 @@ Within a tag, a `*` works on the names between the periods:
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
+There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
+If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
+`location.table.{c1,h1}`.
+
 When more than one filter matches a piece:
 
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
