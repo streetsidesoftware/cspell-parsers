@@ -6,7 +6,8 @@ import { markdownToMdast } from 'satteri';
 import { describe, expect, it, vi } from 'vitest';
 
 import { parseMdastWire } from './binding.ts';
-import { decodeCharacterReference, parseMarkdown } from './index.ts';
+import { decodeCharacterReference } from './characterReference.ts';
+import { parseMarkdown } from './parseMarkdown.ts';
 
 const varied = readFileSync(join(import.meta.dirname, '../../fixtures/varied.md'), 'utf8');
 
@@ -25,7 +26,7 @@ describe('parseMarkdown', () => {
   it('loads without a warning', async () => {
     const emitWarning = vi.spyOn(process, 'emitWarning');
     vi.resetModules();
-    const fresh = await import('./index.ts');
+    const fresh = await import('./parseMarkdown.ts');
     expect(fresh.parseMarkdown('one').children).toHaveLength(1);
     expect(emitWarning).not.toHaveBeenCalled();
   });

@@ -11,8 +11,14 @@ export interface Unit {
   readonly verbatim: boolean;
 }
 
-/** How the source is written: with escapes and character references, as it is, or as it is in a table cell. */
-export type Notation = 'text' | 'literal' | 'tableCell';
+/**
+ * How the source is written.
+ *
+ * - `text`: with escapes and character references.
+ * - `literal`: as it is.
+ * - `tableCell`: as it is, with each `|` escaped.
+ */
+type Notation = 'text' | 'literal' | 'tableCell';
 
 const asciiPunctuation = /[!-/:-@[-`{-~]/;
 const characterReference = /&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{0,31});/y;
@@ -189,16 +195,27 @@ function countLineBreaks(text: string): number {
 }
 
 function trailingBlanks(text: string): number {
-  let i = text.length;
-  while (i > 0 && (text[i - 1] === ' ' || text[i - 1] === '\t')) i--;
-  return text.length - i;
+  return text.length - lengthWithout(text, ' \t');
+}
+
+/**
+ * Counts how long `text` is without the `characters` at its end.
+ *
+ * A regular expression for this takes quadratic time on a long run of them that isn't at the end.
+ */
+export function lengthWithout(text: string, characters: string): number {
+  let length = text.length;
+  while (length > 0 && characters.includes(text.charAt(length - 1))) length--;
+  return length;
 }
 
 const endsWithLetter = /[\p{L}\p{M}\p{N}]$/u;
 const startsWithLetter = /^[\p{L}\p{M}\p{N}]/u;
 
 /**
- * Turns units into what cspell takes. Gaps between units, such as `**`, are in the map but not in the text.
+ * Turns units into what cspell takes.
+ *
+ * Gaps between units, such as `**`, are in the map but not in the text.
  *
  * `offset` is added to the range.
  */

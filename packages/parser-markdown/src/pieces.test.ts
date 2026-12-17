@@ -118,7 +118,21 @@ describe('links and images', () => {
     ['[one](x)[two](y)', 'linkText onetwo|url x|url y'],
     ['[one](x) two', 'linkText one|url x|text  two'],
     ['[one](x)`two`three', 'linkText one|url x|inlineCode two|text three'],
+    ['one[](x)two', 'text onetwo|url x'],
   ])('joins a word that crosses the edge of a link: %j', (source, expected) => {
+    expect(
+      read(source)
+        .map((piece) => piece.join(' '))
+        .join('|'),
+    ).toBe(expected);
+  });
+
+  it.each([
+    ['one[`two`](x)three', 'text one|inlineCode two|url x|text three'],
+    ['one[![two](y)](x)three', 'text one|alt two|url y|url x|text three'],
+    ['[one`two`](x)three', 'linkText one|inlineCode two|url x|text three'],
+    ['one![two](y)[three](x)', 'text one|alt two|url y|linkText three|url x'],
+  ])('does not join words around code or an image: %j', (source, expected) => {
     expect(
       read(source)
         .map((piece) => piece.join(' '))

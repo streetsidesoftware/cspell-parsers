@@ -44,9 +44,14 @@ function* checkPiece(content: string, parsedText: ParsedText): Generator<string>
 /**
  * Whether the decoded text is at the end of how it's written, as it is for an escape or a line break.
  *
- * The exceptions are a character reference, and a tab read as spaces, which can be before the piece.
+ * The exceptions:
+ *
+ * - A character reference.
+ * - A tab read as spaces, which can be before the piece.
+ * - A hard line break written as a lone carriage return.
  */
 function endsWithDecoded(written: string, clean: string): boolean {
+  if (clean === '\n' && written.endsWith('\r')) return true;
   return written.endsWith(clean) || /&[#\w]+;$|\t$|^$/.test(written);
 }
 

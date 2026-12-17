@@ -1,14 +1,23 @@
 import type { MarkdownNode } from './markdownTree.ts';
 import { parseMarkdown } from './satteri/index.ts';
 import type { AlignOptions, Unit } from './sourceText.ts';
-import { align, decode, makeUnit, nextLineBreak, splitUnits, textOf, verbatimUnit } from './sourceText.ts';
+import {
+  align,
+  decode,
+  lengthWithout,
+  makeUnit,
+  nextLineBreak,
+  splitUnits,
+  textOf,
+  verbatimUnit,
+} from './sourceText.ts';
 
 /**
  * What a piece is, for the tests.
  *
  * It isn't a tag, and cspell doesn't get it.
  */
-export type PieceKind =
+type PieceKind =
   | 'text'
   | 'linkText'
   | 'alt'
@@ -22,7 +31,7 @@ export type PieceKind =
   | 'frontMatter'
   | 'html';
 
-export interface Piece {
+interface Piece {
   readonly kind: PieceKind;
   readonly units: readonly Unit[];
   /** True if the clean text wasn't found in the source, so the piece is the source itself, markup included. */
@@ -136,7 +145,7 @@ interface Run {
   readonly kind: 'text' | 'linkText';
   units: Unit[];
   isAsWritten?: boolean;
-  /** True if only the edge of a link is between this run and the previous one, so a word can continue into it. */
+  /** True if only link edges and link targets are between this run and the previous one, so a word can continue into it. */
   readonly continues: boolean;
 }
 
@@ -176,6 +185,7 @@ class InlineBuilder {
   readonly runs: Run[] = [];
   #run: Run | undefined;
   #kind: Run['kind'] = 'text';
+  /** Whether a word can continue from the last run into the next one. */
   #continues = false;
 
   addUnits(units: readonly Unit[], isAsWritten = false): void {
@@ -191,19 +201,24 @@ class InlineBuilder {
     for (const piece of pieces) this.items.push(piece);
   }
 
+  /** Adds the address and title of a link, which a word can run past. */
+  addLinkTarget(pieces: Iterable<Piece>): void {
+    for (const piece of pieces) this.items.push(piece);
+  }
+
   /**
    * Ends the current run where a link starts or ends.
    *
-   * A word can continue in the next run, which is of this `kind`.
+   * The next run is of this `kind`.
    */
   crossLinkEdge(kind: Run['kind']): void {
     this.#run = undefined;
-    this.#continues = true;
     this.#kind = kind;
   }
 
   #startRun(): Run {
     const run: Run = { kind: this.#kind, units: [], continues: this.#continues };
+    this.#continues = true;
     this.items.push(run);
     this.runs.push(run);
     return run;
@@ -214,7 +229,7 @@ function addLinkEnd(source: string, inline: InlineBuilder, link: MarkdownNode): 
   if (link.type === 'link') {
     const lastChild = link.children?.at(-1);
     const textEnd = lastChild ? endOf(lastChild) : startOf(link) + 1;
-    inline.addPieces(linkTarget(source, link, source.indexOf('](', textEnd) + 2, endOf(link) - 1));
+    inline.addLinkTarget(linkTarget(source, link, source.indexOf('](', textEnd) + 2, endOf(link) - 1));
   }
   inline.crossLinkEdge('text');
 }
@@ -273,8 +288,8 @@ function joinWords(source: string, runs: readonly Run[]): void {
   for (const run of runs) {
     if (previous && run.continues && wordEnd.test(previous.units.at(-1)?.text.slice(-2) ?? '')) {
       const text = textOf(run.units);
-      const rest = wordStart.exec(text)?.[0].replace(/['’]+$/, '') ?? '';
-      const [moved, kept] = splitUnits(source, run.units, rest.length);
+      const rest = wordStart.exec(text)?.[0] ?? '';
+      const [moved, kept] = splitUnits(source, run.units, lengthWithout(rest, "'’"));
       for (const unit of moved) previous.units.push(unit);
       run.units = kept;
       if (!kept.length) continue;
@@ -304,11 +319,13 @@ function alignSpan(source: string, node: MarkdownNode, marker: string): Unit[] |
   // A line break next to the markers counts as a space, and one space is removed on each side.
   const content = source.slice(start, end);
   const firstBreak = /^(?:\r\n|\n|\r)?/.exec(content)?.[0].length ?? 0;
-  const lastBreak = /(?:\r\n|\n|\r)?[ \t>]*$/.exec(content)?.[0].length ?? 0;
+  let contentEnd = lengthWithout(content, ' \t>');
+  if (content[contentEnd - 1] === '\n') contentEnd--;
+  if (content[contentEnd - 1] === '\r') contentEnd--;
   return (
     alignSpanContent(source, start, end, value) ??
     alignSpanContent(source, start + firstBreak, end, value) ??
-    alignSpanContent(source, start + firstBreak, end - lastBreak, value)
+    alignSpanContent(source, start + firstBreak, start + contentEnd, value)
   );
 }
 

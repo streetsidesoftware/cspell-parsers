@@ -1,7 +1,7 @@
 /**
  * The parts of an mdast tree this package reads.
  *
- * Other Markdown libraries give the same shape, so only `satteri/` knows which one is used.
+ * Other Markdown libraries give the same shape.
  *
  * See https://github.com/syntax-tree/mdast.
  */

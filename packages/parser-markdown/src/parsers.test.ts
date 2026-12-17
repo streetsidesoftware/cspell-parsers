@@ -108,10 +108,15 @@ describe('parse never throws', () => {
           '\u2028',
         );
     let seed = 1;
-    const random = (n: number) => (seed = (seed * 48271) % 0x7fffffff) % n;
     for (let i = 0; i < 5000; i++) {
       const content = Array.from({ length: 1 + random(16) }, () => tokens[random(tokens.length)]).join('');
       expect(() => [...parse(content, 'README.md').parsedTexts], JSON.stringify(content)).not.toThrow();
+    }
+
+    /** Gives the same numbers on every run. */
+    function random(limit: number): number {
+      seed = (seed * 48271) % 0x7fffffff;
+      return seed % limit;
     }
   });
 
