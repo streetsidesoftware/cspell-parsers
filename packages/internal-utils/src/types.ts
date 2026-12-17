@@ -46,7 +46,8 @@ export type TagPattern = string;
  *
  * 1. The one that names the most tags. A tag with `!` counts, and so does a `*` next to another tag.
  * 2. If they're equal, the one with the most segments, added up over all its tags. `comment.line` has two.
- * 3. If they're still equal, the last one written, unless the other matches only a part of what it matches.
+ * 3. If they're still equal, the last one written. If one of them matches only a part of what the other matches, that
+ *    narrower one is applied instead.
  */
 // Declared here rather than imported from cspell's `ValidationTags`, since filtering is this repo's own behavior.
 export interface TagFilterOptions {

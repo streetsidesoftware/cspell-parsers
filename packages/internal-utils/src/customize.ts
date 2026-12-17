@@ -15,7 +15,7 @@ interface FilterTag {
 interface Filter {
   readonly filterTags: readonly FilterTag[];
   readonly value: boolean;
-  readonly segments: number;
+  readonly segmentCount: number;
 }
 
 interface RankedFilter extends Filter {
@@ -83,8 +83,8 @@ function parseFilterTag(text: string): FilterTag {
 }
 
 function createFilter(filterTags: readonly FilterTag[], value: boolean): Filter {
-  const segments = filterTags.reduce((sum, filterTag) => sum + countSegments(filterTag.pattern), 0);
-  return { filterTags, value, segments };
+  const segmentCount = filterTags.reduce((sum, filterTag) => sum + countSegments(filterTag.pattern), 0);
+  return { filterTags, value, segmentCount };
 }
 
 /**
@@ -110,7 +110,7 @@ function rankFilters(filters: readonly Filter[]): readonly RankedFilter[] {
 }
 
 function compareRank(a: Filter, b: Filter): number {
-  return b.filterTags.length - a.filterTags.length || b.segments - a.segments;
+  return b.filterTags.length - a.filterTags.length || b.segmentCount - a.segmentCount;
 }
 
 /** Reports whether `a` ranks the same as `b`, but matches only a part of what `b` matches. */
