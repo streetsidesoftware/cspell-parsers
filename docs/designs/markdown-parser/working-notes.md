@@ -46,7 +46,8 @@ Tag names in the design and in these notes are placeholders.
   `.*` at the end adds nothing, because `comment.block` already reaches everything below it.
 - A possible later addition: `?` between periods for exactly one name.
 - Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
-  and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable?
+  and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable, now that `!` gives people
+  a way around it?
 - Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it
   checked again.
 

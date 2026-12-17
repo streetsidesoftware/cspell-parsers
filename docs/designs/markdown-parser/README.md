@@ -181,6 +181,16 @@ Within a tag, a `*` works on the names between the periods:
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
+A `!` in front of a tag means the piece doesn't have it. This skips inline code everywhere, and quotes except for the
+lists in them:
+
+```js
+{ 'code.inline': false, 'location.*.quote & !location.*.quote.*.list': false }
+```
+
+Without it, those lists would have to be turned back on, which also turns the inline code in them back on. Skipping that
+again takes another filter for each kind of text, and one that's forgotten is hard to notice.
+
 There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
 If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
 `location.table.{c1,h1}`.
@@ -188,7 +198,7 @@ If that gets too long in practice, braces can be added as a shorter way to write
 When more than one filter matches a piece:
 
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
-   counts here.
+   counts here, and so does a tag with `!`.
 2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
    has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & code.inline` is
    applied before `location.quote & *`. Inside a name it counts as usual, so `comment.*` has two.
