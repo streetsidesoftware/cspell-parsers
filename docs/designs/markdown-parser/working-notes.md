@@ -26,7 +26,8 @@ Tag names in the design and in these notes are placeholders.
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
-- Does a code block's language appear in its tag, as in `code.block.go`? It would let people filter by language today.
+- Which word goes in a code block's tag: our match, the author's word, or both, as with the file types?
+- Which other families of tags are there, besides `prose`, `code`, and `location`?
 - Which tags do inline math and HTML comments get?
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 

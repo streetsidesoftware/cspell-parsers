@@ -74,7 +74,7 @@ A tag names the closest thing the text belongs to, such as a header, a list, or 
 
 ## Locations
 
-A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing.
+A location tag says what a piece sits in. A piece gets one for everything around it, not only for the closest thing. A piece that isn't inside anything has none.
 Quotes and lists are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
@@ -99,7 +99,7 @@ another language.
 
 ## Inline code
 
-Inline code gets a tag of its own, separate from code blocks. Nothing says which language it's in, so the parser adds
+Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the parser adds
 nothing more.
 
 ## Embedded blocks
@@ -113,6 +113,9 @@ Each block carries a hint for the receiver, in the field cspell's types already 
   only a clue.
 - **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
   right configuration is found.
+
+A code block's tag includes its language, such as `code.block.ts`. People can then filter by language today, before cspell
+can hand a block to another parser.
 
 A code block's file types come from the word the author put on it:
 
@@ -167,8 +170,8 @@ today. There, the longer one really is more specific.
 
 A `*` with nothing else is used only when no other filter matches.
 
-If a code block's language becomes part of its tag, the filter also has to accept tags that aren't known in advance.
-People can put any word on a code block, so there's no complete list.
+The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people can
+put any word on a block, so there's no complete list.
 
 Existing filters can give a different result in the other parsers:
 
