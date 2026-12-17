@@ -21,7 +21,11 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- Does text in bold, italics, or a link get a tag of its own? Does a link title, or an image's alt text?
+- Does text in bold or italics get a tag of its own?
+- Do images work like links, with `text`, `title`, and `address`? What is the alt text called?
+- What is a link's address tagged as, next to its location? It isn't text people read.
+- A word can run past a link, as in `[parser](address)s`. It should be checked as one word. Which tags does it get?
+- `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there? What is an ordinary paragraph's tag?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
@@ -101,6 +105,12 @@ Tag names in the design and in these notes are placeholders.
   other tables, so only HTML puts those in a table.
 - Without a blank line after the opening tag, the whole section is one HTML block, and Markdown in it isn't formatted.
   GitHub renders it the same way.
+
+### Link titles
+
+- A title can be written as `"title"`, `'title'`, or `(title)` after the address.
+- Some Markdown is said to support `[text](address <title>)`. Sätteri, micromark, and GitHub don't read that as a link.
+  They give the text between the brackets as ordinary text, and `<title>` isn't read as a title.
 
 ### Tag names elsewhere
 

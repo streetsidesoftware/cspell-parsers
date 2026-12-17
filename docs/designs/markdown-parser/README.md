@@ -79,7 +79,7 @@ word also fits a plain text document, where nothing more is known. A filter on `
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
-is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, and headings are
+is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, and links are
 locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
@@ -120,6 +120,11 @@ so people may want to skip it, along with the code and links in it. A tag for th
 The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
 skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
 inside a normal cell, which an HTML table can have.
+
+A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The title is what shows
+when hovering over the link. In a level 2 heading, the words of a link are in `location.heading.h2.link.text`. They're
+tagged `text.link`, and not `text.heading`, because the link is the closest thing they belong to. The words of links are
+often names, so people can skip them without skipping the sentences around them.
 
 ## Inline code
 
