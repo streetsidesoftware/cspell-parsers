@@ -66,6 +66,8 @@ Tag names in the design and in these notes are placeholders.
 
 - When is a `$` math? GitHub shows `$x^2$` as a formula, but `cost $5 and $10` as plain text. Sätteri reads the second one
   as math too, unless math with a single `$` is turned off.
+  The trial can tell them apart: check each formula against GitHub's behavior, hide the `$` of the ones that don't fit,
+  and parse again. That agreed with GitHub on 32 of 33 realistic lines. Do we want it?
 - Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as text people read?
 - What happens with link addresses? cspell skips them by looking for the `](` in front, which no longer works once the
   address is a piece of its own.
