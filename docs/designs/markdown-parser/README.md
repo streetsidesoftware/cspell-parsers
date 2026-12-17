@@ -106,6 +106,10 @@ to offer selectors as rich as the ones in CSS.
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
 so people may want to skip it, along with the code and links in it. A tag for the kind of text wouldn't reach those.
 
+The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
+skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
+inside a normal cell, which an HTML table can have.
+
 ## Inline code
 
 Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the

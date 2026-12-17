@@ -23,8 +23,6 @@ Tag names in the design and in these notes are placeholders.
   `location.heading.h1`?
 - The path starts at the outermost container, so `location.quote` misses a quote in a list. Does a piece also get a short
   tag for each place it's in, or does a filter find every quote with `location.*.quote`?
-- How are a table's title cells named in the path, apart from the other cells in their column? `location.table.h1` is one
-  proposal.
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - Does text in bold, italics, or a link get a tag of its own? Does a link title, or an image's alt text?
 - Are finer tags worth it, such as header levels, or a table's column titles apart from its other cells?
