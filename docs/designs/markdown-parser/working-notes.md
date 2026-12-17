@@ -40,6 +40,8 @@ Tag names in the design and in these notes are placeholders.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
   `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
   has the same problem.
+- Which of two patterns is applied when they only overlap, such as `comment.*` and `*.doc`? Neither is more specific.
+  Today it's `comment.*`, whatever the order.
 - Ideas for later, if people need them, for use between periods: `?` or `*?` for exactly one name, and `*+` for at least
   one.
 - Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
@@ -127,6 +129,8 @@ A title comes after the address, as `"title"`, `'title'`, or `(title)`. Sätteri
 
 ### Filter
 
+- The filter in [pull request 272](https://github.com/streetsidesoftware/cspell-parsers/pull/272) keeps its answer for each
+  frozen set of tags. The parser should share those sets between pieces where it can.
 - One full tag and a filter that reaches everything below it gives the same answers as a tag for every level. A scratch
   version compared 15 filters on about 5,600 tags.
 - With one piece of text at each level of nested quotes, 100 levels take 5,150 tags when every level is added, and 100
