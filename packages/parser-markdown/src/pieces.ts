@@ -4,11 +4,11 @@ import type { AlignOptions, Unit } from './sourceText.ts';
 import {
   align,
   decode,
-  lengthWithout,
   makeUnit,
   nextLineBreak,
   splitUnits,
   textOf,
+  trimmedEndLength,
   verbatimUnit,
 } from './sourceText.ts';
 
@@ -289,7 +289,7 @@ function joinWords(source: string, runs: readonly Run[]): void {
     if (previous && run.continues && wordEnd.test(previous.units.at(-1)?.text.slice(-2) ?? '')) {
       const text = textOf(run.units);
       const rest = wordStart.exec(text)?.[0] ?? '';
-      const [moved, kept] = splitUnits(source, run.units, lengthWithout(rest, "'’"));
+      const [moved, kept] = splitUnits(source, run.units, trimmedEndLength(rest, "'’"));
       for (const unit of moved) previous.units.push(unit);
       run.units = kept;
       if (!kept.length) continue;
@@ -319,7 +319,7 @@ function alignSpan(source: string, node: MarkdownNode, marker: string): Unit[] |
   // A line break next to the markers counts as a space, and one space is removed on each side.
   const content = source.slice(start, end);
   const firstBreak = /^(?:\r\n|\n|\r)?/.exec(content)?.[0].length ?? 0;
-  let contentEnd = lengthWithout(content, ' \t>');
+  let contentEnd = trimmedEndLength(content, ' \t>');
   if (content[contentEnd - 1] === '\n') contentEnd--;
   if (content[contentEnd - 1] === '\r') contentEnd--;
   return (

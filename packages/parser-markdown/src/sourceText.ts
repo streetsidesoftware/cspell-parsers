@@ -195,7 +195,7 @@ function countLineBreaks(text: string): number {
 }
 
 function trailingBlanks(text: string): number {
-  return text.length - lengthWithout(text, ' \t');
+  return text.length - trimmedEndLength(text, ' \t');
 }
 
 /**
@@ -203,7 +203,7 @@ function trailingBlanks(text: string): number {
  *
  * A regular expression for this takes quadratic time on a long run of them that isn't at the end.
  */
-export function lengthWithout(text: string, characters: string): number {
+export function trimmedEndLength(text: string, characters: string): number {
   let length = text.length;
   while (length > 0 && characters.includes(text.charAt(length - 1))) length--;
   return length;
