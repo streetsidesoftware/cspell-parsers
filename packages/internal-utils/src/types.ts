@@ -1,4 +1,4 @@
-import type { CSpellPlugin, ParsedText, ParseResult } from '@cspell/cspell-types';
+import type { CSpellPlugin, ParsedTags, ParsedText, ParseResult } from '@cspell/cspell-types';
 
 export interface ParserTags {
   /**
@@ -28,41 +28,36 @@ export interface RecommendedSettings {
 }
 
 /**
- * A filter on tags, such as `comment`, `comment.*`, or `comment & !comment.line`.
- *
- * - It reaches everything below the tag it names, so `comment` also matches `comment.line`.
- * - `&` matches text that has all the tags.
- * - `!` in front of a tag matches text that doesn't have it.
- * - `*` on its own between periods, or at the start, stands for any number of names, or none.
- * - `*` on its own at the end stands for at least one name.
- * - `*` as part of a name stands for any characters in that name.
+ * A tag name, or a `*`-wildcard pattern matching one (see {@link TagFilterOptions}).
  */
 export type TagPattern = string;
 
 /**
- * Chooses which tagged text to check.
+ * Which tagged segments to keep.
  *
- * When several filters match, only one is applied:
- *
- * 1. The one that names the most tags. A tag with `!` counts, and so does a `*` next to another tag.
- * 2. If they're equal, the one with the most segments, added up over all its tags. `comment.line` has two.
- * 3. If they're still equal, the last one written. If one of them matches only a part of what the other matches, that
- *    narrower one is applied instead.
+ * Deliberately declared here rather than imported from `@cspell/cspell-types`'s `ValidationTags` - the
+ * two happen to share a shape today, but that's incidental. These options are a property of this repo's
+ * own filtering behavior and should be free to diverge from it.
  */
-// Declared here rather than imported from cspell's `ValidationTags`, since filtering is this repo's own behavior.
 export interface TagFilterOptions {
   /**
-   * Whether to check text that no other filter matches.
-   *
-   * If not specified, each tag's own default is used.
+   * The default filter setting for any tag not otherwise matched.
+   * @default true
    */
   '*'?: boolean | undefined;
 
   /**
-   * Whether to check the text that the filter matches.
+   * Filter setting for the specific tag or wildcard pattern.
+   *
+   * If not specified, the default (`'*'`) will be used.
    */
   [tag: TagPattern]: boolean | undefined;
 }
+
+/**
+ * Decides whether a `ParsedText` should be kept (spell checked), given its `tags`.
+ */
+export type TagsFilter = (tags: ParsedTags | undefined) => boolean;
 
 /**
  * A parser as read-only data, with no customization methods.

@@ -10,6 +10,7 @@ export type { CreatePluginOptions } from './plugin.ts';
 export { createPlugin, customizePluginWith } from './plugin.ts';
 export type { DecodedText, StringPart } from './strings.ts';
 export { decodeStringParts } from './strings.ts';
+export { createTagExpressionFilter } from './tagExpressionFilter.ts';
 export { codeTagMeaning } from './tags.ts';
 export type {
   CustomizePluginOptions,
@@ -29,4 +30,5 @@ export type {
   SelectedCSpellSettings,
   TagFilterOptions,
   TagPattern,
+  TagsFilter,
 } from './types.ts';
