@@ -20,14 +20,15 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Are tables and headers locations too, next to quotes and lists?
-- Does text in bold, italics, or a link get its own kind of prose tag? Does a link title, or an image's alt text?
+- Does text in bold, italics, or a link get a tag of its own? Does a link title, or an image's alt text?
 - Are finer tags worth it, such as header levels, or a table's titles apart from its cells?
-- Which other kinds of prose are there? What is an ordinary paragraph's tag?
+- Which other kinds of `text` are there? What is an ordinary paragraph's tag?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
 - Which word goes in a code block's tag: our match, the author's word, or both, as with the file types?
-- Which other families of tags are there, besides `prose`, `code`, and `location`?
+- Which other families of tags are there, besides `text`, `code`, and `location`? Links, images, math, front matter, HTML,
+  and comments are candidates.
 - Which tags do inline math and HTML comments get?
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
@@ -47,7 +48,7 @@ Tag names in the design and in these notes are placeholders.
 
 ### HTML and links
 
-- Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as prose?
+- Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as text people read?
 - What happens with link addresses? cspell skips them by looking for the `](` in front, which no longer works once the
   address is a piece of its own.
 
@@ -90,6 +91,13 @@ Tag names in the design and in these notes are placeholders.
   to know what is inside a `<blockquote>`.
 - Without a blank line after the opening tag, the whole section is one HTML block, and Markdown in it isn't formatted.
   GitHub renders it the same way.
+
+### Tag names elsewhere
+
+- [Vale](https://docs.vale.sh/topics/scopes.md), a checker for writing style, calls its general scope `text`. Links,
+  inline code, bold, and italic are siblings of it, not kinds of it. Scopes combine with `&`, and `~` means "not".
+- The Markdown tree that Sätteri gives (mdast) calls it `text` too.
+- Syntax highlighters, such as VS Code's, use `markup`. That says how something is written, so it doesn't fit plain text.
 
 ### Filter
 

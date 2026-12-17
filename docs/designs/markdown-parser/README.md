@@ -18,7 +18,7 @@ The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX w
 
 The parser splits a Markdown file into two kinds of pieces, and tags each one:
 
-- **Prose:** the text people read.
+- **Text:** what people read.
 - **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML that isn't common in
   Markdown.
 
@@ -30,7 +30,7 @@ The parser splits a Markdown file into two kinds of pieces, and tags each one:
 > | `--port` | Which port |
 ```
 
-Here, "in the server folder." comes out as prose, without the `>` and the `**`. The inline code comes out as its own
+Here, "in the server folder." comes out as text, without the `>` and the `**`. The inline code comes out as its own
 piece. Everything is tagged as sitting in a quote.
 
 People choose what's checked by filtering on the tags. The tag names here are placeholders:
@@ -42,7 +42,7 @@ customizePlugin({ tags: { 'location.quote': false, 'code.inline': false } });
 
 The parts:
 
-- **[Prose](#prose):** the text, cleaned up so it can be checked, with a tag for what it belongs to.
+- **[Text](#text):** what people read, cleaned up so it can be checked, with a tag for what it belongs to.
 - **[Locations](#locations):** everything a piece sits in, such as a quote or a list.
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
@@ -65,12 +65,13 @@ The decisions this rests on:
 - **The shared tag filter changes.** People need to combine what a text is with where it sits, such as "code in
   quotes", and today's filter can't. The parsers share one filter, so the change reaches all of them.
 
-## Prose
+## Text
 
 Formatting is removed and words are joined back together, so `**un**believable` is checked as "unbelievable". HTML
 entities are converted to the characters they stand for. Without this, the text can't be checked properly.
 
-A tag names the closest thing the text belongs to, such as a header, a list, or a quote.
+Its tags start with `text`, and name the closest thing the text belongs to, such as `text.heading` or `text.quote`. The
+word also fits a plain text document, where nothing more is known. A filter on `text` then works for both.
 
 ## Locations
 
@@ -87,13 +88,13 @@ Together, the two kinds of tags tell apart the text of a thing and everything in
 > - Install the server
 ```
 
-| Text               | What it is      | Where it sits                     |
-| ------------------ | --------------- | --------------------------------- |
-| Setup              | `prose.heading` | `location.quote`                  |
-| Read this first.   | `prose.quote`   | `location.quote`                  |
-| Install the server | `prose.list`    | `location.quote`, `location.list` |
+| Text               | What it is     | Where it sits                     |
+| ------------------ | -------------- | --------------------------------- |
+| Setup              | `text.heading` | `location.quote`                  |
+| Read this first.   | `text.quote`   | `location.quote`                  |
+| Install the server | `text.list`    | `location.quote`, `location.list` |
 
-Filtering on `prose.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in the
+Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in the
 quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can be in
 another language.
 
@@ -135,7 +136,7 @@ The parser handles the HTML itself, from a Markdown point of view. A general HTM
 section is often split into an opening piece, ordinary Markdown, and a closing piece, so no single piece is complete
 HTML.
 
-- **HTML that's commonly used in Markdown is part of the document.** The tags are removed and the text is prose. Where
+- **HTML that's commonly used in Markdown is part of the document.** The HTML tags are removed and the text stays. Where
   Markdown has its own way to write the same thing, both are treated alike: a `<blockquote>` is a quote, and `<code>` is
   inline code. What GitHub supports is the guide to what counts as common.
 - **For anything else, the parser follows Markdown's own structure.** If Markdown sees one block, it's passed on as one

@@ -9,6 +9,6 @@ in this repo are recorded as [ADRs](../ADRs/README.md).
 
 ## Designs
 
-| Feature                                        | Description                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------ |
-| [Markdown parser](./markdown-parser/README.md) | Split a Markdown file into cleaned-up prose and embedded blocks, tagged. |
+| Feature                                        | Description                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| [Markdown parser](./markdown-parser/README.md) | Split a Markdown file into cleaned-up text and embedded blocks, tagged. |
