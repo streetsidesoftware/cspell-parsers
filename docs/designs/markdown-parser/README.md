@@ -73,11 +73,22 @@ The decisions this rests on:
 Formatting is removed and words are joined back together, so `**un**believable` is checked as "unbelievable". HTML
 entities are converted to the characters they stand for. Without this, the text can't be checked properly.
 
-Its tags start with `text`, and name the closest thing the text belongs to, such as `text.heading` or `text.quote`. The
-word also fits a plain text document, where nothing more is known. A filter on `text` then works for both.
+Its tags start with `text`. The word also fits a plain text document, where nothing more is known. A filter on `text`
+then works for both.
 
-The tag also says which part it is, as in `text.heading.h2`, `text.link.title`, or `text.image.alt`. The location has
-the same part at its end, but people who want one kind of text shouldn't have to combine it with a location.
+What follows is the immediate wrapper, meaning the closest thing around the text, and which part of it the text is in:
+
+- `text.heading.h2` for the words of a level 2 heading
+- `text.table.c1` for a cell in a table's first column
+- `text.link.title` for the title of a link
+- `text.quote` for a sentence in a quote
+
+The tag never looks further up. The words of a link in a heading belong to the link, and no longer to the heading.
+What's around the wrapper is up to the location. That way, people who want one kind of text need only one tag, and
+nesting matters only to those who ask for it.
+
+A paragraph counts only when nothing else is around the text, as `text.paragraph`. Markdown also puts a paragraph inside
+quotes and lists, so `text.quote` and `text.list` would otherwise hardly ever be used.
 
 ## Locations
 
@@ -118,7 +129,7 @@ the path reaches the code and links in it. The path keeps the word `heading`, be
 find the title of a table's second column.
 
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
-so people may want to skip it, along with the code and links in it. A tag for the kind of text wouldn't reach those.
+so people may want to skip it, along with the code and links in it. `text.table.c1` reaches only the plain words in it.
 
 The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
 skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
@@ -126,8 +137,8 @@ inside a normal cell, which an HTML table can have.
 
 A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The title is what shows
 when hovering over the link. In a level 2 heading, the words of a link are in `location.heading.h2.link.text`. They're
-tagged `text.link`, and not `text.heading`, because the link is the closest thing they belong to. The words of links are
-often names, so people can skip them without skipping the sentences around them.
+tagged `text.link`, and not `text.heading`, because the link is their immediate wrapper. The words of links are often
+names, so people can skip them without skipping the sentences around them.
 
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
