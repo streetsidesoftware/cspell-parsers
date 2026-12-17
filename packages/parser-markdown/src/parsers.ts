@@ -24,7 +24,7 @@ function* parseTexts(content: string): Generator<ParsedText> {
   try {
     root = parseMarkdown(source);
   } catch {
-    // Nested too deeply for the library. Checking the file as plain text is better than skipping it.
+    // The library can throw. Checking the file as plain text is better than skipping it.
     yield { text: content, range: [0, content.length] };
     return;
   }

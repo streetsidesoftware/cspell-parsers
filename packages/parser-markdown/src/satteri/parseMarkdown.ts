@@ -26,7 +26,7 @@ const BYTE_ORDER_MARK = '\uFEFF';
  *
  * Offsets count from the start of `content`, in UTF-16 units.
  *
- * Throws when the input is nested too deeply for Sätteri.
+ * Sätteri can throw.
  */
 export function parseMarkdown(content: string): MarkdownNode {
   // Sätteri removes a byte order mark and doesn't count it. With one more in front, it removes that one.

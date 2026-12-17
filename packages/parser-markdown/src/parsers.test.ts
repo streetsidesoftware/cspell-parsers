@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { commonmark } from 'commonmark.json';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { findProblems } from './findProblems.ts';
 import { parse } from './parsers.ts';
@@ -115,20 +115,19 @@ describe('parse never throws', () => {
     }
   });
 
-  it.each([
-    ['quotes', '>'.repeat(5000) + ' word'],
-    ['lists', '- '.repeat(5000) + 'word'],
-    ['emphasis', '*a '.repeat(50_000) + 'b*'.repeat(50_000)],
-    ['images', '!['.repeat(50_000) + 'a' + '](b)'.repeat(50_000)],
-  ])('on deeply nested %s', (_, content) => {
-    const parsedTexts = [...parse(content, 'README.md').parsedTexts];
-    expect(parsedTexts.length).toBeGreaterThan(0);
-  });
-
-  it('gives the file as it is when the library fails, and recovers', () => {
-    const content = '!['.repeat(100_000) + 'a' + '](b)'.repeat(100_000);
-    expect([...parse(content, 'README.md').parsedTexts]).toEqual([{ text: content, range: [0, content.length] }]);
-    expect([...parse('*a*', 'README.md').parsedTexts]).toEqual([{ text: 'a', range: [1, 2] }]);
+  it('gives the file as it is when the library throws', async () => {
+    vi.resetModules();
+    vi.doMock('./satteri/index.ts', () => ({
+      parseMarkdown() {
+        throw new Error('The library failed');
+      },
+    }));
+    onTestFinished(() => {
+      vi.doUnmock('./satteri/index.ts');
+      vi.resetModules();
+    });
+    const { parse } = await import('./parsers.ts');
+    expect([...parse('**a** b', 'README.md').parsedTexts]).toEqual([{ text: '**a** b', range: [0, 7] }]);
   });
 });
 

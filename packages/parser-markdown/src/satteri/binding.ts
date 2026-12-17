@@ -23,7 +23,7 @@ let binding: Binding | undefined = instantiate();
 /**
  * Parses Markdown into Sätteri's binary tree.
  *
- * Discards the wasm instance when it fails, since a trap can leave it broken. The next call starts a new one.
+ * Discards the wasm instance when it throws, since it can't be used after that. The next call starts a new one.
  */
 export function parseMdastWire(source: string, parseOptions: number): Uint8Array {
   try {

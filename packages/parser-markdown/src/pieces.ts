@@ -25,11 +25,7 @@ export interface Piece {
   readonly isApproximate?: boolean;
 }
 
-/**
- * Splits a Markdown file into pieces of clean text.
- *
- * It never recurses, since blocks can be nested thousands deep.
- */
+/** Splits a Markdown file into pieces of clean text. */
 export function* collectPieces(source: string, root: MarkdownNode): Generator<Piece> {
   const stack = [root];
   for (let node = stack.pop(); node; node = stack.pop()) {
@@ -374,7 +370,7 @@ function findLabelEnd(source: string, start: number, end: number): number {
   return end;
 }
 
-/** Images in the alt text of images. Each level parses the rest again, so this keeps the work bounded. */
+/** How many levels of images in the alt text of images are looked at. */
 const MAX_ALT_DEPTH = 8;
 /** How many closing brackets are tried as the end of an alt text. */
 const MAX_ALT_ENDS = 8;
