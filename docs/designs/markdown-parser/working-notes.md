@@ -20,11 +20,8 @@ Tag names in the design and in these notes are placeholders.
 
 ### Tags
 
-- Are headers locations too, next to quotes, lists, and tables? If so, is the level part of the path, such as
-  `location.heading.h1`?
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - Does text in bold, italics, or a link get a tag of its own? Does a link title, or an image's alt text?
-- Are finer tags worth it, such as header levels, or a table's column titles apart from its other cells?
 - Which other kinds of `text` are there? What is an ordinary paragraph's tag?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
