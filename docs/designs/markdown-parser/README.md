@@ -117,7 +117,7 @@ A filter can therefore name several tags, joined with `&`. This checks the quote
 When more than one filter matches a piece:
 
 1. The one that names the most tags is applied.
-2. If they name equally many, the one with more segments is applied. `comment.block` has two, and `comment` has one.
+2. If they name equally many, the one with more segments is applied: `comment.block` has two, and `comment` has one.
 3. If they're still equal, the last one written is applied, as with parsers in cspell.
 
 A `*` on its own is used only when nothing else matches.
