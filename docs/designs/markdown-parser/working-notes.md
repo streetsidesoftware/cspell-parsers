@@ -33,7 +33,7 @@ Tag names in the design and in these notes are placeholders.
 - Which word goes in a code block's tag: our match, the author's word, or both, as with the file types?
 - Is a code block marked `math` tagged `math.block`, like `$$`? GitHub shows both the same way.
 - Are URLs a family of their own? Which other pieces meant only for software are passed on, if any: keys such as
-  `[^note]`, HTML tags and attributes, and what follows the language on a code block?
+  `[^note]`, and HTML tags and attributes?
 - Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
@@ -114,6 +114,8 @@ Tag names in the design and in these notes are placeholders.
   that starts a code block. cspell skips URLs today, and checks footnote keys and HTML attributes.
 - **Looks like a word in a sentence:** GitHub names, emoji codes such as `:rocket:`, and `[!NOTE]`. Sätteri gives these as
   ordinary text. cspell checks the names and the emoji codes today.
+- What follows the language on a code block comes out as one string. Markdown gives it no meaning, so `title="…"` is only
+  a convention. Docusaurus uses it, along with `{1,3-5}`, `showLineNumbers`, `live`, and `npm2yarn`.
 - A URL written out in a sentence comes out as a link whose text is the URL.
 
 ### Link titles

@@ -179,6 +179,11 @@ Code, math, front matter, and HTML each have their own family of tags, as in `co
 choose differently for each. Someone who skips code may still want the title and description in the front matter
 checked.
 
+Authors can put more on a code block than its language, such as `npm2yarn` or `title="src/index.ts"`, for the tool that
+builds the page. The parser passes these on too, and people choose whether to check them. They're tagged
+`code.block.attribute`, except the title, which is `code.block.title`, because readers see it. It isn't tagged as text,
+since most titles are file paths. The parser doesn't guess which ones are sentences.
+
 A code block's file types come from the word the author put on it:
 
 | On the block | File types     | Reason                                                                 |
