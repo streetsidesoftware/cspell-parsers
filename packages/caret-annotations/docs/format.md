@@ -46,12 +46,14 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## The file
 
-- Named after the source file, with `.caret` appended: `example.ts.caret`.
+- Holds one or more snapshots, one after another. A snapshot is the output for one source. Nothing in the format marks
+  where one ends; comments and empty lines are how the file's creator separates them.
+- A file with one snapshot is usually named after its source file, with `.caret` appended: `example.ts.caret`.
 - UTF-8. Every line ends with `\n`.
 - An empty line has no meaning. It can be used anywhere to separate parts of the file, and a reader can ignore it.
-- Every line other than an empty one starts with a prefix that gives its kind, followed by one space as a separator. A
-  line with nothing after the separator ends at the prefix, so an empty source line is `>`. With line numbers enabled,
-  the line number margin comes first.
+- Every line other than an empty line or a comment starts with a prefix that gives its kind, followed by one space as a
+  separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. With line
+  numbers enabled, the line number margin comes first.
 - No line ends with White_Space characters. A source line is trimmed after the replacements in Columns. Carets
   can extend past the trimmed end.
 
@@ -67,12 +69,31 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
 | `=`    | Transform row                               | After its annotation's other rows on the line |
 | `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
+| `//`   | Comment                                     | Anywhere                                      |
+
+## Comments
+
+- A line that starts with `//` is a comment. Everything after the `//` is its text, so `/////` is a comment too. No
+  space is needed after the `//`.
+- A comment has no meaning in the format. Whoever creates the file can add comments anywhere, such as the path of a
+  snapshot's source above it.
+- A comment always starts at column 0, with or without line numbers.
+
+```text
+// fixtures/markdown/intro.md
+> # Totals
+#   ^^^^^^ text.heading.h1
+
+// fixtures/markdown/links.md
+> See the [guide](install.md).
+#          ^^^^^ text.link.text
+```
 
 ## Source lines
 
 - The source is split at `\n` and `\r\n`. The line break isn't part of the line.
 - A trailing line break doesn't produce an empty last line.
-- An empty source produces an empty caret file.
+- An empty source produces an empty snapshot, with no lines.
 
 ## Columns
 
@@ -181,7 +202,8 @@ Disabled by default.
 
 - A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. It's 4 digits
   wide, or the digit count of the largest line number if that's more.
-- Rows, continuation lines and markers have a blank margin.
+- Each snapshot numbers its own source from 1, and has its own margin width.
+- Rows, continuation lines and markers have a blank margin. Comments and empty lines have none.
 - With wrapping enabled, the margin counts toward the screen width, so enabling line numbers can change where lines
   wrap. Nothing else changes.
 
