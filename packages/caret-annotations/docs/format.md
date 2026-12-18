@@ -102,8 +102,8 @@ A Markdown file, with labels such as a Markdown parser could give:
   `c + 2` of every row under the line. In a wrapped line, each part counts from its own first character at column 2.
   In a snapshot with line numbers, the margin comes before column 0.
 - **Character width:** a snapshot measures character width in one of three ways, and keeps to it throughout: one column
-  per code point, per extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code points. The last
-  one says how they apply to grapheme clusters.
+  per code point, per extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code
+  points. The last one says how they apply to grapheme clusters.
 - **Replacements:** the replacement characters below are the standard ones. A writer may use a different replacement.
   A replacement is one code point, so it takes one column.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width, counted from source column 0. A snapshot
