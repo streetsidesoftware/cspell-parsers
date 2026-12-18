@@ -15,8 +15,8 @@ work well in a diff. As a snapshot format, it shows how changes to a tool or gra
   An annotation with transformed text and no map is one pair over its whole range. An annotation with no transformed
   text is copied unchanged.
 - **Emitted:** a source character is emitted when its pair's text span isn't empty.
-- **Skipped:** the characters of a range before its first emitted character, and after its last. If nothing in the range is
-  emitted, every character is skipped. Nothing but the map decides this.
+- **Skipped:** the characters of a range before its first emitted character, and after its last. If nothing in
+  the range is emitted, every character is skipped. Nothing but the map decides this.
 
 ## Example
 
