@@ -107,7 +107,7 @@ Names are placeholders.
 - A line with everything emitted gets no mask line. The mask line comes first under the source line, before the caret
   rows.
 - With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
-- The margin is 4 digits wide, enough for 9,999 lines, and widens only for longer files.
+- The margin is at least 4 digits wide, and widens from line 10,000 on.
 - Transform rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a
