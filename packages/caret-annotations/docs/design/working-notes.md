@@ -24,7 +24,8 @@ source of truth.
 - A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
 - A word longer than the wrapping width, such as a long URL: cut it, or let it run past?
 - Can wrapping fold after the end of a sentence where possible, so an edit only moves the folds of its own sentence?
-- Should an `=` line wrap when wrapping is enabled? It's rarely much longer than its part of the line.
+- Should a text row wrap when wrapping is enabled? It holds a whole emitted line, which can be much longer than its
+  part of the source, such as a paragraph a parser joins into one line.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to
   which. Is that clear enough?
 - A test that checks every stored caret file still has its input. vitest doesn't notice a stored file whose test is
@@ -78,7 +79,7 @@ interface Annotation {
   rows.
 - With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
 - The margin's width follows the largest line number in the file.
-- The `=` line uses the usual string escapes, such as `\n` and `\t`.
+- Text rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a
   control character, shown as its picture.

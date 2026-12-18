@@ -105,13 +105,15 @@ An annotation gets one caret row on each source line where it emits text.
 
 ## Text rows
 
-When an annotation emits text that differs from the source under its carets, the text it emits is shown on text
-rows. They come after the annotation's last caret row, its labels and its attribute rows.
+When an annotation emits text that differs from its source, the text it emits is shown on text rows. Its source here
+runs from the first character that emits text to the last, line breaks included. The rows come after the
+annotation's last caret row, its labels and its attribute rows.
 
 - **One row per line** of the emitted text: `=`, a space, and that line.
 - **The `=` stands under the first caret** of the annotation's last caret row.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
   whitespace at the end is left out. It isn't quoted or escaped.
+- **A line break at the very end** of the emitted text gives no row of its own.
 - **Every line of the emitted text is shown,** not only the ones that differ. So a line break that a parser drops or
   adds shows up as a change in the rows.
 
