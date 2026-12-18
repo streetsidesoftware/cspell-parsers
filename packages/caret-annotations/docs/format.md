@@ -1,10 +1,8 @@
 # The caret file format
 
-A caret file shows a text, called the source, with annotations on it. An annotation marks a stretch of the source, says
-what text it becomes, and gives it labels and attributes. Caret files are for people to read and to compare in a diff.
-They're not meant to be read back.
-
-A caret file is named after its source, with `.caret` added, as in `example.ts.caret`.
+The caret format shows what a parser or a grammar makes of a file: which parts of the text it picks out, what it
+turns them into, and how it labels them. Kept with a project's tests, caret files make a change in those results show
+up in a pull request's diff. They also let anyone look at how a file of their own is parsed, however large it is.
 
 ## Terms
 
@@ -42,6 +40,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## The file
 
+- A caret file is named after the file it shows, with `.caret` added, as in `example.ts.caret`.
 - The file is UTF-8 text, with `\n` at the end of every line, the last one included.
 - Every line starts with a sign that says what kind of line it is. With line numbers enabled, the margin comes first.
 - No line ends with whitespace, meaning any character Unicode counts as white space, such as a space or a no-break
