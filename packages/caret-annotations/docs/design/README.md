@@ -145,8 +145,8 @@ noise there.
 
 ## The interface
 
-An annotation is what a caller hands over for each piece it marks: where it is in the source, the transformed text when it
-differs, the map between the two, its labels, and its attributes.
+An annotation is what a caller hands over for each piece it marks: where it is in the source, the transformed text
+when it differs, the map between the two, its labels, and its attributes.
 
 The map uses cspell's form: pairs of lengths, each saying how much of the source becomes how much of the text. cspell's
 parsers already produce it, so they don't need a second way to say the same thing. The map lets the carets mark only

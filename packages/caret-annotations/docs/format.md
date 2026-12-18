@@ -10,6 +10,8 @@ tool sees a text.
 - **Source:** the text that's annotated.
 - **Annotation:** a stretch of the source, the text it becomes, its labels and its attributes.
 - **Transformed text:** the text an annotation becomes, when it differs from the source.
+- **Emit:** a character of the source emits text when something of it is in the annotation's text, transformed or
+  not. A delimiter, such as the quote of a string, emits nothing.
 - **Label:** a name that says what an annotation is, such as a tag or a scope.
 - **Attribute:** a name and a value shown with an annotation.
 
@@ -106,12 +108,12 @@ An annotation gets one caret row on each source line where it emits text.
 
 Transform rows show an annotation's transformed text.
 
-- **The transformed text is split at its own line breaks.** Each of its lines goes under the source line where it
-  starts.
-- **Only a line that differs** from its source gets a row. Its source runs from the first character it comes
-  from to the last, including any characters in between that emit nothing.
-- **A row is `=`, a space, and the line.** The `=` stands under the first caret of the annotation's caret row
-  on that line.
+- **The transformed text is split at its own line breaks.** Each of its lines goes under the source line where that
+  line starts.
+- **Only a line that differs** from its source gets a row. Its source runs from the first character it comes from to
+  the last, including any characters in between that emit nothing.
+- **A row is `=`, a space, and the line.** The `=` stands under the first caret of the annotation's caret row on that
+  line.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
   whitespace at the end is left out. It isn't quoted or escaped.
 - **A line break at the end** of the transformed text gives no row of its own.
