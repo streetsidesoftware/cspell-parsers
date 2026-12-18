@@ -13,4 +13,4 @@ The package:
 - provides functions that generate text in that format;
 - provides a TextMate grammar that colorizes `.caret` files.
 
-It returns text and doesn't write files: writing them is up to the caller. It has no runtime dependencies.
+It returns text. Writing files is up to the caller. It has no runtime dependencies.
