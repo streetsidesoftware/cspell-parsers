@@ -36,27 +36,51 @@ this says what the library writes by default and what a caller can change.
 
 ### Writing a snapshot
 
-- The library takes the source as an iterable of chunks, and returns the snapshot as an iterable of lines. It reads only
-  as much input as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of
-  time.
+There are two ways in.
+
+- **One piece of text:** a function takes the text, its annotations and the options, and returns the snapshot as a
+  string. An option gives the number of the text's first line in its source, 1 by default. Another gives a header,
+  written before the snapshot as `// ` comment lines, such as the source's path. A caller can call it for each piece and
+  join the results into one `.caret` file.
+- **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
+  of lines. It reads only as much input as the next line needs, plus the context lines that collapsing keeps. No option
+  has to be known ahead of time.
+
+For the stream:
+
 - A chunk is a piece of the source: its text, the number its first line has in the source, and the annotations on it.
   Offsets in the annotations are relative to the chunk's text, so the caller doesn't need the rest of the document.
 - A caller that has the whole document can pass it as a single chunk.
 - Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
   chunk.
-- Lines that no chunk covers, before the first chunk or between two chunks, show as `@@ <n> lines @@`.
+- Lines between two chunks show as `@@ <n> lines @@`. They're omitted lines, so they join any lines collapsing omits
+  next to them into one marker. Lines before the first chunk get no marker, so the output of separate calls can be
+  joined.
 
 Names are placeholders:
 
 ```ts
+/** Returns the snapshot of one piece of source text. */
+function caretText(
+  text: string,
+  annotations: Iterable<Annotation>,
+  options?: Options & {
+    /** The number of the text's first line in its source. Default 1. */
+    firstLine?: number;
+    /** Written before the snapshot, each of its lines as a `// ` comment. */
+    header?: string;
+  },
+): string;
+
 interface Chunk {
   text: string;
-  /** The number of the chunk's first line in the source, counted from 1. */
+  /** The number of the chunk's first line in its source. */
   firstLine: number;
   annotations: Iterable<Annotation>;
 }
 
-function toCaret(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
+/** Returns the snapshot of a stream of chunks, line by line. */
+function caretLines(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
 ```
 
 ### Open questions
@@ -68,6 +92,8 @@ function toCaret(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
 - How an empty range, such as an insertion point, is shown. The format doesn't say yet.
 - Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
 - Whether each line returned ends with `\n`.
+- A gap of one line between chunks: the line isn't there to show, but the format never omits a single line. Is a
+  marker for one line allowed then?
 
 ### Annotation
 
