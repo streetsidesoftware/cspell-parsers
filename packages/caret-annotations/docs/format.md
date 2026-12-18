@@ -122,8 +122,8 @@ The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is o
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from.
 - With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
-- The line is rendered like a source line: tabs expanded, controls replaced, trailing White_Space trimmed. No quoting
-  or escaping.
+- The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
+  written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
 - A line break at the end of the transformed text produces no row.
 
 ```text
@@ -136,6 +136,17 @@ The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is o
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
 `=     cafétwice.`, and no row under the second line.
+
+The code points of the transformed text show, in their order. A LaTeX accent comes before its letter, and the
+Unicode combining accent after it:
+
+```text
+> caf\'{e}
+# ^^^^^^^^ text
+= cafe◌́
+```
+
+A parser that produces a precomposed `é` (U+00E9) shows `= café` instead.
 
 ## Attribute rows
 
@@ -234,4 +245,4 @@ With a screen width of 50 and room for labels of 10:
 | Screen width, when wrapping    | 120        |
 | Room for labels, when wrapping | 40         |
 
-<!-- cspell:ignore cafétwice -->
+<!-- cspell:ignore cafétwice precomposed -->
