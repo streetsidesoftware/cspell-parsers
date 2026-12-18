@@ -240,12 +240,13 @@ A snapshot may have mask rows. A mask row shows which characters of a source lin
 A snapshot may wrap long lines. Wrapping uses two widths, the same throughout the snapshot: the screen width and the
 room for labels. Both count columns from the start of the output line, the line number margin included. Then:
 
-- A source line wider than the screen width minus the room for labels wraps at the last break that fits, of the first
-  kind in this list that has one:
+- A source line wider than the screen width minus the room for labels wraps at the last break that fits and leaves the
+  part at least one character that isn't White_Space, of the first kind in this list that has one:
   1. Before a White_Space character, other than the no-break spaces U+00A0, U+2007 and U+202F.
-  2. After a code point that isn't a letter (L), a mark (M) or a digit (N), such as `.`, `/`, `(` or `,`.
+  2. After a code point that isn't White_Space, a letter (L), a mark (M) or a digit (N), such as `.`, `/`, `(` or `,`.
   3. Between any two code points.
-- A break never falls before a mark, so a mark stays on the line of the letter it belongs to.
+- A break never falls before a mark, so a mark stays on the line of the letter it belongs to. With grapheme cluster
+  width, a break never falls inside a cluster.
 - The continuation starts with `|`, and each part gets its own rows. A part starts at column 2, like a source line,
   so the White_Space it wrapped before is its first character.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
