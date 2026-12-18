@@ -98,7 +98,8 @@ The carets line up with the source only if each character takes one column. No r
   default, and can be set. A tab kept as a tab would land on different stops than in the file, because the line starts
   after a sign.
 - **Control characters are shown as their pictures from Unicode,** such as `␛` for the escape character. Shown raw, some
-  would recolor a terminal or reorder a line.
+  would recolor a terminal or reorder a line. C1 controls, which have no picture, show as `�`, and the other line
+  separators as `␤`.
 - **Other invisible characters are left out** when they stand on their own, except a few that change how text is
   shown, such as the soft hyphen. One inside a visible character, such as an emoji's joiner, stays. Making every
   character visible isn't the job of this format. A mode that writes every line fully escaped could be

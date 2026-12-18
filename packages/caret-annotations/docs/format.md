@@ -51,7 +51,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 - Every line starts with a prefix that gives its kind, followed by one space as a separator. A line with nothing after
   the separator ends at the prefix, so an empty source line is `>`. With line numbers enabled, the line number margin
   comes first.
-- No line ends with White_Space characters. A source line is trimmed after control characters are replaced. Carets
+- No line ends with White_Space characters. A source line is trimmed after the replacements in Columns. Carets
   can extend past the trimmed end.
 
 ## Line kinds
