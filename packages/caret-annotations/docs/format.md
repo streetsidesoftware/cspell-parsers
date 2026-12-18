@@ -100,6 +100,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
   `c + 2` of every row under the line. With line numbers enabled, the margin comes before column 0.
+- The replacement characters below are the defaults. An option maps a code point to a different replacement.
 - **Width:** each code point takes one column. Counting by extended grapheme cluster (UAX #29) or by UTF-16 code unit
   is an option.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
@@ -111,7 +112,7 @@ A Markdown file, with labels such as a Markdown parser could give:
   after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
 - **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, other than U+00AD, such as
   U+200B, U+200D or U+FE0F, is replaced by `⬚` (U+2B1A). An emoji sequence is split by this.
-- **U+00AD SOFT HYPHEN:** shown as `-`.
+- **U+00AD SOFT HYPHEN:** shown as `‧` (U+2027 HYPHENATION POINT), so it isn't mistaken for a hyphen.
 - **With grapheme cluster width:** each cluster is written as it is, in one column. A cluster that is a lone mark gets
   `◌` before it, and a cluster that is a lone zero-width character becomes `⬚`.
 
@@ -257,16 +258,17 @@ With a screen width of 50 and room for labels of 10:
 
 ## Options
 
-| Option                         | Default    |
-| ------------------------------ | ---------- |
-| Character width                | Code point |
-| Tab width                      | 4          |
-| Collapsing                     | Enabled    |
-| Lines of context               | 1          |
-| Line numbers                   | Disabled   |
-| Mask                           | Disabled   |
-| Wrapping                       | Disabled   |
-| Screen width, when wrapping    | 120        |
-| Room for labels, when wrapping | 40         |
+| Option                         | Default       |
+| ------------------------------ | ------------- |
+| Character width                | Code point    |
+| Tab width                      | 4             |
+| Collapsing                     | Enabled       |
+| Lines of context               | 1             |
+| Line numbers                   | Disabled      |
+| Mask                           | Disabled      |
+| Wrapping                       | Disabled      |
+| Screen width, when wrapping    | 120           |
+| Room for labels, when wrapping | 40            |
+| Replacement characters         | As in Columns |
 
 <!-- cspell:ignore cafétwice precomposed -->
