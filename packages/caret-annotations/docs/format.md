@@ -30,7 +30,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 # ^^^^ text
 #      ^^^^^^^^^ code.inline
 #                ^^^^^^^^^^^^^^^^^^^^ \
-#                =  and say café
+=                 and say café
 > twice. See the [guide](install.md).
 # ^^^^^^^^^^^^^^^ text
 #                 ^^^^^ text.link.text
@@ -64,7 +64,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`    | Caret row                                   | Under its source line, after the mask row     |
 | `#`    | Label row, when labels wrap                 | Directly under its caret row                  |
 | `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
-| `#`    | Transform row, `= <text>`                   | After its annotation's other rows on the line |
+| `=`    | Transform row                               | After its annotation's other rows on the line |
 | `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
 
 ## Source lines
@@ -102,7 +102,7 @@ An annotation gets one caret row on each source line its range covers at least o
 ```text
 > let s = 'caf&eacute;';
 #         -^^^^^^^^^^^- string
-#          = café
+=          café
 ```
 
 The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is one pair that becomes `é`.
@@ -114,7 +114,8 @@ The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is o
 - A line gets a row only when it differs from its source: the source from the first emitted character it comes from
   to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
   ends gets no row.
-- A row is `= ` followed by the line. The `=` is in the column of the annotation's first `^` on that source line.
+- A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
+  it stands under the source it comes from.
 - With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
 - The line is rendered like a source line: tabs expanded, controls replaced, trailing White_Space trimmed. No quoting
   or escaping.
@@ -123,13 +124,13 @@ The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is o
 ```text
 > Say caf&eacute;
 #     ^^^^^^^^^^^ \
-#     = café
+=     café
 > twice.
 # ^^^^^^ text
 ```
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
-`#     = cafétwice.`, and no row under the second line.
+`=     cafétwice.`, and no row under the second line.
 
 ## Attribute rows
 

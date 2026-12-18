@@ -26,7 +26,7 @@ carets under the text that was marked, and the labels it got:
 # ^^^^ text
 #      ^^^^^^^^^ code.inline
 #                ^^^^^^^^^^^^^^^^^^^^ \
-#                =  and say café
+=                 and say café
 > twice. See the [guide](install.md).
 # ^^^^^^^^^^^^^^^ text
 #                 ^^^^^ text.link.text
@@ -71,7 +71,7 @@ Every line starts with a sign that says what kind it is:
 - **`>`:** a line of the source.
 - **`#`:** a caret row, under the source line it marks. Marks cover the annotation's range: `-` under what the map
   skips at either end, `^` under the rest, and the labels follow them.
-- **`# =`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
+- **`=`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
   under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
   decoded entity and a dropped line break all show here. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
