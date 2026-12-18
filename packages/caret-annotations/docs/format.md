@@ -137,6 +137,15 @@ The second line emits `twice.` unchanged, so it has no row. If a parser joined t
 - Starts in the column of the labels.
 - In the given order.
 
+## Labels and attribute values
+
+- Labels, attribute names and attribute values are written as given, rendered like a source line: tabs expanded,
+  controls replaced, invisible characters dropped. Line breaks are replaced by their Control Pictures character too,
+  such as `␊` for U+000A, so every value stays on its row.
+- Tabs expand from the start of the label, name or value.
+- Trailing White_Space is trimmed, so an empty value writes `name:`.
+- A label that contains a space reads as two labels. Keeping labels free of spaces is up to the caller.
+
 ## Collapsing
 
 Enabled by default. An option keeps every line.
