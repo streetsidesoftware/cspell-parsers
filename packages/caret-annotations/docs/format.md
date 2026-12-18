@@ -241,21 +241,24 @@ room for labels. Both count columns from the start of the output line, the line 
 
 - A source line wider than the screen width minus the room for labels wraps before the last White_Space character
   that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
-  part gets its own rows.
+  part gets its own rows. A part starts at column 2, like a source line, so the White_Space it wrapped before is
+  its first character.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
 - If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
   column of the first mark.
 - A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`. The rest goes on
   the next row, indented two more columns.
 
-With a screen width of 50 and room for labels of 10:
+With a screen width of 50 and room for labels of 20, each part of a source line fits in 30 columns. The annotation on
+`comment` has one label, too long for its caret row and for one label row:
 
 ```text
-> > - > ## See the [guide](install.md)
-#                   ^^^^^
-#                   text.link.text
-#                   location.quote.list.quote.\
-#                     heading.h2.link.text
+> Spell checking reads every
+|  comment and string in each
+#  ^^^^^^^
+#  text.paragraph.list.item.blockquote.emphasis.\
+#    strong
+|  file.
 ```
 
 <!-- cspell:ignore cafétwice precomposed -->
