@@ -109,8 +109,8 @@ The carets line up with the source only if each character takes one column. No r
 Lines aren't wrapped by default. Editors can scroll sideways, and the right width depends on the viewer.
 
 Wrapping can be enabled, with two settings: the screen width, 120 by default, and the room kept for labels, 40 by
-default. A source line is wrapped at a word within the screen width minus that room, and the rest starts with `|`. The
-breaks depend only on the source and the settings, so a changed label never moves them. Otherwise, the rest of a
+default. A source line is wrapped at a word within the screen width minus that room, and the rest starts with `|`. Where
+lines wrap depends only on the source and the settings, so a changed label never moves it. Otherwise, the rest of a
 paragraph would show as changed in the diff.
 
 When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the

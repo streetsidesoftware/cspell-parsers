@@ -182,10 +182,10 @@ The mask is an option, disabled by default. It shows which characters of a sourc
 Wrapping is an option, disabled by default. It has two settings: the screen width, 120 by default, and the room kept for
 labels, 40 by default.
 
-- **Source lines** longer than the screen width minus the room for labels are wrapped. A break falls before the last
+- **Source lines** longer than the screen width minus the room for labels are wrapped. A line wraps before the last
   whitespace that fits, so the whitespace starts the next part. The rest of the line starts with `|`, and each part
   gets its own rows.
-- **Where a break falls** depends only on the source and the settings, never on the annotations.
+- **Where a line wraps** depends only on the source and the settings, never on the annotations.
 - **When the labels don't all fit** on the caret row, they all go on label rows below it, one label per row, starting
   where the carets start.
 - **A label that still doesn't fit** is split. The first part ends with `\`, and the rest goes on the next row,
