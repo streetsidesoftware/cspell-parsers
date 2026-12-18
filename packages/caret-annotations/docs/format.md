@@ -107,7 +107,8 @@ An annotation gets one caret row on each source line where it emits text.
 Text rows show what an annotation emits, where that differs from the source it comes from.
 
 - **The emitted text is split at its own line breaks.** Each emitted line goes under the source line where it starts.
-- **Only an emitted line that differs** from the part of the source it comes from gets a row.
+- **Only an emitted line that differs** from its source gets a row. Its source runs from the first character it comes
+  from to the last, including any characters in between that emit nothing.
 - **A row is `=`, a space, and the emitted line.** The `=` stands under the first caret of the annotation's caret row
   on that line.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
