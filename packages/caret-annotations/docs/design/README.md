@@ -60,7 +60,7 @@ The decisions this rests on:
 - **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count characters,
   there's a sensible default and an option.
 - **Signs people already know.** Where the format needs a sign, it uses one people already read the same way: `>` and
-  `#` from existing grammar snapshots, `\` for "goes on", and `@@` for lines left out.
+  `#` from existing grammar snapshots, `\` for "goes on", `=` for what the text becomes, and `@@` for lines left out.
 - **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension
   `.snap` is taken by Jest, vitest and others for different content.
 
