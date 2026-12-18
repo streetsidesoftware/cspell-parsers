@@ -48,7 +48,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - Named after the source file, with `.caret` appended: `example.ts.caret`.
 - UTF-8. Every line ends with `\n`.
-- No line is empty, since even an empty source line has its prefix. An empty line has no meaning and can be ignored.
+- An empty line has no meaning. It can be used anywhere to separate parts of the file, and a reader can ignore it.
+  An empty source line isn't one: it's written `>`.
 - Every line starts with a prefix that gives its kind, followed by one space as a separator. A line with nothing after
   the separator ends at the prefix, so an empty source line is `>`. With line numbers enabled, the line number margin
   comes first.
