@@ -101,6 +101,7 @@ An annotation gets one caret row on each source line where it emits text.
 - A line gets a row only when it differs from its source: the source from the first character it comes from to the
   last, including non-emitted characters in between.
 - A row is `= ` followed by the line. The `=` is in the column of the annotation's first caret on that source line.
+- With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
 - The line is rendered like a source line: tabs expanded, controls replaced, trailing White_Space trimmed. No quoting
   or escaping.
 - A line break at the end of the transformed text produces no row.
@@ -165,7 +166,8 @@ Disabled by default. A mask row shows which characters of a source line no annot
 
 ## Wrapping
 
-Disabled by default. Settings: screen width (default 120) and room for labels (default 40).
+Disabled by default. Settings: screen width (default 120) and room for labels (default 40). Both count columns from
+column 0, the prefix. The line number margin isn't counted.
 
 - A source line wider than the screen width minus the room for labels wraps before the last White_Space character
   that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
