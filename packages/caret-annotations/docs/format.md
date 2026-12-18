@@ -2,8 +2,7 @@
 
 The caret format is a visual representation of annotated text. The annotations can come from a parser, a TextMate
 grammar, a colorizer or a compiler's tokenizer. It doesn't aim to be exact. It aims to be good enough to read, and to
-work well in a diff. As a snapshot format, it shows what a change to such a tool does to its output, and how the
-tool sees a text.
+work well in a diff. As a snapshot format, it shows how changes to a tool or grammar can impact the output.
 
 ## Terms
 
