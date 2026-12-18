@@ -14,7 +14,6 @@ tool sees a text.
 - **Transformed text:** the text an annotation produces, when it differs from its range of the source.
 - **Emitted:** a source character is emitted when the annotation's text, transformed or not, includes text from it.
   Delimiters, such as a string's quotes, aren't emitted.
-- **Annotated line:** a source line with at least one caret row or mask row.
 
 ## Example
 
@@ -71,7 +70,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## Columns
 
-- Column 0 holds the prefix. Source column `c` is at column `c + 1` of every row under the line.
+- Columns are counted from the prefix, which is column 0. Source column `c` is at column `c + 1` of every row under
+  the line. With line numbers enabled, the margin comes before column 0.
 - **Width:** each extended grapheme cluster (UAX #29) takes one column. Counting by UTF-16 code unit is an option.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
@@ -89,7 +89,7 @@ An annotation gets one caret row on each source line where it emits text.
   no caret. Non-emitted characters in between do.
 - **Labels** follow the carets after one space, separated by spaces, in the given order. With no labels, the row ends
   after the carets.
-- **Continuation:** on every line but the last where the annotation emits text, `\` replaces the labels. Each part of
+- **Multi-line:** on every line but the last where the annotation emits text, `\` replaces the labels. Each part of
   a wrapped line counts as a line.
 - **Order:** caret rows under a line are sorted by their first caret's column. Ties keep the order the annotations
   were given in.
@@ -126,7 +126,8 @@ The second line emits `twice.` unchanged, so it has no row. If a parser joined t
 
 Enabled by default. An option keeps every line.
 
-- Lines that aren't annotated are omitted, except for context: 1 line before and after each annotated line by default.
+- Source lines with no caret row and no mask row are omitted, except for context: by default, 1 line before and
+  after each line that has rows.
 - Each run of consecutive omitted lines becomes one marker: `@@ 12 lines @@`, or `@@ 1 line @@`. This applies at the
   start and end of the source too.
 
@@ -167,7 +168,8 @@ Disabled by default. A mask row shows which characters of a source line no annot
 Disabled by default. Settings: screen width (default 120) and room for labels (default 40).
 
 - A source line wider than the screen width minus the room for labels wraps before the last White_Space character
-  that fits. The continuation starts with `|`, and each part gets its own rows.
+  that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
+  part gets its own rows.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
 - If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
   column of the first caret.
