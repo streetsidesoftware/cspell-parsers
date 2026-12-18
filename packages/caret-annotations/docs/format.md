@@ -89,8 +89,8 @@ An annotation gets one caret row on each source line its range covers at least o
 - **Carets** cover the annotation's range on that line, delimiters included, such as a string's quotes.
 - **Labels** follow the carets after one space, separated by spaces, in the given order. With no labels, the row ends
   after the carets.
-- **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of
-  a wrapped line counts as a line.
+- **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of a wrapped line
+  counts as a line.
 - **Order:** caret rows under a line are sorted by their first caret's column. Ties keep the order the annotations
   were given in.
 
