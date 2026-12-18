@@ -2,8 +2,8 @@
 
 The caret format is a visual representation of annotated text. The annotations can come from a parser, a TextMate
 grammar, a colorizer or a compiler's tokenizer. It doesn't aim to be exact. It aims to be good enough to read, and to
-work well in a diff. As a snapshot format, it shows what changed when such a tool changes, and how the tool sees a
-text.
+work well in a diff. As a snapshot format, it shows what a change to such a tool does to its output, and how the
+tool sees a text.
 
 ## Terms
 
@@ -77,10 +77,10 @@ How many columns a character of the source takes:
   picture from Unicode, such as `␛` for the escape character. A carriage return in the middle of a line counts too.
 - **Other invisible characters,** such as a zero-width space or a mark that changes the direction of text, are left out
   and take no column, when they stand on their own. One that's part of a visible character, such as the joiner inside
-  an emoji made of several characters, stays, so the emoji still counts as one.
+  an emoji made of several characters, stays.
 - **Shown anyway:** the soft hyphen, as `-`, since it can change how a word is shown.
 
-The source line is shown with these changes, so that the rows under it line up.
+The source line is shown with these changes.
 
 ## Source lines
 
@@ -104,7 +104,7 @@ An annotation gets one caret row on each source line where it emits text.
 
 ## Text rows
 
-Text rows show what an annotation emits, where that differs from the source it comes from.
+Text rows show what an annotation emits.
 
 - **The emitted text is split at its own line breaks.** Each emitted line goes under the source line where it starts.
 - **Only an emitted line that differs** from its source gets a row. Its source runs from the first character it comes
@@ -113,7 +113,7 @@ Text rows show what an annotation emits, where that differs from the source it c
   on that line.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
   whitespace at the end is left out. It isn't quoted or escaped.
-- **A line break at the very end** of the emitted text gives no row of its own.
+- **A line break at the end** of the emitted text gives no row of its own.
 
 ```text
 >Say caf&eacute;
@@ -140,7 +140,6 @@ A source line is marked if it has a caret row or a mask row.
   number can be set. An option keeps every line.
 - **A stretch of left-out lines becomes a marker,** `@@ 12 lines @@`, or `@@ 1 line @@` for a single one. A stretch at
   the start or end of the source gets one too.
-- **Context lines** are shown as source lines, without rows.
 
 ## Line numbers
 
@@ -169,8 +168,6 @@ The mask is an option, disabled by default. It shows which characters of a sourc
 - Whitespace gets a `-` when the nearest character on each side, other than whitespace, isn't emitted either.
   Otherwise, it stays blank. So a run of text that isn't emitted is one unbroken line of dashes, and indentation stays
   blank.
-- A source line where everything is emitted gets no mask row.
-- A line with a mask row is marked, so it isn't collapsed.
 
 ```text
 >Two [guide](install.md)s say café.
