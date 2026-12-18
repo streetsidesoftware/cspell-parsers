@@ -91,9 +91,6 @@ interface Annotation {
 - Prettier and ESLint skip `.caret` files. cspell checks them as plain text, so a caller keeps them where its spell
   check doesn't look, if the input has deliberate misspellings.
 - GitHub's Linguist has no `.caret` language. The extension `.snap` is "Jest Snapshot" there.
-- The Diff language colors `#` lines as comments and `@@` lines as ranges. It colors a `>` line as added only when it's
-  empty or a space follows the `>`, which the separator after `>` now gives every source line. Lines that start with
-  `|` get no color.
 
 ### Prior art
 

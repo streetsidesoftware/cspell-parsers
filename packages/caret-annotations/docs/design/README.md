@@ -161,8 +161,6 @@ Turning a cspell parser's output into annotations belongs to the caller, not to 
 - **Moved to the toolbox,** and published there, once it's mature. Grammar repositories can then use it instead of their
   own copies. This design moves with it.
 - **No runtime dependencies,** like most toolbox packages.
-- **It comes with a TextMate grammar for caret files,** so that each kind of line is colored on its own. Until GitHub
-  knows the extension, a repository can color the files as a diff with `*.caret linguist-language=Diff` in
-  `.gitattributes`.
+- **It comes with a TextMate grammar for caret files,** so that each kind of line is colored on its own.
 - **A tool that runs any TextMate grammar over a file** and writes a caret file could come later, as a package of its
   own.
