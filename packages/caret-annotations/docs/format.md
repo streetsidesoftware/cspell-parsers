@@ -77,15 +77,18 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
   `c + 2` of every row under the line. With line numbers enabled, the margin comes before column 0.
-- **Width:** each extended grapheme cluster (UAX #29) takes one column. Counting by UTF-16 code unit is an option.
+- **Width:** each code point takes one column. Counting by extended grapheme cluster (UAX #29) or by UTF-16 code unit
+  is an option.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
   Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
 - **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
   controls, U+0080–U+009F, are replaced by `�` (U+FFFD).
-- **Invisible characters:** a grapheme cluster that renders nothing, such as U+200B or U+200F, is dropped and takes no
-  column. A code point inside a visible cluster, such as U+200D in an emoji sequence, stays. Which code points count
-  is still open.
+- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) is written after `◌` (U+25CC), so it's drawn
+  on its own in its one column: `e` followed by U+0301 is written `e◌́`.
+- **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, such as U+200B, U+200D or
+  U+FE0F, is replaced by a stand-in that takes one column. An emoji sequence is split by this. Which stand-in is still
+  open.
 - **U+00AD SOFT HYPHEN:** shown as `-`.
 
 ## Caret rows
@@ -143,7 +146,8 @@ The second line emits `twice.` unchanged, so it has no row. If a parser joined t
 ## Labels and attribute values
 
 - Labels, attribute names and attribute values are written as given, rendered like a source line: tabs expanded,
-  controls replaced, invisible characters dropped. Line breaks are replaced by their Control Pictures character too,
+  controls replaced, marks and zero-width characters
+  shown as in Columns. Line breaks are replaced by their Control Pictures character too,
   such as `␊` for U+000A, so every value stays on its row.
 - Tabs expand from the start of the label, name or value.
 - Trailing White_Space is trimmed, so an empty value writes `name:`.
@@ -218,16 +222,16 @@ With a screen width of 50 and room for labels of 10:
 
 ## Options
 
-| Option                         | Default          |
-| ------------------------------ | ---------------- |
-| Character width                | Grapheme cluster |
-| Tab width                      | 4                |
-| Collapsing                     | Enabled          |
-| Lines of context               | 1                |
-| Line numbers                   | Disabled         |
-| Mask                           | Disabled         |
-| Wrapping                       | Disabled         |
-| Screen width, when wrapping    | 120              |
-| Room for labels, when wrapping | 40               |
+| Option                         | Default    |
+| ------------------------------ | ---------- |
+| Character width                | Code point |
+| Tab width                      | 4          |
+| Collapsing                     | Enabled    |
+| Lines of context               | 1          |
+| Line numbers                   | Disabled   |
+| Mask                           | Disabled   |
+| Wrapping                       | Disabled   |
+| Screen width, when wrapping    | 120        |
+| Room for labels, when wrapping | 40         |
 
 <!-- cspell:ignore cafétwice -->

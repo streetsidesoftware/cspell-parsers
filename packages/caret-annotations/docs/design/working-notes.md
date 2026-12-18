@@ -17,7 +17,7 @@ source of truth.
 
 - One function that takes the source, the annotations and the options, or a collector with `add` for each annotation?
   Both need every annotation before writing, since the output is in line order.
-- Which invisible characters are shown? The soft hyphen is one. Which others change how text is drawn?
+- Which stand-in do zero-width characters get: `◌` or `⬚`?
 - What does a count of carets closer to the width on screen look like? Wide characters take about 1.7 columns in
   editors and on GitHub, and exactly 2 in terminals. Narrower Unicode spaces as a nudge depend on the font, and VS Code
   may highlight them.

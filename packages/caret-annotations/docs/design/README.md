@@ -91,8 +91,9 @@ with labels alone can't tell one annotation from two that sit next to each other
 
 The carets line up with the source only if each character takes one column. No rule works in every viewer, so:
 
-- **Carets count visible characters by default.** A letter and its accent get one caret, even when they're two
-  characters in the string. JavaScript string length is an option, simple and exact. A count closer to the width on
+- **Carets count code points by default,** since parsers, transforms and colorizers work on code points. A letter and
+  its accent get a column each, and the accent is drawn on a dotted circle. A count of visible characters, and
+  JavaScript string length, are options. A count closer to the width on
   screen could come later. Wide characters take about 1.7 columns in an editor, and two in a terminal.
 - **Tabs become spaces,** up to the next tab stop, counted from the start of the line in the file. The width is 4 by
   default, and can be set. A tab kept as a tab would land on different stops than in the file, because the line starts
@@ -100,10 +101,9 @@ The carets line up with the source only if each character takes one column. No r
 - **Control characters are shown as their pictures from Unicode,** such as `␛` for the escape character. Shown raw, some
   would recolor a terminal or reorder a line. C1 controls, which have no picture, show as `�`, except NEL, which
   shows as `␤` like U+2028 and U+2029.
-- **Other invisible characters are left out** when they stand on their own, except a few that change how text is
-  shown, such as the soft hyphen. One inside a visible character, such as an emoji's joiner, stays. Making every
-  character visible isn't the job of this format. A mode that writes every line fully escaped could be
-  added later.
+- **Zero-width characters get a stand-in** that takes one column, so the carets after them stay aligned and the reader
+  sees they're there. An emoji's joiner gets one too. A mode that writes every line fully escaped could be added
+  later.
 
 ## Long lines
 
