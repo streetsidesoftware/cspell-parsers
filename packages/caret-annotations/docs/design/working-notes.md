@@ -34,10 +34,40 @@ source of truth.
 The library's interface, options and defaults. [The caret file format](../format.md) says what a file can contain;
 this says what the library writes by default and what a caller can change.
 
+### Writing a snapshot
+
+- The library takes the source as an iterable of chunks, and returns the snapshot as an iterable of lines. It reads only
+  as much input as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of
+  time.
+- A chunk is a piece of the source: its text, the number its first line has in the source, and the annotations on it.
+  Offsets in the annotations are relative to the chunk's text, so the caller doesn't need the rest of the document.
+- A caller that has the whole document can pass it as a single chunk.
+- Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
+  chunk.
+- Lines that no chunk covers, before the first chunk or between two chunks, show as `@@ <n> lines @@`.
+
+Names are placeholders:
+
+```ts
+interface Chunk {
+  text: string;
+  /** The number of the chunk's first line in the source, counted from 1. */
+  firstLine: number;
+  annotations: Iterable<Annotation>;
+}
+
+function toCaret(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
+```
+
 ### Open questions
 
-- One function that takes the source, the annotations and the options, or a collector with `add` for each annotation?
-  Both need every annotation before writing, since the output is in line order.
+- What a range's offsets count: UTF-16 code units, as JavaScript strings and cspell do, or code points? Is the end
+  exclusive?
+- What the map's lengths count. They should match the range.
+- What happens with bad input, such as a range outside its chunk or a map that doesn't add up to its range.
+- How an empty range, such as an insertion point, is shown. The format doesn't say yet.
+- Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
+- Whether each line returned ends with `\n`.
 
 ### Annotation
 
@@ -109,7 +139,6 @@ Names are placeholders.
 - A line with everything emitted gets no mask line. The mask line comes first under the source line, before the caret
   rows.
 - With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
-- The margin is at least 4 digits wide, and widens from line 10,000 on.
 - Transform rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a
