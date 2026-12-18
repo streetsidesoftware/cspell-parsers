@@ -51,11 +51,11 @@ changed.
   with vitest and with Node's own test runner.
 - **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count columns, there's
   a sensible default and an option.
-- **Prefixes people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
-  the text becomes, `@@` marks lines left out, as in a diff, and `//` is a comment. Each is followed by a space, so the
-  text after it lines up across line kinds.
-- **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension
-  `.snap` is taken by Jest, vitest and others for different content.
+- **Symbols people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
+  the text becomes, `@@` marks lines left out, as in a diff, and `//` is a comment. Each prefix but `//` is followed by
+  a space, so the text after it lines up across line kinds.
+- **The extension is `.caret`,** as in `example.ts.caret` for a file with one snapshot. It points to the package that
+  writes the files. The extension `.snap` is taken by Jest, vitest and others for different content.
 
 ## What a row shows
 
@@ -93,7 +93,8 @@ The marks line up with the source only if each column holds one character.
 - **Zero-width characters are shown as `⬚`.** Kept as they are, they'd take a column but draw nothing, and every mark
   after them would shift. Dropping them would hide them. A dotted square doesn't look like an encoding error.
 - **Control characters are shown as their Control Pictures,** such as `␛`. Shown raw, some would recolor a terminal or
-  reorder a line. Line separators would split a row in two, so they show as `␤`.
+  reorder a line. Line separators would split a row in two, so they show as `␤`. C1
+  controls, which have no picture, show as `�`.
 - **Tabs become spaces,** width 4 by default. A tab kept as a tab would land on different stops than in the source,
   because the line starts after a prefix.
 - **Trailing whitespace isn't kept.** Editors strip it, so a format that relied on it would break on the first save.
@@ -115,7 +116,7 @@ Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, s
 change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
 only cost the reader a look.
 
-Line numbers are an option, in a margin on the left. The margin is 4 digits wide by default, so it only widens, and
+Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide, so it only widens, and
 changes every line, for a source past 9,999 lines.
 
 ## Text that isn't emitted
