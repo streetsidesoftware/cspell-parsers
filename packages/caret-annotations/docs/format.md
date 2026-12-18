@@ -44,7 +44,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - The file is UTF-8 text, with `\n` at the end of every line, the last one included.
 - Every line starts with a sign that says what kind of line it is. With line numbers enabled, the margin comes first.
-- Only a source line can end with whitespace, and only when the source line does.
+- No line ends with whitespace. Whitespace at the end of a source line is left out, so editors that trim it don't
+  change the file. Carets under it still show where it is.
 
 ## Kinds of lines
 
