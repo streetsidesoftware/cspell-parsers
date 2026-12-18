@@ -2,24 +2,24 @@
 
 ## Why
 
-A parser or a grammar decides which parts of a file it marks, what text they become, and what they're labeled. Nobody
-can see that for a whole file today:
+A parser, a TextMate grammar, a colorizer or a compiler's tokenizer decides which parts of a file it annotates, what
+text they become, and what they're labeled. Nobody can see that for a whole file today:
 
 - **Tests only show what someone thought to check.** If a parser misses a comment or gives it the wrong tag, no test
   fails unless it looks for that piece.
 - **A review can't show what a change does.** The diff shows the parser's code, not which text is now checked
-  differently. The same goes for a change to a tag filter.
-- **Users can't see what's checked in their own files.** Someone who wants to know how cspell reads their Markdown or
+  differently. The same goes for a change to a tag filter or a grammar.
+- **Users can't see how a tool reads their own files.** Someone who wants to know how cspell reads their Markdown or
   code has no way to look.
 
 Grammar repositories such as `hunspell.tmLanguage` and `avro.tmLanguage` already write snapshots of a grammar's scopes,
-each with its own copy of the code. The format there is a good start, but it can't show text that a parser changes, a
-piece that runs over several lines, or long lines.
+each with its own copy of the code. The format there is a good start, but it can't show text that a tool changes, an
+annotation that runs over several lines, or long lines.
 
 ## Overview
 
-A caret file shows a source file with what a parser or grammar found in it. Each line of the source is followed by
-carets under the text that was marked, and the labels it got:
+A caret file is a visual snapshot of annotated text. Each source line is followed by marks under the text each
+annotation covers, its labels, and the text it becomes when that differs:
 
 ```text
 > Run `npm start` and say caf&eacute;
@@ -34,127 +34,114 @@ carets under the text that was marked, and the labels it got:
 #                                   ^ text
 ```
 
-The package `@streetsidesoftware/caret-annotations` is the format and a library that writes it. Whoever calls it gives
-it the source and the annotations, and gets back the text of the caret file. A test then compares that text with a
-stored file, and a pull request's diff shows what changed.
+The format is defined in [The caret file format](../format.md). This document records the decisions behind it and
+behind the package, `@streetsidesoftware/caret-annotations`: a library that takes a source and its annotations and
+returns the text of a caret file. A test compares that text with a stored file, and a pull request's diff shows what
+changed.
 
-The parts:
-
-- **[Lines](#lines):** the kinds of lines, and what each shows.
-- **[Characters](#characters):** how the carets line up with text that isn't one column per character.
-- **[Long lines](#long-lines):** optional wrapping.
-- **[Collapsing](#collapsing):** leaving out lines where nothing was marked.
-- **[Text that isn't marked](#text-that-isnt-marked):** an optional mask.
-- **[The interface](#the-interface):** what a caller hands over.
-- **[The package](#the-package):** where it lives, and what comes with it.
-
-The decisions this rests on:
+## Decisions
 
 - **It's for people to read, not to be read back.** A caret file is written one way. Nothing has to be rebuilt from it,
-  so it can leave out what would only add noise. A change in what a parser emits must still show up in the diff.
+  so it can leave out what would only add noise, and it doesn't aim to be exact. A change in what a tool produces must
+  still show up in the diff.
 - **It knows nothing about cspell or TextMate.** A parser's tags and a grammar's scopes are both labels. Anything else
   is an attribute, with a name and a value the caller chooses. So the same package serves parsers here and grammars in
   other repositories.
 - **It writes no files.** It returns text. The caller's test runner compares and updates the stored file, so it works
   with vitest and with Node's own test runner.
-- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count characters,
-  there's a sensible default and an option.
-- **Signs people already know.** Where the format needs a sign, it uses one people already read the same way: `>` and
-  `#` from existing grammar snapshots, `\` for "goes on", `=` for what the text becomes, and `@@` for lines left out.
+- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count columns, there's
+  a sensible default and an option.
+- **Prefixes people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
+  the text becomes, `@@` marks lines left out, as in a diff, and `//` is a comment. Each is followed by a space, so the
+  text after it lines up across line kinds.
 - **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension
   `.snap` is taken by Jest, vitest and others for different content.
 
-## Lines
+## What a row shows
 
-Every line starts with a sign that says what kind it is:
+- **Marks cover an annotation's whole range.** Everything inside the range gets the label, so the row shows where the
+  annotation starts and ends.
+- **Dashes show what the map skips at either end.** A string's range includes its quotes, but its text doesn't. A `-`
+  under the skipped ends shows both the range and the part that became text, without a transform row under every
+  string. Only the map decides this, never the characters themselves, so a parser that changes what it skips changes
+  the row.
+- **An annotation that runs over several lines** gets a row on each line, with `\` in place of the labels until its
+  last line. A changed label then changes one line of the diff, and two annotations next to each other can't be read
+  as one.
+- **Labels and attribute values are written as given,** with the same rules as source text. Keeping labels free of
+  spaces is the caller's job.
 
-- **`>`:** a line of the source.
-- **`#`:** a caret row, under the source line it marks. Marks cover the annotation's range: `-` under what the map
-  skips at either end, `^` under the rest, and the labels follow them.
-- **`=`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
-  under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
-  decoded entity and a dropped line break all show here. A grammar never needs it.
-- **`#` with `name: value`:** an attribute, after the labels.
-- **`|`:** the rest of a wrapped source line, when wrapping is enabled.
-- **`@@`:** lines that were left out.
+## Transformed text
 
-Labels are written as the caller gives them, separated by spaces, in their order. A parser that gives every level, such
-as `comment comment.block comment.block.doc`, and one that gives only the full tag look different, and both are shown as
-they are.
+- **It goes in its own row, under the source it comes from.** The `=` prefix leaves the text free to start in the same
+  column as its source, so a decoded entity stands right under the entity.
+- **It's written like a source line,** with no quotes or escapes. Quoting brought a chain of escaping rules for line
+  breaks, quotes and wrapping, and a reader doesn't need them.
+- **Each transformed line goes under the source line where it starts,** and only where it differs. A paragraph a parser
+  joins into one line shows once, under its first line.
+- **Each annotation gets its own row,** so a change stays next to the annotation it belongs to, and overlapping
+  annotations need no extra rule.
 
-An annotation that runs over several lines gets a caret row on each line. The rows before the last end with `\` in place
-of the labels, and the labels come on the last line of the range. A `\` is how many languages say a line goes on,
-so it needs no explanation. A changed label then changes one line of the diff, however long the annotation is. A row
-with labels alone can't tell one annotation from two that sit next to each other, which is why the `\` is there.
+## Columns
 
-## Characters
+The marks line up with the source only if each column holds one character.
 
-The carets line up with the source only if each character takes one column. No rule works in every viewer, so:
-
-- **Carets count code points by default,** since parsers, transforms and colorizers work on code points. A letter and
-  its accent get a column each, and the accent is drawn on a dotted circle. A count of visible characters, and
-  JavaScript string length, are options. A count closer to the width on screen could come later. Wide characters take
-  about 1.7 columns in an editor, and two in a terminal.
-- **Tabs become spaces,** up to the next tab stop, counted from the start of the line in the file. The width is 4 by
-  default, and can be set. A tab kept as a tab would land on different stops than in the file, because the line starts
-  after a sign.
-- **Control characters are shown as their pictures from Unicode,** such as `␛` for the escape character. Shown raw, some
-  would recolor a terminal or reorder a line. C1 controls, which have no picture, show as `�`, except NEL, which
-  shows as `␤` like U+2028 and U+2029.
-- **Zero-width characters are shown as `⬚`,** in one column, so the carets after them stay aligned and the reader
-  sees they're there. An emoji's joiner gets one too. A mode that writes every line fully escaped could be added
-  later.
+- **One column per code point,** since parsers, transforms and colorizers work on code points. Seeing every combining
+  mark matters most in the scripts that have many of them. A combining mark is drawn on a dotted circle, so it gets a
+  column of its own, and a transformation that reorders a letter and its accent shows. Counting grapheme clusters, or
+  UTF-16 code units, is an option.
+- **Zero-width characters are shown as `⬚`.** Kept as they are, they'd take a column but draw nothing, and every mark
+  after them would shift. Dropping them would hide them. A dotted square doesn't look like an encoding error.
+- **Control characters are shown as their Control Pictures,** such as `␛`. Shown raw, some would recolor a terminal or
+  reorder a line. Line separators would split a row in two, so they show as `␤`.
+- **Tabs become spaces,** width 4 by default. A tab kept as a tab would land on different stops than in the source,
+  because the line starts after a prefix.
+- **Trailing whitespace isn't kept.** Editors strip it, so a format that relied on it would break on the first save.
 
 ## Long lines
 
-Lines aren't wrapped by default. Editors can scroll sideways, and the right width depends on the viewer.
+Lines aren't wrapped by default. Editors scroll sideways, and the right width depends on the viewer.
 
-Wrapping can be enabled, with two settings: the screen width, 120 by default, and the room kept for labels, 40 by
-default. A source line is wrapped at a word within the screen width minus that room, and the rest starts with `|`. Where
-lines wrap depends only on the source and the settings, so a changed label never moves it. Otherwise, the rest of a
-paragraph would show as changed in the diff.
-
-When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the
-carets, so each stays under the text it describes. A label that's still too long is split, with a `\` attached to its
-end, and the rest indented by two spaces. A `\` on its own after the carets still means the annotation goes on.
+When wrapping is enabled, where a line wraps depends only on the source and the settings, so a changed label never
+moves it. Labels that don't fit go below the marks, lined up with them, so each stays under the text it describes. The
+line number margin counts toward the width, so the output never runs past it.
 
 ## Collapsing
 
-Lines where nothing is marked are collapsed by default. Files can be large, such as a user's own file with few comments,
-and those lines would bury what was marked. One line of context is kept before and after each marked line, and the
-number can be set. An option shows every line.
+Lines with no annotations are collapsed by default. Files can be large, and those lines would bury what matters. One
+line of context is kept on each side, and the count can be set.
 
-Collapsed lines become `@@ 29 lines @@`, the sign diffs use for a jump in the file. It gives a count, not line numbers,
-so a line added near the top doesn't change every marker after it.
+Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, so a line added near the top doesn't
+change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
+only cost the reader a look.
 
-Line numbers are an option, in a margin on the left. Enabling them only adds the margin, and changes nothing else.
+Line numbers are an option, in a margin on the left. The margin is 4 digits wide by default, so it only widens, and
+changes every line, for a source past 9,999 lines.
 
-## Text that isn't marked
+## Text that isn't emitted
 
-For a parser that should emit nearly everything, such as a Markdown parser, text it drops is usually a bug. An option
-adds a mask line under each source line that has text that isn't emitted:
+For a parser that should emit nearly everything, such as a Markdown parser, dropped text is usually a bug. An optional
+mask row shows it, with a `-` under each character that isn't emitted. Whitespace between two dropped characters gets a
+`-` too, so a dropped sentence is one solid run. The mask is disabled by default, because a code parser skips most of a
+file on purpose, and the mask would be noise there.
 
-```text
-> Two [guide](install.md)s say café.
-#     -     --          -  ---------
-```
+## Comments and several snapshots
 
-A `-` stands under each character that isn't emitted. Whitespace inside a stretch that isn't emitted is a `-` too, so a
-dropped sentence is one solid run. Next to emitted text, and in indentation, it stays blank. A line with a mask isn't
-collapsed. The mask is disabled by default, because a code parser skips most of a file on purpose, and the mask would be
-noise there.
+- **Comments belong to whoever creates the file,** not to the library. One file can then hold several snapshots, each
+  with a comment above it, such as its source's path.
+- **Comments start at column 0,** with or without line numbers. Whoever adds them doesn't know the margin's width.
+- **Empty lines have no meaning,** so they can separate parts of a file freely.
 
 ## The interface
 
-An annotation is what a caller hands over for each piece it marks: where it is in the source, the transformed text
+An annotation is what a caller hands over for each piece it annotates: where it is in the source, the transformed text
 when it differs, the map between the two, its labels, and its attributes.
 
 The map uses cspell's form: pairs of lengths, each saying how much of the source becomes how much of the text. cspell's
-parsers already produce it, so they don't need a second way to say the same thing. The map says which characters are
-emitted, for the mask and for comparing transformed text with its source, and lets each line show its own part of the
-text.
+parsers already produce it, so they don't need a second way to say the same thing. The map decides which characters are
+skipped and emitted, and lets each source line show its own part of the transformed text.
 
-Turning a cspell parser's output into annotations belongs to the caller, not to this package.
+Turning a tool's output into annotations belongs to the caller, not to this package.
 
 ## The package
 
