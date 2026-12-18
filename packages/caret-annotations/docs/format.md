@@ -128,8 +128,9 @@ Enabled by default. An option keeps every line.
 
 - Source lines with no caret row and no mask row are omitted, except for context: by default, 1 line before and
   after each line that has rows.
-- Each run of consecutive omitted lines becomes one marker: `@@ 12 lines @@`, or `@@ 1 line @@`. This applies at the
-  start and end of the source too.
+- Each run of 2 or more consecutive omitted lines becomes one marker, `@@ <n> lines @@`, such as `@@ 12 lines @@`.
+  This applies at the start and end of the source too.
+- A run of 1 line isn't omitted. It's shown like a context line, since a marker wouldn't make the output shorter.
 
 ## Line numbers
 
