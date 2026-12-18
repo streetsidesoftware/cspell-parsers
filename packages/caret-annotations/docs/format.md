@@ -73,12 +73,13 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## Comments
 
-- A line that starts with `//`, after any White_Space, is a comment. Everything after the `//` is its text, so `/////` is a
-  comment too. No space is needed after the `//`.
+- A line that starts with `//`, after any White_Space, is a comment. Everything after the `//` is its text, so `/////`
+  is a comment too. No space is needed after the `//`.
 - A comment has no meaning in the format. Whoever creates the file can add comments anywhere, such as the path of a
   snapshot's source above it.
 - A comment doesn't depend on line numbers. It can start at column 0, or be indented with any White_Space, such as to
-  line up with the prefixes below it. No other line kind starts with `//` after White_Space, so it can't be mistaken for one.
+  line up with the prefixes below it. No other line kind starts with `//` after White_Space, so it can't be mistaken for
+  one.
 
 ```text
 // fixtures/markdown/intro.md
