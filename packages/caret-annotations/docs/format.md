@@ -11,8 +11,12 @@ work well in a diff. As a snapshot format, it shows how changes to a tool or gra
 - **Label:** a name for what an annotation is, such as a tag or a TextMate scope.
 - **Attribute:** a `name: value` pair attached to an annotation.
 - **Transformed text:** the text an annotation produces, when it differs from its range of the source.
-- **Emitted:** a source character is emitted when the annotation's text, transformed or not, includes text from it.
-  Delimiters, such as a string's quotes, aren't emitted.
+- **Map:** pairs of span lengths, as in cspell's source map: a span of the source, then the span of text it becomes.
+  An annotation with transformed text and no map is one pair over its whole range. An annotation with no transformed
+  text is copied unchanged.
+- **Emitted:** a source character is emitted when its pair's text span isn't empty.
+- **Skipped:** the characters of a range before its first emitted character, and after its last. Nothing but the map
+  decides this.
 
 ## Example
 
@@ -86,21 +90,31 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 An annotation gets one caret row on each source line its range covers at least one character of.
 
-- **Carets** cover the annotation's range on that line, delimiters included, such as a string's quotes.
-- **Labels** follow the carets after one space, separated by spaces, in the given order. With no labels, the row ends
-  after the carets.
+- **Marks** cover the annotation's range on that line, one per column: `-` under skipped characters, `^` under the
+  rest. A line that holds only skipped characters gets only `-`.
+- **Labels** follow the marks after one space, separated by spaces, in the given order. With no labels, the row ends
+  after the marks.
 - **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of a wrapped line
   counts as a line.
-- **Order:** caret rows under a line are sorted by their first caret's column. Ties keep the order the annotations
+- **Order:** caret rows under a line are sorted by their first mark's column. Ties keep the order the annotations
   were given in.
+
+```text
+> let s = 'caf&eacute;';
+#         -^^^^^^^^^^^- string
+#          = café
+```
+
+The map is `1, 0, 3, 3, 0, 0, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is one pair that becomes `é`.
 
 ## Transform rows
 
 - The transformed text is split at its own line breaks. Each resulting line goes under the source line where it
   starts.
-- A line gets a row only when it differs from its source: the source from the first character it comes from to the
-  last, including non-emitted characters in between.
-- A row is `= ` followed by the line. The `=` is in the column of the annotation's first caret on that source line.
+- A line gets a row only when it differs from its source: the source from the first emitted character it comes from
+  to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
+  ends gets no row.
+- A row is `= ` followed by the line. The `=` is in the column of the annotation's first `^` on that source line.
 - With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
 - The line is rendered like a source line: tabs expanded, controls replaced, trailing White_Space trimmed. No quoting
   or escaping.
@@ -176,7 +190,7 @@ the start of the output line, the line number margin included.
   part gets its own rows.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
 - If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
-  column of the first caret.
+  column of the first mark.
 - A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`. The rest goes on
   the next row, indented two more columns.
 

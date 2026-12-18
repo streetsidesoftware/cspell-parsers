@@ -24,8 +24,6 @@ source of truth.
 - A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
 - A word longer than the wrapping width, such as a long URL: cut it, or let it run past?
 - Can wrapping prefer the end of a sentence, so an edit only changes where its own sentence wraps?
-- Should carets be trimmed at the ends of a range, using the map, so a string's quotes or a comment's `//` get none?
-  For now, carets cover the whole range.
 - Should a transform row wrap when wrapping is enabled? It holds a whole line of transformed text, which can be much
   longer than its part of the source, such as a paragraph a parser joins into one line.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to

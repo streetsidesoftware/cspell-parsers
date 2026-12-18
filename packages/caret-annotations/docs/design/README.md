@@ -69,8 +69,8 @@ The decisions this rests on:
 Every line starts with a sign that says what kind it is:
 
 - **`>`:** a line of the source.
-- **`#`:** a caret row, under the source line it marks. Carets cover the annotation's range, delimiters included, and
-  the labels follow them.
+- **`#`:** a caret row, under the source line it marks. Marks cover the annotation's range: `-` under what the map
+  skips at either end, `^` under the rest, and the labels follow them.
 - **`# =`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
   under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
   decoded entity and a dropped line break all show here. A grammar never needs it.
