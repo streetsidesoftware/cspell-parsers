@@ -54,7 +54,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 - Every line other than an empty line or a comment starts with a prefix that gives its kind, followed by one space as a
   separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. In a snapshot
   with line numbers, the line number margin comes first.
-- No line ends with White_Space characters. A source line is trimmed after the replacements in Columns. Carets
+- No line ends with White_Space characters. A source line is trimmed after the replacements and placeholders in Columns. Carets
   can extend past the trimmed end.
 
 ## Line kinds
@@ -103,20 +103,33 @@ A Markdown file, with labels such as a Markdown parser could give:
   In a snapshot with line numbers, the margin comes before column 0.
 - **Character width:** a snapshot measures character width in one of three ways, and keeps to it throughout: one column
   per code point, per extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code
-  points. The last one says how they apply to grapheme clusters.
+  points. The last section says how they apply to grapheme clusters.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width, counted from source column 0. A snapshot
   uses one tab width throughout.
+
+### Replacements
+
+These characters are shown as another character, in their own column.
+
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
   Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
 - **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
   controls, U+0080–U+009F, are replaced by `�` (U+FFFD).
-- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
-  after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
 - **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, other than U+00AD, such as
   U+200B, U+200D or U+FE0F, is replaced by `⬚` (U+2B1A). An emoji sequence is split by this.
 - **U+00AD SOFT HYPHEN:** shown as `‧` (U+2027 HYPHENATION POINT), so it isn't mistaken for a hyphen.
-- **With grapheme cluster width:** each cluster is written as it is, in one column. A cluster that is a lone mark gets
-  `◌` before it, and a cluster that is a lone zero-width character becomes `⬚`.
+
+### Placeholders
+
+A placeholder is inserted before a character. It replaces nothing.
+
+- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
+  after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
+
+### With grapheme cluster width
+
+Each cluster is written as it is, in one column. A cluster that is a lone mark gets
+`◌` before it, and a cluster that is a lone zero-width character becomes `⬚`.
 
 ## Caret rows
 

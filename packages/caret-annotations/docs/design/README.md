@@ -97,6 +97,8 @@ The marks line up with the source only if each column holds one character.
   dash.
 - **The caller can replace any code point,** through a map: to swap a standard replacement for one that suits a viewer
   or a font better, or to make another character visible, such as a no-break space.
+- **The dotted circle before a mark is a placeholder, not a replacement.** It replaces nothing, so the caller's map
+  doesn't change it.
 - **Control characters are shown as their Control Pictures,** such as `␛`. Shown raw, some would recolor a terminal or
   reorder a line. Line separators would split a row in two, so they show as `␤`. C1 controls,
   which have no picture, show as `�`.
