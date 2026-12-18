@@ -74,7 +74,8 @@ How many columns a character of the source takes:
 - **Control characters:** each one from U+0000 to U+001F, other than a tab or a line break, and U+007F, is shown as its
   picture from Unicode, such as `␛` for the escape character. A carriage return in the middle of a line counts too.
 - **Other invisible characters,** such as a zero-width space or a mark that changes the direction of text, are left out
-  and take no column.
+  and take no column, when they stand on their own. One that's part of a visible character, such as the joiner inside
+  an emoji made of several characters, stays, so the emoji still counts as one.
 - **Shown anyway:** the soft hyphen, as `-`, since it can change how a word is shown.
 
 The source line is shown with these changes, so that the rows under it line up.
@@ -95,7 +96,7 @@ An annotation gets one caret row on each source line where it emits text.
 - **Then a space, and the labels,** separated by spaces, in the order given. An annotation with no labels ends after the
   carets.
 - **On every line but the last,** a `\` stands in place of the labels, meaning that the annotation goes on. The labels
-  come on the line where it ends.
+  come on the last line where it emits text. A folded part of a line counts as a line here.
 - **Order:** the caret rows under a line are sorted by where their carets start. Rows that start at the same place keep
   the order in which their annotations were given.
 

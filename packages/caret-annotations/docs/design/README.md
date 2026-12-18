@@ -57,12 +57,12 @@ The decisions this rests on:
   other repositories.
 - **It writes no files.** It returns text. The caller's test runner compares and updates the stored file, so it works
   with vitest and with Node's own test runner.
-- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count characters, there's
-  a sensible default and an option.
+- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count characters,
+  there's a sensible default and an option.
 - **Signs people already know.** Where the format needs a sign, it uses one people already read the same way: `>` and
   `#` from existing grammar snapshots, `\` for "goes on", and `@@` for lines left out.
-- **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension `.snap` is
-  taken by Jest, vitest and others for different content.
+- **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension
+  `.snap` is taken by Jest, vitest and others for different content.
 
 ## Lines
 
@@ -72,7 +72,7 @@ Every line starts with a sign that says what kind it is:
 - **`#`:** a caret row, under the source line it marks. Carets mark the characters that are emitted, and the labels
   follow them. A delimiter, such as the quotes of a string, gets no carets, because it isn't emitted.
 - **`# =`:** the text that's emitted from that line, as a quoted string, when it differs from the source. Removed
-  markup, a decoded entity and a tab are all shown here. A grammar never needs it.
+  markup and a decoded entity are shown here, and an emitted tab is written as `\t`. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
 - **`|`:** the rest of a folded source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.
@@ -82,9 +82,9 @@ as `comment comment.block comment.block.doc`, and one that gives only the full t
 they are.
 
 An annotation that runs over several lines gets a caret row on each line. The rows before the last end with `\` in place
-of the labels, and the labels come on the line where it ends. A `\` is how many languages say a line goes on, so it needs
-no explanation. A changed label then changes one line of the diff, however long the annotation is. A row with labels
-alone can't tell one annotation from two that sit next to each other, which is why the `\` is there.
+of the labels, and the labels come on the last line where it emits text. A `\` is how many languages say a line goes on,
+so it needs no explanation. A changed label then changes one line of the diff, however long the annotation is. A row
+with labels alone can't tell one annotation from two that sit next to each other, which is why the `\` is there.
 
 ## Characters
 
@@ -92,7 +92,7 @@ The carets line up with the source only if each character takes one column. No r
 
 - **Carets count visible characters by default.** A letter and its accent get one caret, even when they're two
   characters in the string. JavaScript string length is an option, simple and exact. A count closer to the width on
-  screen could come later. Wide characters take about one and a half columns in an editor, and two in a terminal.
+  screen could come later. Wide characters take about 1.7 columns in an editor, and two in a terminal.
 - **Tabs become spaces,** up to the next tab stop, counted from the start of the line in the file. The width is 4 by
   default, and can be set. A tab kept as a tab would land on different stops than in the file, because the line starts
   after a sign.
@@ -111,9 +111,9 @@ default. A source line is folded at a word within the screen width minus that ro
 folds depend only on the source and the settings, so a changed label never moves them. Otherwise, the rest of a
 paragraph would show as changed in the diff.
 
-When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the carets, so
-each stays under the text it describes. A label that's still too long is split, with a `\` attached to its end, and the
-rest indented by two spaces. A `\` on its own after the carets still means the annotation goes on.
+When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the
+carets, so each stays under the text it describes. A label that's still too long is split, with a `\` attached to its
+end, and the rest indented by two spaces. A `\` on its own after the carets still means the annotation goes on.
 
 ## Collapsing
 

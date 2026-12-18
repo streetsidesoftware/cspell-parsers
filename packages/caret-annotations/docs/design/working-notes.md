@@ -55,8 +55,8 @@ interface Annotation {
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map` as they are, its tags as `labels`, and anything else, such as
   `delegate`, as `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
-- In cspell's map, a pair of two zeros means the next pair isn't verbatim, even when its two lengths are equal. See
-  `findProblems.ts` in the Markdown parser's trial.
+- In cspell's map, a pair of two zeros means the next pair isn't verbatim, even when its two lengths are equal. See the
+  doc comment of `SourceMap` in `@cspell/cspell-types`.
 
 ### Defaults
 
@@ -90,7 +90,8 @@ interface Annotation {
 - Prettier and ESLint skip `.caret` files. cspell checks them as plain text, so a caller keeps them where its spell
   check doesn't look, if the input has deliberate misspellings.
 - GitHub's Linguist has no `.caret` language. The extension `.snap` is "Jest Snapshot" there.
-- The Diff language colors `>` lines as added, `#` lines as comments, and `@@` lines as ranges. Lines that start with `|` get no color.
+- The Diff language colors `#` lines as comments and `@@` lines as ranges. It colors a `>` line as added only when it's
+  empty or a space follows the `>`, so most source lines get no color. Lines that start with `|` get no color either.
 
 ### Prior art
 
