@@ -38,8 +38,6 @@ this says what the library writes by default and what a caller can change.
 
 - One function that takes the source, the annotations and the options, or a collector with `add` for each annotation?
   Both need every annotation before writing, since the output is in line order.
-- Which code points can the replacement map cover: any code point, such as U+00A0 shown as `⍽`, or only those with a
-  standard replacement?
 
 ### Annotation
 
@@ -84,7 +82,7 @@ Names are placeholders.
 | Replacement map                | The standard ones |
 
 - **Character width:** one column per code point, per extended grapheme cluster, or per UTF-16 code unit.
-- **Replacement map:** maps a code point to a replacement of one code point. Which code points it can cover is open.
+- **Replacement map:** maps a code point to a replacement of one code point. It can cover any code point.
 - **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
   and empty lines around it.
 

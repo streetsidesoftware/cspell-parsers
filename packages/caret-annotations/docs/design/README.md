@@ -95,8 +95,8 @@ The marks line up with the source only if each column holds one character.
   after them would shift. Dropping them would hide them. A dotted square doesn't look like an encoding error.
 - **A soft hyphen is shown as `‧`,** the hyphenation point. Shown as `-`, it would look like a real hyphen or a mask
   dash.
-- **Every replacement character can be changed** by the caller, through a map, for a viewer or a font where another
-  works better.
+- **The caller can replace any code point,** through a map: to swap a standard replacement for one that suits a viewer
+  or a font better, or to make another character visible, such as a no-break space.
 - **Control characters are shown as their Control Pictures,** such as `␛`. Shown raw, some would recolor a terminal or
   reorder a line. Line separators would split a row in two, so they show as `␤`. C1 controls,
   which have no picture, show as `�`.
