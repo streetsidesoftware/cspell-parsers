@@ -54,8 +54,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 - Every line other than an empty line or a comment starts with a prefix that gives its kind, followed by one space as a
   separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. In a snapshot
   with line numbers, the line number margin comes first.
-- No line ends with White_Space characters. A source line is trimmed after the replacements and placeholders in Columns. Carets
-  can extend past the trimmed end.
+- No line ends with White_Space characters. A source line is trimmed after the replacements and placeholders in Columns.
+  Carets can extend past the trimmed end.
 
 ## Line kinds
 
@@ -128,8 +128,8 @@ A placeholder is inserted before a character. It replaces nothing.
 
 ### With grapheme cluster width
 
-Each cluster is written as it is, in one column. A cluster that is a lone mark gets
-`◌` before it, and a cluster that is a lone zero-width character becomes `⬚`.
+Each cluster is written as it is, in one column. A cluster that is a lone mark gets `◌` before it, and a cluster that is
+a lone zero-width character becomes `⬚`.
 
 ## Caret rows
 
