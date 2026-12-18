@@ -101,11 +101,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 - Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
   `c + 2` of every row under the line. In a wrapped line, each part counts from its own first character at column 2.
   In a snapshot with line numbers, the margin comes before column 0.
-- **Character width:** a snapshot measures character width in one of three ways, and keeps to it throughout: one column
-  per code point, per extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code
-  points. The last section says how they apply to grapheme clusters.
-- **Tab (U+0009):** expands with spaces to the next multiple of the tab width, counted from source column 0. A snapshot
-  uses one tab width throughout.
+- **Character width:** each code point takes one column.
+- **Tab (U+0009):** expands with spaces to the next multiple of 4, counted from source column 0.
 
 ### Replacements
 
@@ -125,11 +122,6 @@ A placeholder is inserted before a character. It replaces nothing.
 
 - **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
   after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
-
-### With grapheme cluster width
-
-Each cluster is written as it is, in one column. A cluster that is a lone mark gets `◌` before it, and a cluster that is
-a lone zero-width character becomes `⬚`.
 
 ## Caret rows
 
@@ -259,8 +251,7 @@ room for labels. Both count columns from the start of the output line, the line 
   1. Before a White_Space character, other than the no-break spaces U+00A0, U+2007 and U+202F.
   2. After a code point that isn't White_Space, a letter (L), a mark (M) or a digit (N), such as `.`, `/`, `(` or `,`.
   3. Between any two code points.
-- A break never falls before a mark, so a mark stays on the line of the letter it belongs to. With grapheme cluster
-  width, a break never falls inside a cluster.
+- A break never falls before a mark, so a mark stays on the line of the letter it belongs to.
 - The continuation starts with `|`, and each part gets its own rows. A part starts at column 2, like a source line,
   so the White_Space it wrapped before is its first character.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
