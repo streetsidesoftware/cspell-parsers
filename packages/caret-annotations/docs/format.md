@@ -84,11 +84,13 @@ A Markdown file, with labels such as a Markdown parser could give:
   Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
 - **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
   controls, U+0080–U+009F, are replaced by `�` (U+FFFD).
-- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) is written after `◌` (U+25CC), so it's drawn
-  on its own in its one column: `e` followed by U+0301 is written `e◌́`.
-- **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, such as U+200B, U+200D or
-  U+FE0F, is replaced by a stand-in that takes one column. An emoji sequence is split by this. Which stand-in is still
-  open.
+- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
+  after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
+- **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, other than U+00AD, such as
+  U+200B, U+200D or U+FE0F, is replaced by a stand-in that takes one column. An emoji sequence is split by this. Which
+  stand-in is still open.
+- **With grapheme cluster width:** each cluster is written as it is, in one column. A cluster that is a lone mark gets
+  `◌` before it, and a cluster that is a lone zero-width character gets the stand-in.
 - **U+00AD SOFT HYPHEN:** shown as `-`.
 
 ## Caret rows
@@ -157,9 +159,8 @@ A parser that produces a precomposed `é` (U+00E9) shows `= café` instead.
 ## Labels and attribute values
 
 - Labels, attribute names and attribute values are written as given, rendered like a source line: tabs expanded,
-  controls replaced, marks and zero-width characters
-  shown as in Columns. Line breaks are replaced by their Control Pictures character too,
-  such as `␊` for U+000A, so every value stays on its row.
+  controls replaced, marks and zero-width characters shown as in Columns. Line breaks are replaced by their Control
+  Pictures character too, such as `␊` for U+000A, so every value stays on its row.
 - Tabs expand from the start of the label, name or value.
 - Trailing White_Space is trimmed, so an empty value writes `name:`.
 - A label that contains a space reads as two labels. Keeping labels free of spaces is up to the caller.

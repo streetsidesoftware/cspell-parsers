@@ -93,8 +93,8 @@ The carets line up with the source only if each character takes one column. No r
 
 - **Carets count code points by default,** since parsers, transforms and colorizers work on code points. A letter and
   its accent get a column each, and the accent is drawn on a dotted circle. A count of visible characters, and
-  JavaScript string length, are options. A count closer to the width on
-  screen could come later. Wide characters take about 1.7 columns in an editor, and two in a terminal.
+  JavaScript string length, are options. A count closer to the width on screen could come later. Wide characters take
+  about 1.7 columns in an editor, and two in a terminal.
 - **Tabs become spaces,** up to the next tab stop, counted from the start of the line in the file. The width is 4 by
   default, and can be set. A tab kept as a tab would land on different stops than in the file, because the line starts
   after a sign.

@@ -63,7 +63,7 @@ interface Annotation {
 
 | Setting               | Default                 |
 | --------------------- | ----------------------- |
-| Counting carets       | Visible characters      |
+| Counting carets       | Code points             |
 | Tab width             | 4                       |
 | Wrapping              | Disabled                |
 | Screen width          | 120                     |
