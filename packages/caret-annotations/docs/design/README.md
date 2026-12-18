@@ -22,16 +22,16 @@ A caret file shows a source file with what a parser or grammar found in it. Each
 carets under the text that was marked, and the labels it got:
 
 ```text
->Run `npm start` and say caf&eacute;
-#^^^^ text
-#     ^^^^^^^^^ code.inline
-#               ^^^^^^^^^^^^^^^^^^^^ \
-#               =  and say café
->twice. See the [guide](install.md).
-#^^^^^^^^^^^^^^^ text
-#                ^^^^^ text.link.text
-#                       ^^^^^^^^^^ url
-#                                  ^ text
+> Run `npm start` and say caf&eacute;
+# ^^^^ text
+#      ^^^^^^^^^ code.inline
+#                ^^^^^^^^^^^^^^^^^^^^ \
+#                =  and say café
+> twice. See the [guide](install.md).
+# ^^^^^^^^^^^^^^^ text
+#                 ^^^^^ text.link.text
+#                        ^^^^^^^^^^ url
+#                                   ^ text
 ```
 
 The package `@streetsidesoftware/caret-annotations` is the format and a library that writes it. Whoever calls it gives
@@ -134,8 +134,8 @@ For a parser that should emit nearly everything, such as a Markdown parser, text
 adds a mask line under each source line that has text that isn't emitted:
 
 ```text
->Two [guide](install.md)s say café.
-#    -     --          -  ---------
+> Two [guide](install.md)s say café.
+#     -     --          -  ---------
 ```
 
 A `-` stands under each character that isn't emitted. Whitespace inside a stretch that isn't emitted is a `-` too, so a

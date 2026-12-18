@@ -19,32 +19,34 @@ work well in a diff. As a snapshot format, it shows how changes to a tool or gra
 A Markdown file, with labels such as a Markdown parser could give:
 
 ````text
-># Totals
-#  ^^^^^^ text.heading.h1
+> # Totals
+#   ^^^^^^ text.heading.h1
 >
->Run `npm start` and say caf&eacute;
-#^^^^ text
-#     ^^^^^^^^^ code.inline
-#               ^^^^^^^^^^^^^^^^^^^^ \
-#               =  and say café
->twice. See the [guide](install.md).
-#^^^^^^^^^^^^^^^ text
-#                ^^^^^ text.link.text
-#                       ^^^^^^^^^^ url
-#                                  ^ text
+> Run `npm start` and say caf&eacute;
+# ^^^^ text
+#      ^^^^^^^^^ code.inline
+#                ^^^^^^^^^^^^^^^^^^^^ \
+#                =  and say café
+> twice. See the [guide](install.md).
+# ^^^^^^^^^^^^^^^ text
+#                 ^^^^^ text.link.text
+#                        ^^^^^^^^^^ url
+#                                   ^ text
 >
->```ts
->let a = 1;
-#^^^^^^^^^^ code.block.content.ts
-#           language: typescript
->```
+> ```ts
+> let a = 1;
+# ^^^^^^^^^^ code.block.content.ts
+#            language: typescript
+> ```
 ````
 
 ## The file
 
 - Named after the source file, with `.caret` appended: `example.ts.caret`.
 - UTF-8. Every line, the last included, ends with `\n`.
-- Every line starts with a prefix that gives its kind. With line numbers enabled, the line number margin comes first.
+- Every line starts with a prefix that gives its kind, followed by one space as a separator. A line with nothing after
+  the separator ends at the prefix, so an empty source line is `>`. With line numbers enabled, the line number margin
+  comes first.
 - No line ends with White_Space characters. A source line is trimmed after control characters are replaced. Carets
   can extend past the trimmed end.
 
@@ -69,8 +71,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## Columns
 
-- Columns are counted from the prefix, which is column 0. Source column `c` is at column `c + 1` of every row under
-  the line. With line numbers enabled, the margin comes before column 0.
+- Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
+  `c + 2` of every row under the line. With line numbers enabled, the margin comes before column 0.
 - **Width:** each extended grapheme cluster (UAX #29) takes one column. Counting by UTF-16 code unit is an option.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
@@ -106,15 +108,15 @@ An annotation gets one caret row on each source line where it emits text.
 - A line break at the end of the transformed text produces no row.
 
 ```text
->Say caf&eacute;
-#    ^^^^^^^^^^^ \
-#    = café
->twice.
-#^^^^^^ text
+> Say caf&eacute;
+#     ^^^^^^^^^^^ \
+#     = café
+> twice.
+# ^^^^^^ text
 ```
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
-`#    = cafétwice.`, and no row under the second line.
+`#     = cafétwice.`, and no row under the second line.
 
 ## Attribute rows
 
@@ -136,18 +138,19 @@ Enabled by default. An option keeps every line.
 
 Disabled by default.
 
-- A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. Its width is
-  the digit count of the largest line number.
+- A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. It's 4 digits
+  wide, or the digit count of the largest line number if that's more.
 - Rows, continuation lines and markers have a blank margin.
-- Enabling line numbers changes nothing else.
+- With wrapping enabled, the margin counts toward the screen width, so enabling line numbers can change where lines
+  wrap. Nothing else changes.
 
 ```text
-   @@ 4 lines @@
- 5 >function total(values) {
- 6 >  // running total
-   #     ^^^^^^^^^^^^^ comment comment.line
- 7 >  let sum = 0;
-   @@ 12 lines @@
+     @@ 4 lines @@
+   5 > function total(values) {
+   6 >   // running total
+     #      ^^^^^^^^^^^^^ comment comment.line
+   7 >   let sum = 0;
+     @@ 12 lines @@
 ```
 
 ## Mask
@@ -160,14 +163,14 @@ Disabled by default. A mask row shows which characters of a source line no annot
   Otherwise they're blank. So indentation stays blank, and a non-emitted run is one unbroken line of dashes.
 
 ```text
->Two [guide](install.md)s say café.
-#    -     --          -  ---------
+> Two [guide](install.md)s say café.
+#     -     --          -  ---------
 ```
 
 ## Wrapping
 
 Disabled by default. Settings: screen width (default 120) and room for labels (default 40). Both count columns from
-column 0, the prefix. The line number margin isn't counted.
+the start of the output line, the line number margin included.
 
 - A source line wider than the screen width minus the room for labels wraps before the last White_Space character
   that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
@@ -181,11 +184,11 @@ column 0, the prefix. The line number margin isn't counted.
 With a screen width of 50 and room for labels of 10:
 
 ```text
->> - > ## See the [guide](install.md)
-#                  ^^^^^
-#                  text.link.text
-#                  location.quote.list.quote.\
-#                    heading.h2.link.text
+> > - > ## See the [guide](install.md)
+#                   ^^^^^
+#                   text.link.text
+#                   location.quote.list.quote.\
+#                     heading.h2.link.text
 ```
 
 ## Options
