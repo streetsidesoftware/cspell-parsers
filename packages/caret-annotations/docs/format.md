@@ -52,8 +52,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 - UTF-8. Every line ends with `\n`.
 - An empty line has no meaning. It can be used anywhere to separate parts of the file, and a reader can ignore it.
 - Every line other than an empty line or a comment starts with a prefix that gives its kind, followed by one space as a
-  separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. With line
-  numbers enabled, the line number margin comes first.
+  separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. In a snapshot
+  with line numbers, the line number margin comes first.
 - No line ends with White_Space characters. A source line is trimmed after the replacements in Columns. Carets
   can extend past the trimmed end.
 
@@ -99,12 +99,14 @@ A Markdown file, with labels such as a Markdown parser could give:
 ## Columns
 
 - Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
-  `c + 2` of every row under the line. With line numbers enabled, the margin comes before column 0.
-- The replacement characters below are the defaults. An option maps a code point to a different replacement. A
-  replacement is one code point, so it takes one column.
-- **Width:** each code point takes one column. Counting by extended grapheme cluster (UAX #29) or by UTF-16 code unit
-  is an option.
-- **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
+  `c + 2` of every row under the line. In a snapshot with line numbers, the margin comes before column 0.
+- **Width:** a snapshot counts columns in one of three ways, and keeps to it throughout: one column per code point, per
+  extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code points. The last
+  one says how they apply to grapheme clusters.
+- **Replacements:** the replacement characters below are the standard ones. A writer may use a different replacement.
+  A replacement is one code point, so it takes one column.
+- **Tab (U+0009):** expands with spaces to the next multiple of the tab width, counted from source column 0. A snapshot
+  uses one tab width throughout.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
   Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
 - **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
@@ -191,24 +193,23 @@ A parser that produces a precomposed `é` (U+00E9) shows `= café` instead.
 
 ## Collapsing
 
-Enabled by default. An option keeps every line.
+A snapshot may be collapsed. Then:
 
-- Source lines with no caret row and no mask row are omitted, except for context: by default, 1 line before and
-  after each line that has rows.
+- Source lines with no caret row and no mask row are omitted, except for context: the same number of lines before and
+  after each line that has rows, throughout the snapshot.
 - Each run of 2 or more consecutive omitted lines becomes one marker, `@@ <n> lines @@`, such as `@@ 12 lines @@`.
   This applies at the start and end of the source too.
 - A run of 1 line isn't omitted. It's shown like a context line, since a marker wouldn't make the output shorter.
 
 ## Line numbers
 
-Disabled by default.
+A snapshot may have line numbers. Then:
 
 - A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. It's 4 digits
   wide, or the digit count of the largest line number if that's more.
 - Each snapshot numbers its own source from 1, and has its own margin width.
 - Rows, continuation lines and markers have a blank margin. Comments and empty lines have none.
-- With wrapping enabled, the margin counts toward the screen width, so enabling line numbers can change where lines
-  wrap. Nothing else changes.
+- When lines are wrapped, the margin counts toward the screen width. Nothing else changes.
 
 ```text
      @@ 4 lines @@
@@ -221,7 +222,7 @@ Disabled by default.
 
 ## Mask
 
-Disabled by default. A mask row shows which characters of a source line no annotation emits.
+A snapshot may have mask rows. A mask row shows which characters of a source line no annotation emits. Then:
 
 - A source line with any non-emitted character gets one mask row.
 - `-` marks each non-emitted character.
@@ -235,8 +236,8 @@ Disabled by default. A mask row shows which characters of a source line no annot
 
 ## Wrapping
 
-Disabled by default. Settings: screen width (default 120) and room for labels (default 40). Both count columns from
-the start of the output line, the line number margin included.
+A snapshot may wrap long lines. Wrapping uses two widths, the same throughout the snapshot: the screen width and the
+room for labels. Both count columns from the start of the output line, the line number margin included. Then:
 
 - A source line wider than the screen width minus the room for labels wraps before the last White_Space character
   that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
@@ -256,20 +257,5 @@ With a screen width of 50 and room for labels of 10:
 #                   location.quote.list.quote.\
 #                     heading.h2.link.text
 ```
-
-## Options
-
-| Option                         | Default       |
-| ------------------------------ | ------------- |
-| Character width                | Code point    |
-| Tab width                      | 4             |
-| Collapsing                     | Enabled       |
-| Lines of context               | 1             |
-| Line numbers                   | Disabled      |
-| Mask                           | Disabled      |
-| Wrapping                       | Disabled      |
-| Screen width, when wrapping    | 120           |
-| Room for labels, when wrapping | 40            |
-| Replacement characters         | As in Columns |
 
 <!-- cspell:ignore cafétwice precomposed -->

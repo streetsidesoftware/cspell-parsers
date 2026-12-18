@@ -8,15 +8,12 @@ source of truth.
 ## To do
 
 - [ ] Agree on the whole overview.
-- [ ] Decide how a caller hands over the annotations: one function, or a collector.
-- [ ] Name the options.
+- [ ] Settle [the API](#api): one function or a collector, and the options' names.
 - [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
 
 ## Open questions
 
-- One function that takes the source, the annotations and the options, or a collector with `add` for each annotation?
-  Both need every annotation before writing, since the output is in line order.
 - What does a count of carets closer to the width on screen look like? Wide characters take about 1.7 columns in
   editors and on GitHub, and exactly 2 in terminals. Narrower Unicode spaces as a nudge depend on the font, and VS Code
   may highlight them.
@@ -31,9 +28,19 @@ source of truth.
   gone.
 - What's the grammar's scope name? The language is `caret`.
 
-## Notes
+## API
 
-### Interface
+The library's interface, options and defaults. [The caret file format](../format.md) says what a file can contain;
+this says what the library writes by default and what a caller can change.
+
+### Open questions
+
+- One function that takes the source, the annotations and the options, or a collector with `add` for each annotation?
+  Both need every annotation before writing, since the output is in line order.
+- Which code points can the replacement map cover: any code point, such as U+00A0 shown as `⍽`, or only those with a
+  standard replacement?
+
+### Annotation
 
 The shape, for now. Names other than `labels` are placeholders:
 
@@ -45,9 +52,9 @@ interface Annotation {
   text?: string;
   /** How the text maps to the source, as pairs of lengths, the same as cspell's map. */
   map?: number[];
-  /** What the text is, shown after the carets in the order given. */
+  /** What the text is, shown after the marks in the order given. */
   labels: string[];
-  /** Anything else to show, as `name: value` lines after the labels. */
+  /** Anything else to show, as `name: value` rows after the labels. */
   attributes?: Record<string, string>;
 }
 ```
@@ -58,19 +65,29 @@ interface Annotation {
 - In cspell's map, a pair of two zeros means the next pair isn't verbatim, even when its two lengths are equal. See the
   doc comment of `SourceMap` in `@cspell/cspell-types`.
 
-### Defaults
+### Options
 
-| Setting               | Default                 |
-| --------------------- | ----------------------- |
-| Counting carets       | Code points             |
-| Tab width             | 4                       |
-| Wrapping              | Disabled                |
-| Screen width          | 120                     |
-| Room for labels       | 40                      |
-| Collapsing            | Enabled                 |
-| Context around marks  | 1 line before and after |
-| Line numbers          | Disabled                |
-| Mask of unmarked text | Disabled                |
+Names are placeholders.
+
+| Option                         | Default           |
+| ------------------------------ | ----------------- |
+| Column width                   | Code point        |
+| Tab width                      | 4                 |
+| Collapsing                     | Enabled           |
+| Lines of context               | 1                 |
+| Line numbers                   | Disabled          |
+| Mask                           | Disabled          |
+| Wrapping                       | Disabled          |
+| Screen width, when wrapping    | 120               |
+| Room for labels, when wrapping | 40                |
+| Replacement map                | The standard ones |
+
+- **Column width:** code point, extended grapheme cluster, or UTF-16 code unit.
+- **Replacement map:** maps a code point to a replacement of one code point. Which code points it can cover is open.
+- **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
+  and empty lines around it.
+
+## Notes
 
 ### Lines
 
