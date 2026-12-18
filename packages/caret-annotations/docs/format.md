@@ -1,8 +1,9 @@
 # The caret file format
 
-The caret format shows what a parser or a grammar makes of a file: which parts of the text it picks out, what it
-turns them into, and how it labels them. Kept with a project's tests, caret files make a change in those results show
-up in a pull request's diff. They also let anyone look at how a file of their own is parsed, however large it is.
+The caret format is a visual representation of annotated text. The annotations can come from a parser, a TextMate
+grammar, a colorizer or a compiler's tokenizer. It doesn't aim to be exact. It aims to be good enough to read, and to
+work well in a diff. As a snapshot format, it shows what changed when such a tool changes, and how the tool sees a
+text.
 
 ## Terms
 
