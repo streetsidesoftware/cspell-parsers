@@ -14,18 +14,24 @@ source of truth.
 
 ## Open questions
 
-- What does a count of carets closer to the width on screen look like? Wide characters take about 1.7 columns in
-  editors and on GitHub, and exactly 2 in terminals. Narrower Unicode spaces as a nudge depend on the font, and VS Code
-  may highlight them.
-- A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
-- Can wrapping prefer the end of a sentence, so an edit only changes where its own sentence wraps?
 - Should a transform row wrap when wrapping is enabled? It holds a whole line of transformed text, which can be much
   longer than its part of the source, such as a paragraph a parser joins into one line.
+
+## Later
+
+- A count of columns closer to the width on screen. Wide characters take about 1.7 columns in editors and on GitHub,
+  and exactly 2 in terminals.
+- A mode that writes every line fully escaped, as a JSON string.
+- A test in the Markdown parser's suite that checks every stored caret file still has its input. vitest doesn't notice
+  a stored file whose test is gone.
+
+## Settled along the way
+
+- Wrapping doesn't look for the end of a sentence. Each source line wraps on its own, so an edit only changes how its
+  own line wraps.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to
-  which. Is that clear enough?
-- A test that checks every stored caret file still has its input. vitest doesn't notice a stored file whose test is
-  gone.
-- What's the grammar's scope name? The language is `caret`.
+  which. That's enough for a reader.
+- The grammar's scope name is `text.caret`. TextMate uses `text.` for formats that aren't code.
 
 ## API
 
