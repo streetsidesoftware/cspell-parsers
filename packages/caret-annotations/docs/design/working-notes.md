@@ -76,7 +76,7 @@ Names are placeholders.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
-| Column width                   | Code point        |
+| Character width                | Code point        |
 | Tab width                      | 4                 |
 | Collapsing                     | Enabled           |
 | Lines of context               | 1                 |
@@ -87,7 +87,7 @@ Names are placeholders.
 | Room for labels, when wrapping | 40                |
 | Replacement map                | The standard ones |
 
-- **Column width:** code point, extended grapheme cluster, or UTF-16 code unit.
+- **Character width:** one column per code point, per extended grapheme cluster, or per UTF-16 code unit.
 - **Replacement map:** maps a code point to a replacement of one code point. Which code points it can cover is open.
 - **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
   and empty lines around it.
