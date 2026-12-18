@@ -81,6 +81,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
   Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
+- **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
+  controls, U+0080–U+009F, are replaced by `�` (U+FFFD).
 - **Invisible characters:** a grapheme cluster that renders nothing, such as U+200B or U+200F, is dropped and takes no
   column. A code point inside a visible cluster, such as U+200D in an emoji sequence, stays. Which code points count
   is still open.
