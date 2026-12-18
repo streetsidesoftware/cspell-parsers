@@ -24,7 +24,7 @@ source of truth.
 - A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
 - A word longer than the wrapping width, such as a long URL: cut it, or let it run past?
 - Can wrapping fold after the end of a sentence where possible, so an edit only moves the folds of its own sentence?
-- Should an `=` line wrap when wrapping is on? It's rarely much longer than its part of the line.
+- Should an `=` line wrap when wrapping is enabled? It's rarely much longer than its part of the line.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to
   which. Is that clear enough?
 - A test that checks every stored caret file still has its input. vitest doesn't notice a stored file whose test is
@@ -64,19 +64,19 @@ interface Annotation {
 | --------------------- | ----------------------- |
 | Counting carets       | Visible characters      |
 | Tab width             | 4                       |
-| Wrapping              | Off                     |
+| Wrapping              | Disabled                |
 | Screen width          | 120                     |
 | Room for labels       | 40                      |
-| Collapsing            | On                      |
+| Collapsing            | Enabled                 |
 | Context around marks  | 1 line before and after |
-| Line numbers          | Off                     |
-| Mask of unmarked text | Off                     |
+| Line numbers          | Disabled                |
+| Mask of unmarked text | Disabled                |
 
 ### Lines
 
 - A line with everything emitted gets no mask line. The mask line comes first under the source line, before the caret
   rows.
-- With line numbers on, the `@@` marker keeps its count, and its margin is blank.
+- With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
 - The margin's width follows the largest line number in the file.
 - The `=` line uses the usual string escapes, such as `\n` and `\t`.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
@@ -89,8 +89,8 @@ interface Annotation {
   everywhere, and rewrites with `-u`. Node's `t.assert.fileSnapshot` is what the grammar repositories use.
 - Prettier and ESLint skip `.caret` files. cspell checks them as plain text, so a caller keeps them where its spell
   check doesn't look, if the input has deliberate misspellings.
-- GitHub's Linguist has no `.caret` language. `.snap` is "Jest Snapshot" there.
-- The Diff language colors `>` lines as added, `#` lines as comments, and `@@` lines as ranges. `|` lines get no color.
+- GitHub's Linguist has no `.caret` language. The extension `.snap` is "Jest Snapshot" there.
+- The Diff language colors `>` lines as added, `#` lines as comments, and `@@` lines as ranges. Lines that start with `|` get no color.
 
 ### Prior art
 

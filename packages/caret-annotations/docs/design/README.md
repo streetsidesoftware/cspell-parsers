@@ -61,7 +61,7 @@ The decisions this rests on:
   a sensible default and an option.
 - **Signs people already know.** Where the format needs a sign, it uses one people already read the same way: `>` and
   `#` from existing grammar snapshots, `\` for "goes on", and `@@` for lines left out.
-- **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. `.snap` is
+- **The extension is `.caret`,** as in `example.ts.caret`. It points to the package that writes the files. The extension `.snap` is
   taken by Jest, vitest and others for different content.
 
 ## Lines
@@ -74,7 +74,7 @@ Every line starts with a sign that says what kind it is:
 - **`# =`:** the text that's emitted from that line, as a quoted string, when it differs from the source. Removed
   markup, a decoded entity and a tab are all shown here. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
-- **`|`:** the rest of a folded source line, when wrapping is turned on.
+- **`|`:** the rest of a folded source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.
 
 Labels are written as the caller gives them, separated by spaces, in their order. A parser that gives every level, such
@@ -82,7 +82,7 @@ as `comment comment.block comment.block.doc`, and one that gives only the full t
 they are.
 
 An annotation that runs over several lines gets a caret row on each line. The rows before the last end with `\` in place
-of the labels, and the labels come on the line where it ends. `\` is how many languages say a line goes on, so it needs
+of the labels, and the labels come on the line where it ends. A `\` is how many languages say a line goes on, so it needs
 no explanation. A changed label then changes one line of the diff, however long the annotation is. A row with labels
 alone can't tell one annotation from two that sit next to each other, which is why the `\` is there.
 
@@ -106,12 +106,12 @@ The carets line up with the source only if each character takes one column. No r
 
 Lines aren't wrapped by default. Editors can scroll sideways, and the right width depends on the viewer.
 
-Wrapping can be turned on with two settings: the screen width, 120 by default, and the room kept for labels, 40 by
+Wrapping can be enabled, with two settings: the screen width, 120 by default, and the room kept for labels, 40 by
 default. A source line is folded at a word within the screen width minus that room, and the rest starts with `|`. The
 folds depend only on the source and the settings, so a changed label never moves them. Otherwise, the rest of a
 paragraph would show as changed in the diff.
 
-When wrapping is on, labels that don't fit go below the carets, one per line, lined up with the start of the carets, so
+When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the carets, so
 each stays under the text it describes. A label that's still too long is split, with a `\` attached to its end, and the
 rest indented by two spaces. A `\` on its own after the carets still means the annotation goes on.
 
@@ -124,7 +124,7 @@ number can be set. An option shows every line.
 Collapsed lines become `@@ 29 lines @@`, the sign diffs use for a jump in the file. It gives a count, not line numbers,
 so a line added near the top doesn't change every marker after it.
 
-Line numbers are an option, in a margin on the left. Turning them on only adds the margin, and changes nothing else.
+Line numbers are an option, in a margin on the left. Enabling them only adds the margin, and changes nothing else.
 
 ## Text that isn't marked
 
@@ -138,7 +138,7 @@ adds a mask line under each source line that has text that isn't emitted:
 
 A `-` stands under each character that isn't emitted. Whitespace inside a stretch that isn't emitted is a `-` too, so a
 dropped sentence is one solid run. Next to emitted text, and in indentation, it stays blank. A line with a mask isn't
-collapsed. The mask is off by default, because a code parser skips most of a file on purpose, and the mask would be
+collapsed. The mask is disabled by default, because a code parser skips most of a file on purpose, and the mask would be
 noise there.
 
 ## The interface

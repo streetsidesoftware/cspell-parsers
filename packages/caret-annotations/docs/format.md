@@ -43,7 +43,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 ## The file
 
 - The file is UTF-8 text, with `\n` at the end of every line, the last one included.
-- Every line starts with a sign that says what kind of line it is. With line numbers turned on, the margin comes first.
+- Every line starts with a sign that says what kind of line it is. With line numbers enabled, the margin comes first.
 - Only a source line can end with whitespace, and only when the source line does.
 
 ## Kinds of lines
@@ -128,12 +128,12 @@ A source line is marked if it has a caret row or a mask row.
 
 ## Line numbers
 
-Line numbers are an option, off by default.
+Line numbers are an option, disabled by default.
 
 - They come in a margin before the sign, right-aligned, followed by a space. The margin is as wide as the largest line
   number in the source.
 - A line without a number of its own, such as a row, a folded part or a marker, has a blank margin.
-- Turning line numbers on adds the margin and changes nothing else.
+- Enabling line numbers adds the margin and changes nothing else.
 
 ```text
    @@ 4 lines @@
@@ -146,7 +146,7 @@ Line numbers are an option, off by default.
 
 ## The mask
 
-The mask is an option, off by default. It shows which characters of a source line no annotation emits.
+The mask is an option, disabled by default. It shows which characters of a source line no annotation emits.
 
 - A source line with something not emitted gets one mask row, right under it.
 - A `-` stands under each character that isn't emitted.
@@ -163,7 +163,7 @@ The mask is an option, off by default. It shows which characters of a source lin
 
 ## Wrapping
 
-Wrapping is an option, off by default. It has two settings: the screen width, 120 by default, and the room kept for
+Wrapping is an option, disabled by default. It has two settings: the screen width, 120 by default, and the room kept for
 labels, 40 by default.
 
 - **Source lines** longer than the screen width minus the room for labels are folded. A fold falls before the last
@@ -191,10 +191,10 @@ With a screen width of 50 and room for labels of 10:
 | ------------------------------ | ------------------ |
 | How characters are counted     | Visible characters |
 | Tab width                      | 4                  |
-| Collapse unmarked lines        | On                 |
+| Collapse unmarked lines        | Enabled            |
 | Lines of context               | 1                  |
-| Line numbers                   | Off                |
-| Mask                           | Off                |
-| Wrapping                       | Off                |
+| Line numbers                   | Disabled           |
+| Mask                           | Disabled           |
+| Wrapping                       | Disabled           |
 | Screen width, when wrapping    | 120                |
 | Room for labels, when wrapping | 40                 |
