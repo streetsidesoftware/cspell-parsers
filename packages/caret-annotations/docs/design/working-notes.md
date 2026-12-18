@@ -40,8 +40,8 @@ There are two ways in.
 
 - **One piece of text:** a function takes the text, its annotations and the options, and returns the snapshot as a
   string. An option gives the number of the text's first line in its source, 1 by default. Another gives a header,
-  written before the snapshot as `// ` comment lines, with an empty line written as `//`, such as the source's path. A caller can call it for each piece and
-  join the results into one `.caret` file.
+  such as the source's path, written before the snapshot as `// ` comment lines. An empty line of it is written `//`. A
+  caller can call it for each piece and join the results into one `.caret` file.
 - **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
   of lines. It reads only as much input as the next line needs, plus the context lines that collapsing keeps. No option
   has to be known ahead of time.
