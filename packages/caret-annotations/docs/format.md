@@ -87,10 +87,10 @@ A Markdown file, with labels such as a Markdown parser could give:
 - **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
   after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
 - **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, other than U+00AD, such as
-  U+200B, U+200D or U+FE0F, is replaced by a stand-in that takes one column. An emoji sequence is split by this. Which
-  stand-in is still open.
+  U+200B, U+200D or U+FE0F, is replaced by `⬚` (U+2B1A). An emoji sequence is split by this.
+
 - **With grapheme cluster width:** each cluster is written as it is, in one column. A cluster that is a lone mark gets
-  `◌` before it, and a cluster that is a lone zero-width character gets the stand-in.
+  `◌` before it, and a cluster that is a lone zero-width character becomes `⬚`.
 - **U+00AD SOFT HYPHEN:** shown as `-`.
 
 ## Caret rows

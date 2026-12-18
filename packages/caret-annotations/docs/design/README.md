@@ -101,7 +101,7 @@ The carets line up with the source only if each character takes one column. No r
 - **Control characters are shown as their pictures from Unicode,** such as `␛` for the escape character. Shown raw, some
   would recolor a terminal or reorder a line. C1 controls, which have no picture, show as `�`, except NEL, which
   shows as `␤` like U+2028 and U+2029.
-- **Zero-width characters get a stand-in** that takes one column, so the carets after them stay aligned and the reader
+- **Zero-width characters are shown as `⬚`,** in one column, so the carets after them stay aligned and the reader
   sees they're there. An emoji's joiner gets one too. A mode that writes every line fully escaped could be added
   later.
 
