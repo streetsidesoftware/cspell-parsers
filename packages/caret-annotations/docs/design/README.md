@@ -139,7 +139,7 @@ file on purpose, and the mask would be noise there.
 - **Comments belong to whoever creates the file,** not to the library. One file can then hold several snapshots, each
   with a comment above it, such as its source's path.
 - **Comments don't depend on line numbers.** Whoever adds them doesn't know the margin's width, so a comment can start
-  at column 0 or be indented with spaces.
+  at column 0 or be indented with any whitespace.
 - **Empty lines have no meaning,** so they can separate parts of a file freely.
 
 ## The interface
