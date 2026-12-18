@@ -1,2 +1,2 @@
-// Placeholder export for the scaffold; the real API comes with the format's design.
+// Placeholder export until the real API lands.
 export const packageName = '@streetsidesoftware/caret-annotations';
