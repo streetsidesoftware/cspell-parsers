@@ -124,8 +124,8 @@ Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, s
 change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
 only cost the reader a look.
 
-Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide, so it only widens, and
-changes every line, for a source past 9,999 lines.
+Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide. A longer line number widens
+it from that line on, so only the lines past 9,999 shift, and nothing has to be known ahead of time.
 
 ## Text that isn't emitted
 

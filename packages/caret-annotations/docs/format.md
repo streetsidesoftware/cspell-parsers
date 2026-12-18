@@ -213,10 +213,11 @@ A snapshot may be collapsed. Then:
 
 A snapshot may have line numbers. Then:
 
-- A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. It's 4 digits
-  wide, or the digit count of the largest line number if that's more.
-- Each snapshot numbers its own source from 1, and has its own margin width.
-- Rows, continuation lines and markers have a blank margin. Comments and empty lines have none.
+- A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. It's at least 4
+  digits wide. A line number with more digits widens it, from that line on.
+- Each snapshot numbers its own source from 1.
+- Rows, continuation lines and markers have a blank margin, as wide as the margin at that point. Comments and empty
+  lines have none.
 - When lines are wrapped, the margin counts toward the screen width. Nothing else changes.
 
 ```text
