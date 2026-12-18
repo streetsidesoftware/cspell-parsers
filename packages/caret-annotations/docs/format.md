@@ -8,12 +8,13 @@ tool sees a text.
 ## Terms
 
 - **Source:** the text that's annotated.
-- **Annotation:** a stretch of the source, the text it becomes, its labels and its attributes.
-- **Transformed text:** the text an annotation becomes, when it differs from the source.
-- **Emit:** a character of the source emits text when something of it is in the annotation's text, transformed or
-  not. A delimiter, such as the quote of a string, emits nothing.
-- **Label:** a name that says what an annotation is, such as a tag or a scope.
-- **Attribute:** a name and a value shown with an annotation.
+- **Annotation:** a range of the source, with labels, attributes, and optionally the text it is transformed into.
+- **Label:** a name for what an annotation is, such as a tag or a TextMate scope.
+- **Attribute:** a `name: value` pair attached to an annotation.
+- **Transformed text:** the text an annotation produces, when it differs from its range of the source.
+- **Emitted:** a source character is emitted when the annotation's text, transformed or not, includes text from it.
+  Delimiters, such as a string's quotes, aren't emitted.
+- **Annotated line:** a source line with at least one caret row or mask row.
 
 ## Example
 
@@ -43,80 +44,66 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## The file
 
-- A caret file is named after the file it shows, with `.caret` added, as in `example.ts.caret`.
-- The file is UTF-8 text, with `\n` at the end of every line, the last one included.
-- Every line starts with a sign that says what kind of line it is. With line numbers enabled, the margin comes first.
-- No line ends with whitespace, meaning any character Unicode counts as white space, such as a space or a no-break
-  space. Whitespace at the end of a source line is left out after control characters become pictures, so editors that
-  trim it don't change the file. Carets under it still show where it is.
+- Named after the source file, with `.caret` appended: `example.ts.caret`.
+- UTF-8. Every line, the last included, ends with `\n`.
+- Every line starts with a prefix that gives its kind. With line numbers enabled, the line number margin comes first.
+- No line ends with White_Space characters. A source line is trimmed after control characters are replaced. Carets
+  can extend past the trimmed end.
 
-## Kinds of lines
+## Line kinds
 
-| Sign | Line                                  | Comes                                     |
-| ---- | ------------------------------------- | ----------------------------------------- |
-| `>`  | A line of the source                  | In the order of the source                |
-| `\|` | The rest of a wrapped source line     | After the part before it, and its rows    |
-| `#`  | A mask row                            | First, right under its source line        |
-| `#`  | A caret row                           | Under its source line, after the mask row |
-| `#`  | A label row, when labels wrap         | Right under its caret row                 |
-| `#`  | An attribute row, `name: value`       | After the labels of its annotation        |
-| `#`  | A transform row, `= …`                | After its annotation's rows on that line  |
-| `@@` | A marker for lines that were left out | In place of those lines                   |
-
-## Columns
-
-Every row under a source line lines up with it: the character under a position in a row belongs to the character at
-that position in the source line. The sign takes the first column, so the source starts in the second.
-
-How many columns a character of the source takes:
-
-- **Counting:** by default, one column per visible character. A letter and its accent count as one, even when they're
-  two characters in the string, and so does an emoji made of several characters. Counting by JavaScript string length
-  is an option.
-- **Tabs:** a tab becomes spaces up to the next tab stop. Tab stops are counted from the start of the line in the
-  source, not from the sign. The tab width is 4 by default, and can be set.
-- **Control characters:** each one from U+0000 to U+001F, other than a tab or a line break, and U+007F, is shown as its
-  picture from Unicode, such as `␛` for the escape character. A carriage return in the middle of a line counts too.
-- **Other invisible characters,** such as a zero-width space or a mark that changes the direction of text, are left out
-  and take no column, when they stand on their own. One that's part of a visible character, such as the joiner inside
-  an emoji made of several characters, stays.
-- **Shown anyway:** the soft hyphen, as `-`, since it can change how a word is shown.
-
-The source line is shown with these changes.
+| Prefix | Line                                        | Position                                      |
+| ------ | ------------------------------------------- | --------------------------------------------- |
+| `>`    | Source line                                 | In source order                               |
+| `\|`   | Continuation of a wrapped source line       | After the previous part and its rows          |
+| `#`    | Mask row                                    | Directly under its source line                |
+| `#`    | Caret row                                   | Under its source line, after the mask row     |
+| `#`    | Label row, when labels wrap                 | Directly under its caret row                  |
+| `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
+| `#`    | Transform row, `= <text>`                   | After its annotation's other rows on the line |
+| `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
 
 ## Source lines
 
-- The source is split into lines at `\n` and `\r\n`. The line break isn't part of the line.
-- A source that ends with a line break has no empty line after it.
-- An empty source gives an empty caret file.
+- The source is split at `\n` and `\r\n`. The line break isn't part of the line.
+- A trailing line break doesn't produce an empty last line.
+- An empty source produces an empty caret file.
+
+## Columns
+
+- Column 0 holds the prefix. Source column `c` is at column `c + 1` of every row under the line.
+- **Width:** each extended grapheme cluster (UAX #29) takes one column. Counting by UTF-16 code unit is an option.
+- **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
+- **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
+  Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
+- **Invisible characters:** a grapheme cluster that renders nothing, such as U+200B or U+200F, is dropped and takes no
+  column. A code point inside a visible cluster, such as U+200D in an emoji sequence, stays. Which code points count
+  is still open.
+- **U+00AD SOFT HYPHEN:** shown as `-`.
 
 ## Caret rows
 
 An annotation gets one caret row on each source line where it emits text.
 
-- **The carets** run from the first to the last character on that line that emits text. A character at the start or end
-  that emits nothing, such as the quote of a string, gets no caret. Characters in between get one, even if they emit
-  nothing.
-- **Then a space, and the labels,** separated by spaces, in the order given. An annotation with no labels ends after the
-  carets.
-- **On every line but the last,** a `\` stands in place of the labels, meaning that the annotation goes on. The labels
-  come on the last line where it emits text. A wrapped part of a line counts as a line here.
-- **Order:** the caret rows under a line are sorted by where their carets start. Rows that start at the same place keep
-  the order in which their annotations were given.
+- **Carets** span from the first to the last emitted character on the line. Non-emitted characters at either end get
+  no caret. Non-emitted characters in between do.
+- **Labels** follow the carets after one space, separated by spaces, in the given order. With no labels, the row ends
+  after the carets.
+- **Continuation:** on every line but the last where the annotation emits text, `\` replaces the labels. Each part of
+  a wrapped line counts as a line.
+- **Order:** caret rows under a line are sorted by their first caret's column. Ties keep the order the annotations
+  were given in.
 
 ## Transform rows
 
-Transform rows show an annotation's transformed text.
-
-- **The transformed text is split at its own line breaks.** Each of its lines goes under the source line where that
-  line starts.
-- **Only a line that differs** from its source gets a row. Its source runs from the first character it comes from to
-  the last, including any characters in between that emit nothing.
-- **A row is `=`, a space, and the line.** The `=` stands under the first caret of the annotation's caret row on that
-  line.
-- **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
-  whitespace at the end is left out. It isn't quoted or escaped.
-- **A line break at the end** of the transformed text gives no row of its own.
+- The transformed text is split at its own line breaks. Each resulting line goes under the source line where it
+  starts.
+- A line gets a row only when it differs from its source: the source from the first character it comes from to the
+  last, including non-emitted characters in between.
+- A row is `= ` followed by the line. The `=` is in the column of the annotation's first caret on that source line.
+- The line is rendered like a source line: tabs expanded, controls replaced, trailing White_Space trimmed. No quoting
+  or escaping.
+- A line break at the end of the transformed text produces no row.
 
 ```text
 >Say caf&eacute;
@@ -126,32 +113,31 @@ Transform rows show an annotation's transformed text.
 #^^^^^^ text
 ```
 
-The second line emits `twice.` as it is, so it gets no row. A line break that a parser drops or adds shows where it
-happened. A parser that joined the two lines would give one longer row, `#    = cafétwice.`, and nothing under the
-second line.
+The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
+`#    = cafétwice.`, and no row under the second line.
 
 ## Attribute rows
 
-Each attribute gets a row, `name: value`, after the row with its annotation's labels. It starts where the labels start.
-The attributes come in the order given.
+- One row per attribute, `name: value`, after the row with the annotation's labels.
+- Starts in the column of the labels.
+- In the given order.
 
 ## Collapsing
 
-A source line is marked if it has a caret row or a mask row.
+Enabled by default. An option keeps every line.
 
-- **By default, unmarked lines are left out.** One line before and one after each marked line are kept as context. The
-  number can be set. An option keeps every line.
-- **A stretch of left-out lines becomes a marker,** `@@ 12 lines @@`, or `@@ 1 line @@` for a single one. A stretch at
-  the start or end of the source gets one too.
+- Lines that aren't annotated are omitted, except for context: 1 line before and after each annotated line by default.
+- Each run of consecutive omitted lines becomes one marker: `@@ 12 lines @@`, or `@@ 1 line @@`. This applies at the
+  start and end of the source too.
 
 ## Line numbers
 
-Line numbers are an option, disabled by default.
+Disabled by default.
 
-- They come in a margin before the sign, right-aligned, followed by a space. The margin is as wide as the largest line
-  number in the source.
-- A line without a number of its own, such as a row, a wrapped part or a marker, has a blank margin.
-- Enabling line numbers adds the margin and changes nothing else.
+- A margin before the prefix holds the 1-based source line number, right-aligned, followed by a space. Its width is
+  the digit count of the largest line number.
+- Rows, continuation lines and markers have a blank margin.
+- Enabling line numbers changes nothing else.
 
 ```text
    @@ 4 lines @@
@@ -162,15 +148,14 @@ Line numbers are an option, disabled by default.
    @@ 12 lines @@
 ```
 
-## The mask
+## Mask
 
-The mask is an option, disabled by default. It shows which characters of a source line no annotation emits.
+Disabled by default. A mask row shows which characters of a source line no annotation emits.
 
-- A source line with something not emitted gets one mask row, right under it.
-- A `-` stands under each character that isn't emitted.
-- Whitespace gets a `-` when the nearest character on each side, other than whitespace, isn't emitted either.
-  Otherwise, it stays blank. So a run of text that isn't emitted is one unbroken line of dashes, and indentation stays
-  blank.
+- A source line with any non-emitted character gets one mask row.
+- `-` marks each non-emitted character.
+- White_Space characters get a `-` only when the nearest non-White_Space character on each side is non-emitted too.
+  Otherwise they're blank. So indentation stays blank, and a non-emitted run is one unbroken line of dashes.
 
 ```text
 >Two [guide](install.md)s say café.
@@ -179,17 +164,15 @@ The mask is an option, disabled by default. It shows which characters of a sourc
 
 ## Wrapping
 
-Wrapping is an option, disabled by default. It has two settings: the screen width, 120 by default, and the room kept for
-labels, 40 by default.
+Disabled by default. Settings: screen width (default 120) and room for labels (default 40).
 
-- **Source lines** longer than the screen width minus the room for labels are wrapped. A line wraps before the last
-  whitespace that fits, so the whitespace starts the next part. The rest of the line starts with `|`, and each part
-  gets its own rows.
-- **Where a line wraps** depends only on the source and the settings, never on the annotations.
-- **When the labels don't all fit** on the caret row, they all go on label rows below it, one label per row, starting
-  where the carets start.
-- **A label that still doesn't fit** is split. The first part ends with `\`, and the rest goes on the next row,
-  indented by two more spaces. It's split after a `.` where possible.
+- A source line wider than the screen width minus the room for labels wraps before the last White_Space character
+  that fits. The continuation starts with `|`, and each part gets its own rows.
+- Where a line wraps depends only on the source and the settings, never on the annotations.
+- If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
+  column of the first caret.
+- A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`. The rest goes on
+  the next row, indented two more columns.
 
 With a screen width of 50 and room for labels of 10:
 
@@ -203,16 +186,16 @@ With a screen width of 50 and room for labels of 10:
 
 ## Options
 
-| Option                         | Default            |
-| ------------------------------ | ------------------ |
-| How characters are counted     | Visible characters |
-| Tab width                      | 4                  |
-| Collapse unmarked lines        | Enabled            |
-| Lines of context               | 1                  |
-| Line numbers                   | Disabled           |
-| Mask                           | Disabled           |
-| Wrapping                       | Disabled           |
-| Screen width, when wrapping    | 120                |
-| Room for labels, when wrapping | 40                 |
+| Option                         | Default          |
+| ------------------------------ | ---------------- |
+| Character width                | Grapheme cluster |
+| Tab width                      | 4                |
+| Collapsing                     | Enabled          |
+| Lines of context               | 1                |
+| Line numbers                   | Disabled         |
+| Mask                           | Disabled         |
+| Wrapping                       | Disabled         |
+| Screen width, when wrapping    | 120              |
+| Room for labels, when wrapping | 40               |
 
 <!-- cspell:ignore cafétwice -->
