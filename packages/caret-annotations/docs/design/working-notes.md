@@ -40,7 +40,7 @@ There are two ways in.
 
 - **One piece of text:** a function takes the text, its annotations and the options, and returns the snapshot as a
   string. An option gives the number of the text's first line in its source, 1 by default. Another gives a header,
-  written before the snapshot as `// ` comment lines, such as the source's path. A caller can call it for each piece and
+  written before the snapshot as `// ` comment lines, with an empty line written as `//`, such as the source's path. A caller can call it for each piece and
   join the results into one `.caret` file.
 - **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
   of lines. It reads only as much input as the next line needs, plus the context lines that collapsing keeps. No option
@@ -67,7 +67,7 @@ function caretText(
   options?: Options & {
     /** The number of the text's first line in its source. Default 1. */
     firstLine?: number;
-    /** Written before the snapshot, each of its lines as a `// ` comment. */
+    /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
     header?: string;
   },
 ): string;
