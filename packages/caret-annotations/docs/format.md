@@ -100,7 +100,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
   `c + 2` of every row under the line. With line numbers enabled, the margin comes before column 0.
-- The replacement characters below are the defaults. An option maps a code point to a different replacement.
+- The replacement characters below are the defaults. An option maps a code point to a different replacement. A
+  replacement is one code point, so it takes one column.
 - **Width:** each code point takes one column. Counting by extended grapheme cluster (UAX #29) or by UTF-16 code unit
   is an option.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width (default 4), counted from source column 0.
