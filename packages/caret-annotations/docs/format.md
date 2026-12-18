@@ -9,7 +9,7 @@ tool sees a text.
 
 - **Source:** the text that's annotated.
 - **Annotation:** a stretch of the source, the text it becomes, its labels and its attributes.
-- **Emitted text:** the text an annotation becomes. It's the source itself, unless the annotation says otherwise.
+- **Transformed text:** the text an annotation becomes, when it differs from the source.
 - **Label:** a name that says what an annotation is, such as a tag or a scope.
 - **Attribute:** a name and a value shown with an annotation.
 
@@ -58,7 +58,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`  | A caret row                           | Under its source line, after the mask row |
 | `#`  | A label row, when labels wrap         | Right under its caret row                 |
 | `#`  | An attribute row, `name: value`       | After the labels of its annotation        |
-| `#`  | A text row, `= …`                     | After its annotation's rows on that line  |
+| `#`  | A transform row, `= …`                | After its annotation's rows on that line  |
 | `@@` | A marker for lines that were left out | In place of those lines                   |
 
 ## Columns
@@ -102,18 +102,19 @@ An annotation gets one caret row on each source line where it emits text.
 - **Order:** the caret rows under a line are sorted by where their carets start. Rows that start at the same place keep
   the order in which their annotations were given.
 
-## Text rows
+## Transform rows
 
-Text rows show what an annotation emits.
+Transform rows show an annotation's transformed text.
 
-- **The emitted text is split at its own line breaks.** Each emitted line goes under the source line where it starts.
-- **Only an emitted line that differs** from its source gets a row. Its source runs from the first character it comes
+- **The transformed text is split at its own line breaks.** Each of its lines goes under the source line where it
+  starts.
+- **Only a line that differs** from its source gets a row. Its source runs from the first character it comes
   from to the last, including any characters in between that emit nothing.
-- **A row is `=`, a space, and the emitted line.** The `=` stands under the first caret of the annotation's caret row
+- **A row is `=`, a space, and the line.** The `=` stands under the first caret of the annotation's caret row
   on that line.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
   whitespace at the end is left out. It isn't quoted or escaped.
-- **A line break at the end** of the emitted text gives no row of its own.
+- **A line break at the end** of the transformed text gives no row of its own.
 
 ```text
 >Say caf&eacute;

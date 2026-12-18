@@ -71,9 +71,9 @@ Every line starts with a sign that says what kind it is:
 - **`>`:** a line of the source.
 - **`#`:** a caret row, under the source line it marks. Carets mark the characters that are emitted, and the labels
   follow them. A delimiter, such as the quotes of a string, gets no carets, because it isn't emitted.
-- **`# =`:** the text an annotation emits, under the source line where each emitted line starts, when it differs
-  from the source. It's written like a source line, not quoted or escaped. Removed markup, a decoded entity and a
-  dropped line break all show here. A grammar never needs it.
+- **`# =`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
+  under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
+  decoded entity and a dropped line break all show here. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
 - **`|`:** the rest of a folded source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.
@@ -145,7 +145,7 @@ noise there.
 
 ## The interface
 
-An annotation is what a caller hands over for each piece it marks: where it is in the source, the emitted text when it
+An annotation is what a caller hands over for each piece it marks: where it is in the source, the transformed text when it
 differs, the map between the two, its labels, and its attributes.
 
 The map uses cspell's form: pairs of lengths, each saying how much of the source becomes how much of the text. cspell's

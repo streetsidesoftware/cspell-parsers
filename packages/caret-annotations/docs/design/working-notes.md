@@ -24,8 +24,8 @@ source of truth.
 - A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
 - A word longer than the wrapping width, such as a long URL: cut it, or let it run past?
 - Can wrapping fold after the end of a sentence where possible, so an edit only moves the folds of its own sentence?
-- Should a text row wrap when wrapping is enabled? It holds a whole emitted line, which can be much longer than its
-  part of the source, such as a paragraph a parser joins into one line.
+- Should a transform row wrap when wrapping is enabled? It holds a whole line of transformed text, which can be much
+  longer than its part of the source, such as a paragraph a parser joins into one line.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to
   which. Is that clear enough?
 - A test that checks every stored caret file still has its input. vitest doesn't notice a stored file whose test is
@@ -42,7 +42,7 @@ The shape, for now. Names other than `labels` are placeholders:
 interface Annotation {
   /** Where the annotation is in the source, as [start, end] offsets. */
   range: [start: number, end: number];
-  /** The emitted text, when it differs from the source. */
+  /** The transformed text, when it differs from the source. */
   text?: string;
   /** How the text maps to the source, as pairs of lengths, the same as cspell's map. */
   map?: number[];
@@ -79,7 +79,7 @@ interface Annotation {
   rows.
 - With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
 - The margin's width follows the largest line number in the file.
-- Text rows follow the same rules as source lines, so they need no quotes or escapes.
+- Transform rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a
   control character, shown as its picture.
