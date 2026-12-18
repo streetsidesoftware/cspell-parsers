@@ -82,7 +82,7 @@ Names are placeholders.
 | Replacement map                | The standard ones |
 
 - **Character width:** one column per code point, per extended grapheme cluster, or per UTF-16 code unit.
-- **Replacement map:** maps a code point to a replacement of one code point. It can cover any code point.
+- **Replacement map:** maps any code point to a replacement of the caller's choice.
 - **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
   and empty lines around it.
 

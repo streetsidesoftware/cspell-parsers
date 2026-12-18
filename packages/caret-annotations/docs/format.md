@@ -104,9 +104,6 @@ A Markdown file, with labels such as a Markdown parser could give:
 - **Character width:** a snapshot measures character width in one of three ways, and keeps to it throughout: one column
   per code point, per extended grapheme cluster (UAX #29), or per UTF-16 code unit. The rules below are written for code
   points. The last one says how they apply to grapheme clusters.
-- **Replacements:** the replacement characters below are the standard ones. A writer may use a different replacement,
-  or replace any other code point, such as U+00A0 NO-BREAK SPACE with `⍽`. A replacement is one code point, so it takes
-  one column.
 - **Tab (U+0009):** expands with spaces to the next multiple of the tab width, counted from source column 0. A snapshot
   uses one tab width throughout.
 - **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
