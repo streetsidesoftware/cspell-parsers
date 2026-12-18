@@ -84,13 +84,12 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 ## Caret rows
 
-An annotation gets one caret row on each source line where it emits text.
+An annotation gets one caret row on each source line its range covers at least one character of.
 
-- **Carets** span from the first to the last emitted character on the line. Non-emitted characters at either end get
-  no caret. Non-emitted characters in between do.
+- **Carets** cover the annotation's range on that line, delimiters included, such as a string's quotes.
 - **Labels** follow the carets after one space, separated by spaces, in the given order. With no labels, the row ends
   after the carets.
-- **Multi-line:** on every line but the last where the annotation emits text, `\` replaces the labels. Each part of
+- **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of
   a wrapped line counts as a line.
 - **Order:** caret rows under a line are sorted by their first caret's column. Ties keep the order the annotations
   were given in.
@@ -148,7 +147,7 @@ Disabled by default.
      @@ 4 lines @@
    5 > function total(values) {
    6 >   // running total
-     #      ^^^^^^^^^^^^^ comment comment.line
+     #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
    7 >   let sum = 0;
      @@ 12 lines @@
 ```

@@ -69,8 +69,8 @@ The decisions this rests on:
 Every line starts with a sign that says what kind it is:
 
 - **`>`:** a line of the source.
-- **`#`:** a caret row, under the source line it marks. Carets mark the characters that are emitted, and the labels
-  follow them. A delimiter, such as the quotes of a string, gets no carets, because it isn't emitted.
+- **`#`:** a caret row, under the source line it marks. Carets cover the annotation's range, delimiters included, and
+  the labels follow them.
 - **`# =`:** a transform row, with the text an annotation becomes when it differs from the source. Each line of it goes
   under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
   decoded entity and a dropped line break all show here. A grammar never needs it.
@@ -83,7 +83,7 @@ as `comment comment.block comment.block.doc`, and one that gives only the full t
 they are.
 
 An annotation that runs over several lines gets a caret row on each line. The rows before the last end with `\` in place
-of the labels, and the labels come on the last line where it emits text. A `\` is how many languages say a line goes on,
+of the labels, and the labels come on the last line of the range. A `\` is how many languages say a line goes on,
 so it needs no explanation. A changed label then changes one line of the diff, however long the annotation is. A row
 with labels alone can't tell one annotation from two that sit next to each other, which is why the `\` is there.
 
