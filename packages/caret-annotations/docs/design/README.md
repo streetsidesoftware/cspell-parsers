@@ -26,9 +26,10 @@ carets under the text that was marked, and the labels it got:
 #^^^^ text
 #     ^^^^^^^^^ code.inline
 #               ^^^^^^^^^^^^^^^^^^ \
-#               = " in the server"
 >folder. See the [guide](install.md).
 #^^^^^^^^^^^^^^^^ text
+#=  in the server
+#= folder. See the
 #                 ^^^^^ text.link.text
 #                        ^^^^^^^^^^ url
 #                                   ^ text
@@ -71,8 +72,9 @@ Every line starts with a sign that says what kind it is:
 - **`>`:** a line of the source.
 - **`#`:** a caret row, under the source line it marks. Carets mark the characters that are emitted, and the labels
   follow them. A delimiter, such as the quotes of a string, gets no carets, because it isn't emitted.
-- **`# =`:** the text that's emitted from that line, as a quoted string, when it differs from the source. Removed
-  markup and a decoded entity are shown here, and an emitted tab is written as `\t`. A grammar never needs it.
+- **`# =`:** the text an annotation emits, one row per line, when it differs from the source. It's written like a
+  source line, not quoted or escaped. Removed markup, a decoded entity and a dropped line break all show here. A
+  grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
 - **`|`:** the rest of a folded source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.

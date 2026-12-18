@@ -26,9 +26,10 @@ A Markdown file, with labels such as a Markdown parser could give:
 #^^^^ text
 #     ^^^^^^^^^ code.inline
 #               ^^^^^^^^^^^^^^^^^^ \
-#               = " in the server"
 >folder. See the [guide](install.md).
 #^^^^^^^^^^^^^^^^ text
+#=  in the server
+#= folder. See the
 #                 ^^^^^ text.link.text
 #                        ^^^^^^^^^^ url
 #                                   ^ text
@@ -56,9 +57,9 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `\|` | The rest of a folded source line      | After the part before it, and its rows    |
 | `#`  | A mask row                            | First, right under its source line        |
 | `#`  | A caret row                           | Under its source line, after the mask row |
-| `#`  | A text row, `= "…"`                   | Right under its caret row                 |
-| `#`  | A label row, when labels wrap         | Under its caret row, after the text row   |
+| `#`  | A label row, when labels wrap         | Right under its caret row                 |
 | `#`  | An attribute row, `name: value`       | After the labels of its annotation        |
+| `#`  | A text row, `= …`                     | After its annotation's attribute rows     |
 | `@@` | A marker for lines that were left out | In place of those lines                   |
 
 ## Columns
@@ -104,15 +105,25 @@ An annotation gets one caret row on each source line where it emits text.
 
 ## Text rows
 
-A text row shows what an annotation emits from one line, when that differs from the source under its carets. It's
-`= ` and the text as a quoted string, with the usual escapes, such as `\t` and `\"`. The `=` stands under the first
-caret. The line break at the end of a line isn't shown.
+When an annotation emits text that differs from the source under its carets, the text it emits is shown on text
+rows. They come after the annotation's last caret row, its labels and its attribute rows.
+
+- **One row per line** of the emitted text: `=`, a space, and that line.
+- **The `=` stands under the first caret** of the annotation's last caret row.
+- **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
+  whitespace at the end is left out. It isn't quoted or escaped.
+- **Every line of the emitted text is shown,** not only the ones that differ. So a line break that a parser drops or
+  adds shows up as a change in the rows.
 
 ```text
 >Say caf&eacute; twice.
 #^^^^^^^^^^^^^^^^^^^^^^ text
-#= "Say café twice."
+#= Say café twice.
 ```
+
+The example at the top shows an annotation over two lines. Its text rows come after its last caret row, and the
+first one starts with two spaces, because the emitted text starts with a space. A parser that joined the two lines
+would give one row instead: `#=  in the serverfolder. See the`.
 
 ## Attribute rows
 
@@ -201,3 +212,5 @@ With a screen width of 50 and room for labels of 10:
 | Wrapping                       | Disabled           |
 | Screen width, when wrapping    | 120                |
 | Room for labels, when wrapping | 40                 |
+
+<!-- cspell:ignore serverfolder -->
