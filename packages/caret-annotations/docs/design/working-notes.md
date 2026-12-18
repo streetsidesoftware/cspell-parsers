@@ -85,6 +85,8 @@ Names are placeholders.
   UTF-16 code unit. Per grapheme cluster, each cluster is written as it is, in one column. A cluster that is a lone mark
   gets `◌` before it, a cluster that is a lone zero-width character becomes `⬚`, and a line never wraps inside a
   cluster.
+- **Line numbers:** the library right-aligns them in a margin at least 4 digits wide, which widens from the first line
+  that needs more.
 - **Tab width:** 4 in the format. Another width expands tabs to its own multiples.
 - **Replacement map:** anything with a `get` method, such as a `Map`. The library calls it for each character, as it
   measures one, and shows what it returns. When it returns `undefined`, the standard replacement is used. It doesn't
