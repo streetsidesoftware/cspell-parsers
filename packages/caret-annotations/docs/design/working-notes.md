@@ -12,11 +12,6 @@ source of truth.
 - [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
 
-## Open questions
-
-- Should a transform row wrap when wrapping is enabled? It holds a whole line of transformed text, which can be much
-  longer than its part of the source, such as a paragraph a parser joins into one line.
-
 ## Later
 
 - A count of columns closer to the width on screen. Wide characters take about 1.7 columns in editors and on GitHub,
@@ -27,6 +22,7 @@ source of truth.
 
 ## Settled along the way
 
+- A transform row wraps when wrapping is enabled, by the same break rules, with the whole screen width.
 - Wrapping doesn't look for the end of a sentence. Each source line wraps on its own, so an edit only changes how its
   own line wraps.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to

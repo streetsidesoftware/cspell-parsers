@@ -78,7 +78,8 @@ changed.
 - **It's written like a source line,** with no quotes or escapes. Quoting brought a chain of escaping rules for line
   breaks, quotes and wrapping, and a reader doesn't need them.
 - **Each transformed line goes under the source line where it starts,** and only where it differs. A paragraph a parser
-  joins into one line shows once, under its first line.
+  joins into one line shows once, under its first line. When wrapping is enabled, a long transform row wraps too, so a
+  joined paragraph stays readable.
 - **Each annotation gets its own row,** so a change stays next to the annotation it belongs to, and overlapping
   annotations need no extra rule.
 

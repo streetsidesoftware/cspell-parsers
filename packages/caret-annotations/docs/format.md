@@ -151,6 +151,9 @@ The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is o
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from.
 - With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
+- When lines are wrapped, a row wider than the screen width wraps by the same break rules as a source line, with the
+  whole screen width, since a transform row has no labels. Each continuation is another `=` row, with its text starting
+  in the same column. Like a part of a source line, it starts with the White_Space it wrapped before.
 - The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
   written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
 - A line break at the end of the transformed text produces no row.
