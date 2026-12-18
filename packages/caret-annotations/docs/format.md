@@ -55,7 +55,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 | Sign | Line                                  | Comes                                     |
 | ---- | ------------------------------------- | ----------------------------------------- |
 | `>`  | A line of the source                  | In the order of the source                |
-| `\|` | The rest of a folded source line      | After the part before it, and its rows    |
+| `\|` | The rest of a wrapped source line     | After the part before it, and its rows    |
 | `#`  | A mask row                            | First, right under its source line        |
 | `#`  | A caret row                           | Under its source line, after the mask row |
 | `#`  | A label row, when labels wrap         | Right under its caret row                 |
@@ -100,7 +100,7 @@ An annotation gets one caret row on each source line where it emits text.
 - **Then a space, and the labels,** separated by spaces, in the order given. An annotation with no labels ends after the
   carets.
 - **On every line but the last,** a `\` stands in place of the labels, meaning that the annotation goes on. The labels
-  come on the last line where it emits text. A folded part of a line counts as a line here.
+  come on the last line where it emits text. A wrapped part of a line counts as a line here.
 - **Order:** the caret rows under a line are sorted by where their carets start. Rows that start at the same place keep
   the order in which their annotations were given.
 
@@ -150,7 +150,7 @@ Line numbers are an option, disabled by default.
 
 - They come in a margin before the sign, right-aligned, followed by a space. The margin is as wide as the largest line
   number in the source.
-- A line without a number of its own, such as a row, a folded part or a marker, has a blank margin.
+- A line without a number of its own, such as a row, a wrapped part or a marker, has a blank margin.
 - Enabling line numbers adds the margin and changes nothing else.
 
 ```text
@@ -182,10 +182,10 @@ The mask is an option, disabled by default. It shows which characters of a sourc
 Wrapping is an option, disabled by default. It has two settings: the screen width, 120 by default, and the room kept for
 labels, 40 by default.
 
-- **Source lines** longer than the screen width minus the room for labels are folded. A fold falls before the last
+- **Source lines** longer than the screen width minus the room for labels are wrapped. A break falls before the last
   whitespace that fits, so the whitespace starts the next part. The rest of the line starts with `|`, and each part
   gets its own rows.
-- **Where a fold falls** depends only on the source and the settings, never on the annotations.
+- **Where a break falls** depends only on the source and the settings, never on the annotations.
 - **When the labels don't all fit** on the caret row, they all go on label rows below it, one label per row, starting
   where the carets start.
 - **A label that still doesn't fit** is split. The first part ends with `\`, and the rest goes on the next row,

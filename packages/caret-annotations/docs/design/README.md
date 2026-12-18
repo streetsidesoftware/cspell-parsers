@@ -75,7 +75,7 @@ Every line starts with a sign that says what kind it is:
   under the source line where it starts. It's written like a source line, not quoted or escaped. Removed markup, a
   decoded entity and a dropped line break all show here. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
-- **`|`:** the rest of a folded source line, when wrapping is enabled.
+- **`|`:** the rest of a wrapped source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.
 
 Labels are written as the caller gives them, separated by spaces, in their order. A parser that gives every level, such
@@ -109,8 +109,8 @@ The carets line up with the source only if each character takes one column. No r
 Lines aren't wrapped by default. Editors can scroll sideways, and the right width depends on the viewer.
 
 Wrapping can be enabled, with two settings: the screen width, 120 by default, and the room kept for labels, 40 by
-default. A source line is folded at a word within the screen width minus that room, and the rest starts with `|`. The
-folds depend only on the source and the settings, so a changed label never moves them. Otherwise, the rest of a
+default. A source line is wrapped at a word within the screen width minus that room, and the rest starts with `|`. The
+breaks depend only on the source and the settings, so a changed label never moves them. Otherwise, the rest of a
 paragraph would show as changed in the diff.
 
 When wrapping is enabled, labels that don't fit go below the carets, one per line, lined up with the start of the
