@@ -18,7 +18,6 @@ source of truth.
   editors and on GitHub, and exactly 2 in terminals. Narrower Unicode spaces as a nudge depend on the font, and VS Code
   may highlight them.
 - A mode that writes every line fully escaped, as a JSON string: wanted, and how does it look?
-- A word longer than the wrapping width, such as a long URL: cut it, or let it run past?
 - Can wrapping prefer the end of a sentence, so an edit only changes where its own sentence wraps?
 - Should a transform row wrap when wrapping is enabled? It holds a whole line of transformed text, which can be much
   longer than its part of the source, such as a paragraph a parser joins into one line.

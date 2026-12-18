@@ -107,9 +107,10 @@ The marks line up with the source only if each column holds one character.
 
 Lines aren't wrapped by default. Editors scroll sideways, and the right width depends on the viewer.
 
-When wrapping is enabled, where a line wraps depends only on the source and the settings, so a changed label never
-moves it. Labels that don't fit go below the marks, lined up with them, so each stays under the text it describes. The
-line number margin counts toward the width, so the output never runs past it.
+When wrapping is enabled, a line wraps at a space, then after punctuation or a symbol, and only then inside a word, so
+every line can wrap, even a long URL. Where a line wraps depends only on the source and the settings, so a changed label
+never moves it. Labels that don't fit go below the marks, lined up with them, so each stays under the text it describes.
+The line number margin counts toward the width, so the output never runs past it.
 
 ## Collapsing
 

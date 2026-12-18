@@ -240,10 +240,14 @@ A snapshot may have mask rows. A mask row shows which characters of a source lin
 A snapshot may wrap long lines. Wrapping uses two widths, the same throughout the snapshot: the screen width and the
 room for labels. Both count columns from the start of the output line, the line number margin included. Then:
 
-- A source line wider than the screen width minus the room for labels wraps before the last White_Space character
-  that fits, other than the no-break spaces U+00A0, U+2007 and U+202F. The continuation starts with `|`, and each
-  part gets its own rows. A part starts at column 2, like a source line, so the White_Space it wrapped before is
-  its first character.
+- A source line wider than the screen width minus the room for labels wraps at the last break that fits, of the first
+  kind in this list that has one:
+  1. Before a White_Space character, other than the no-break spaces U+00A0, U+2007 and U+202F.
+  2. After a code point that isn't a letter (L), a mark (M) or a digit (N), such as `.`, `/`, `(` or `,`.
+  3. Between any two code points.
+- A break never falls before a mark, so a mark stays on the line of the letter it belongs to.
+- The continuation starts with `|`, and each part gets its own rows. A part starts at column 2, like a source line,
+  so the White_Space it wrapped before is its first character.
 - Where a line wraps depends only on the source and the settings, never on the annotations.
 - If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
   column of the first mark.
