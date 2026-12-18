@@ -22,17 +22,16 @@ A Markdown file, with labels such as a Markdown parser could give:
 ># Totals
 #  ^^^^^^ text.heading.h1
 >
->Run `npm start` in the **ser**ver
+>Run `npm start` and say caf&eacute;
 #^^^^ text
 #     ^^^^^^^^^ code.inline
-#               ^^^^^^^^^^^^^^^^^^ \
->folder. See the [guide](install.md).
-#^^^^^^^^^^^^^^^^ text
-#=  in the server
-#= folder. See the
-#                 ^^^^^ text.link.text
-#                        ^^^^^^^^^^ url
-#                                   ^ text
+#               ^^^^^^^^^^^^^^^^^^^^ \
+#               =  and say café
+>twice. See the [guide](install.md).
+#^^^^^^^^^^^^^^^ text
+#                ^^^^^ text.link.text
+#                       ^^^^^^^^^^ url
+#                                  ^ text
 >
 >```ts
 >let a = 1;
@@ -59,7 +58,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`  | A caret row                           | Under its source line, after the mask row |
 | `#`  | A label row, when labels wrap         | Right under its caret row                 |
 | `#`  | An attribute row, `name: value`       | After the labels of its annotation        |
-| `#`  | A text row, `= …`                     | After its annotation's attribute rows     |
+| `#`  | A text row, `= …`                     | After its annotation's rows on that line  |
 | `@@` | A marker for lines that were left out | In place of those lines                   |
 
 ## Columns
@@ -95,7 +94,7 @@ An annotation gets one caret row on each source line where it emits text.
 
 - **The carets** run from the first to the last character on that line that emits text. A character at the start or end
   that emits nothing, such as the quote of a string, gets no caret. Characters in between get one, even if they emit
-  nothing, such as the `**` in `**ser**ver`.
+  nothing.
 - **Then a space, and the labels,** separated by spaces, in the order given. An annotation with no labels ends after the
   carets.
 - **On every line but the last,** a `\` stands in place of the labels, meaning that the annotation goes on. The labels
@@ -105,27 +104,27 @@ An annotation gets one caret row on each source line where it emits text.
 
 ## Text rows
 
-When an annotation emits text that differs from its source, the text it emits is shown on text rows. Its source here
-runs from the first character that emits text to the last, line breaks included. The rows come after the
-annotation's last caret row, its labels and its attribute rows.
+Text rows show what an annotation emits, where that differs from the source it comes from.
 
-- **One row per line** of the emitted text: `=`, a space, and that line.
-- **The `=` stands under the first caret** of the annotation's last caret row.
+- **The emitted text is split at its own line breaks.** Each emitted line goes under the source line where it starts.
+- **Only an emitted line that differs** from the part of the source it comes from gets a row.
+- **A row is `=`, a space, and the emitted line.** The `=` stands under the first caret of the annotation's caret row
+  on that line.
 - **The text is written the way a source line is:** tabs become spaces, control characters become pictures, and
   whitespace at the end is left out. It isn't quoted or escaped.
 - **A line break at the very end** of the emitted text gives no row of its own.
-- **Every line of the emitted text is shown,** not only the ones that differ. So a line break that a parser drops or
-  adds shows up as a change in the rows.
 
 ```text
->Say caf&eacute; twice.
-#^^^^^^^^^^^^^^^^^^^^^^ text
-#= Say café twice.
+>Say caf&eacute;
+#    ^^^^^^^^^^^ \
+#    = café
+>twice.
+#^^^^^^ text
 ```
 
-The example at the top shows an annotation over two lines. Its text rows come after its last caret row, and the
-first one starts with two spaces, because the emitted text starts with a space. A parser that joined the two lines
-would give one row instead: `#=  in the serverfolder. See the`.
+The second line emits `twice.` as it is, so it gets no row. A line break that a parser drops or adds shows where it
+happened. A parser that joined the two lines would give one longer row, `#    = cafétwice.`, and nothing under the
+second line.
 
 ## Attribute rows
 
@@ -215,4 +214,4 @@ With a screen width of 50 and room for labels of 10:
 | Screen width, when wrapping    | 120                |
 | Room for labels, when wrapping | 40                 |
 
-<!-- cspell:ignore serverfolder -->
+<!-- cspell:ignore cafétwice -->

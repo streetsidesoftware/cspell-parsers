@@ -22,17 +22,16 @@ A caret file shows a source file with what a parser or grammar found in it. Each
 carets under the text that was marked, and the labels it got:
 
 ```text
->Run `npm start` in the **ser**ver
+>Run `npm start` and say caf&eacute;
 #^^^^ text
 #     ^^^^^^^^^ code.inline
-#               ^^^^^^^^^^^^^^^^^^ \
->folder. See the [guide](install.md).
-#^^^^^^^^^^^^^^^^ text
-#=  in the server
-#= folder. See the
-#                 ^^^^^ text.link.text
-#                        ^^^^^^^^^^ url
-#                                   ^ text
+#               ^^^^^^^^^^^^^^^^^^^^ \
+#               =  and say café
+>twice. See the [guide](install.md).
+#^^^^^^^^^^^^^^^ text
+#                ^^^^^ text.link.text
+#                       ^^^^^^^^^^ url
+#                                  ^ text
 ```
 
 The package `@streetsidesoftware/caret-annotations` is the format and a library that writes it. Whoever calls it gives
@@ -72,9 +71,9 @@ Every line starts with a sign that says what kind it is:
 - **`>`:** a line of the source.
 - **`#`:** a caret row, under the source line it marks. Carets mark the characters that are emitted, and the labels
   follow them. A delimiter, such as the quotes of a string, gets no carets, because it isn't emitted.
-- **`# =`:** the text an annotation emits, one row per line, when it differs from the source. It's written like a
-  source line, not quoted or escaped. Removed markup, a decoded entity and a dropped line break all show here. A
-  grammar never needs it.
+- **`# =`:** the text an annotation emits, under the source line where each emitted line starts, when it differs
+  from the source. It's written like a source line, not quoted or escaped. Removed markup, a decoded entity and a
+  dropped line break all show here. A grammar never needs it.
 - **`#` with `name: value`:** an attribute, after the labels.
 - **`|`:** the rest of a folded source line, when wrapping is enabled.
 - **`@@`:** lines that were left out.
