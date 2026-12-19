@@ -37,46 +37,50 @@ this says what the library writes by default and what a caller can change.
 
 There are two ways in.
 
-- **One piece of text:** a function takes the text, its annotations and the options, and returns the snapshot as a
+- **One piece of text:** a function takes the source, its annotations and the options, and returns the snapshot as a
   string. An option gives a header, such as the source's path, written before the snapshot as `// ` comment lines. An
   empty line of it is written `//`. A caller can call it for each piece and join the results into one `.caret` file.
-- **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
+- **A stream of chunks:** a function takes a document as an iterable of chunks and returns the snapshot as an iterable
   of lines. Each line ends with `\n`, so a caller can write it straight to a file. The function reads only as much input
   as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of time.
 
 For the stream:
 
-- A chunk is a piece of a larger source: its text, the annotations on it, and where it is in that source. Offsets in the
-  annotations are relative to the chunk's text, so the caller doesn't need the rest of the document.
+- A chunk is a piece of a document: its source, the annotations on it, and where it is in the document. Offsets in the
+  annotations are relative to the chunk's source, so the caller doesn't need the rest of the document.
 - A caller that has the whole document can pass it as a single chunk.
 - Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
   chunk.
 - Lines between two chunks show as `@@ <n> lines @@`, or `@@ 1 line @@` for one. They're omitted lines, so they join
   any lines collapsing omits next to them into one marker.
 
-A piece of text can be part of a larger source. Two options say where it is, in `caretText` and on each chunk. Neither
-skips any of the text.
+The source can be a piece of a larger document. Two options say where it is, in `caretText` and on each chunk. Neither
+skips any of the source.
 
-- **`startLineNumberingAt`:** the number of the text's first line, such as 40. It doesn't turn line numbers on, which is
-  an option of its own.
-- **`omittedLinesBefore`:** how many lines were left out before the text, such as 19. They show as a marker before it,
+- **`startLineNumberingAt`:** the number of the source's first line, such as 40. It doesn't enable line numbers, which
+  are an option of their own.
+- **`omittedLinesBefore`:** how many lines were left out before the source, such as 19. They show as a marker before it,
   `@@ 19 lines @@`. They're omitted lines, so they join any lines that collapsing omits next to them.
 
-In a stream, a chunk usually has one or the other:
+What each combination gives:
 
-- With `omittedLinesBefore`, the lines left out are counted too: after 20 lines and 19 left out, the next is line 40.
-- With `startLineNumberingAt`, the lines between the end of the previous chunk and this one are the lines left out. The
-  first chunk has no previous one, so it gets no marker.
-- With both, `omittedLinesBefore` gives the marker and `startLineNumberingAt` gives the number.
-- With neither, the chunk follows directly on the previous one. The first chunk starts at 1.
+| Given                  | Number of the first line                     | Lines left out before it               |
+| ---------------------- | -------------------------------------------- | -------------------------------------- |
+| Neither                | The next one, or 1 if there's none before it | None                                   |
+| `omittedLinesBefore`   | The next one, plus the lines left out        | As given                               |
+| `startLineNumberingAt` | As given                                     | Those since the previous chunk, if any |
+| Both                   | As given                                     | As given                               |
+
+There's no previous chunk in `caretText`, or for the first chunk of a stream. So `startLineNumberingAt` alone gives no
+marker there, and `omittedLinesBefore: 19` alone makes the first line number 20.
 
 Names are placeholders:
 
 ```ts
 interface Placement {
-  /** The number of the source's first line. By default, counting goes on from the previous chunk, or starts at 1. */
+  /** The number of the source's first line. By default, counting goes on, lines left out included. */
   startLineNumberingAt?: number;
-  /** How many lines were left out before the source. They show as a marker. */
+  /** How many lines were left out before the source, shown as a marker. By default, the gap between chunks. */
   omittedLinesBefore?: number;
 }
 
@@ -106,7 +110,7 @@ The shape, for now. Names other than `labels` are placeholders:
 
 ```ts
 interface Annotation {
-  /** Where the annotation is in the text, as [start, end] offsets. The end is exclusive. */
+  /** Where the annotation is in the source, as [start, end] offsets. The end is exclusive. */
   range: [start: number, end: number];
   /** The transformed text, when it differs from the source. */
   text?: string;
