@@ -28,14 +28,24 @@ testCaretFiles(plugin.getParser('typescript-strings-comments'), new URL('../fixt
 testCaretFiles(plugin.getParser('javascript-strings-comments'), new URL('../fixtures/javascript/', import.meta.url));
 ```
 
-Each file in the folder gets a test. Its caret file is next to it: `component.jsx` has `component.jsx.caret`. Folders
-inside the folder aren't read, and a fixture outside the folders you pass isn't tested.
+Each file in the folder gets a test, except the skipped files below. Its caret file is next to it: `component.jsx` has
+`component.jsx.caret`. Folders inside the folder aren't read, and a fixture outside the folders you pass isn't tested.
+
+Some files aren't fixtures:
+
+- `README.md` and `.DS_Store` are always skipped, so a README can describe the fixtures. This also holds for a Markdown
+  parser.
+- To skip other files, pass their names:
+
+  ```ts
+  testCaretFiles(parser, fixturesFolder, { skip: ['cspell.config.mjs'] });
+  ```
 
 The tests fail when:
 
 - a caret file doesn't match what the parser emits;
 - a caret file is missing, in CI. On your own machine, the test writes it;
-- a caret file has no source file. Delete it by hand.
+- a caret file has no source file, or its source file is skipped. Delete it by hand.
 
 ## Update the files
 
