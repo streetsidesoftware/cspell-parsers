@@ -44,6 +44,11 @@ Many questions are settled by what cspell fixes, or by what this repo already de
 - Does an existing package already cover it, or come close? A new file type may be a change to that package.
 - Is it one parser or several?
 
+### Names
+
+- What is the package called? The form is `@cspell/parser-<language>[-<specialization>]`.
+- What is each parser called? People write that name in `languageSettings`, so it's public from the first release.
+
 ### File types
 
 - Which file types does it support, by their VS Code language IDs?
@@ -93,7 +98,7 @@ nested comments work?"
 - **Public or internal:** which exports can people rely on?
 - **Moving over:** can the new version sit next to the old one? Who uses it first, and what happens to the old one?
 
-## Before the release
+## Before it's merged
 
 - Is it a new capability or a fix, and is it breaking? See
   [Commits & pull requests](../CONTRIBUTING.md#commits--pull-requests).

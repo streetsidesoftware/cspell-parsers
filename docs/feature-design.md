@@ -4,8 +4,8 @@ A design helps you think a feature through before you build it. It says what you
 decisions were made along the way, each with its reason. It's for whoever builds the feature, whoever reviews it, and
 anyone who later wonders why it's shaped the way it is.
 
-The code is the source of truth for how a feature behaves. A design isn't a contract either: when building or using the
-feature shows a better answer, change the design.
+The code is the source of truth for how a feature behaves. A design isn't a contract: when building or using the feature
+shows a better answer, change the design.
 
 This guide is advice, and each piece of it comes with a reason. When the reason doesn't hold for your feature, do what
 works better.
@@ -40,8 +40,8 @@ The folder holds:
 Add each design to the list in [`docs/designs/README.md`](./designs/README.md), wherever it lives, so people can find
 it.
 
-A definition that others have to follow exactly, such as a file format, goes in its own file, outside the design. People
-look it up to know what's true now, while the design says why it's that way. For example,
+A definition that others have to follow exactly, such as a file format, goes in its own file, in the docs of the package
+that implements it. People look it up to know what's true now, while the design says why it's that way. For example,
 [the caret file format](../packages/caret-annotations/docs/format.md) sits apart from
 [its design](../packages/caret-annotations/docs/design/README.md).
 
@@ -206,8 +206,11 @@ An edge case or a small default rarely changes a decision. It goes in the code a
 ## When the feature is done
 
 - Work the last changes into the design, and read it as a whole once more.
+- Go through the [questions to answer before it's merged](./design-questions.md#before-its-merged), such as whether it's
+  breaking and which docs change.
 - Settle or drop each open question. Open an issue for a real problem that someone would act on.
-- Delete the working notes. Git history keeps them.
+- Move anything in the working notes that's still worth knowing to the design, a code comment, or a doc. Then delete the
+  notes.
 
 After that, update the design only when a decision or its reason changes, not each time the code does. Rewrite the
 decision in place. For a larger change, start new working notes.
