@@ -1,0 +1,50 @@
+---
+source: example.md
+# not marks
+> not a source line
+---
+// A comment
+> Run `npm start` and say caf&eacute;
+# ^^^^ text
+#      ^^^^^^^^^ code.inline variable.other
+#                ^^^^^^^^^^^^^^^^^^^^ \
+=                 and say café
+> twice.
+# ^^^^^^ text
+>
+@@ 12 lines @@
+> let s = 'one';
+#         -^^^- string
+#               quote: single
+#               url: https://example.com
+#               empty:
+^ let s = 'one';
+#              ^ punctuation.terminator:js
+
+  // Line numbers, after an indented comment
+     @@ 4 lines @@
+   5 > total = price
+     # ^^^^^ variable
+     =  sum
+12345 >
+12346 > 5 > 4
+      # ^ number
+
+// The mask
+> Two [guide](install.md)s say café.
+#     -     --          -  ---------
+#      ^^^^^ text
+
+// Long lines
+> Spell checking reads every
+|  comment and string in each
+#  ^^^^^^^
+#  text.paragraph.list.item.blockquote.emphasis.\
+#    strong
+|  file.
+
+---
+source: second.md
+---
+> # Totals
+#   ^^^^^^ text.heading.h1

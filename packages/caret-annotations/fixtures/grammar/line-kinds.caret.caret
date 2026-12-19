@@ -1,0 +1,131 @@
+> ---
+# ^^^ punctuation.definition.front-matter.begin.caret
+> source: example.md
+> # not marks
+> > not a source line
+> ---
+# ^^^ punctuation.definition.front-matter.end.caret
+> // A comment
+# ^^^^^^^^^^^^ comment.line.double-slash.caret
+> > Run `npm start` and say caf&eacute;
+# ^ punctuation.definition.source.caret
+> # ^^^^ text
+# ^ punctuation.definition.annotation.caret
+#   ^^^^ keyword.operator.marks.caret
+#        ^^^^ entity.name.tag.caret
+> #      ^^^^^^^^^ code.inline variable.other
+# ^ punctuation.definition.annotation.caret
+#        ^^^^^^^^^ keyword.operator.marks.caret
+#                  ^^^^^^^^^^^ entity.name.tag.caret
+#                              ^^^^^^^^^^^^^^ entity.name.tag.caret
+> #                ^^^^^^^^^^^^^^^^^^^^ \
+# ^ punctuation.definition.annotation.caret
+#                  ^^^^^^^^^^^^^^^^^^^^ keyword.operator.marks.caret
+#                                       ^ keyword.operator.continuation.caret
+> =                 and say café
+# ^ punctuation.definition.changed-text.caret
+#                   ^^^^^^^^^^^^ markup.inserted.caret
+> > twice.
+# ^ punctuation.definition.source.caret
+> # ^^^^^^ text
+# ^ punctuation.definition.annotation.caret
+#   ^^^^^^ keyword.operator.marks.caret
+#          ^^^^ entity.name.tag.caret
+> >
+# ^ punctuation.definition.source.caret
+> @@ 12 lines @@
+# ^^^^^^^^^^^^^^ meta.diff.range.caret
+> > let s = 'one';
+# ^ punctuation.definition.source.caret
+> #         -^^^- string
+# ^ punctuation.definition.annotation.caret
+#           ^^^^^ keyword.operator.marks.caret
+#                 ^^^^^^ entity.name.tag.caret
+> #               quote: single
+# ^ punctuation.definition.annotation.caret
+#                 ^^^^^ entity.other.attribute-name.caret
+#                      ^ punctuation.separator.key-value.caret
+#                        ^^^^^^ string.unquoted.caret
+> #               url: https://example.com
+# ^ punctuation.definition.annotation.caret
+#                 ^^^ entity.other.attribute-name.caret
+#                    ^ punctuation.separator.key-value.caret
+#                      ^^^^^^^^^^^^^^^^^^^ string.unquoted.caret
+> #               empty:
+# ^ punctuation.definition.annotation.caret
+#                 ^^^^^ entity.other.attribute-name.caret
+#                      ^ punctuation.separator.key-value.caret
+> ^ let s = 'one';
+# ^ punctuation.definition.source.caret
+> #              ^ punctuation.terminator:js
+# ^ punctuation.definition.annotation.caret
+#                ^ keyword.operator.marks.caret
+#                  ^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.tag.caret
+>
+>   // Line numbers, after an indented comment
+#   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.line.double-slash.caret
+>      @@ 4 lines @@
+#      ^^^^^^^^^^^^^ meta.diff.range.caret
+>    5 > total = price
+#    ^ constant.numeric.line-number.caret
+#      ^ punctuation.definition.source.caret
+>      # ^^^^^ variable
+#      ^ punctuation.definition.annotation.caret
+#        ^^^^^ keyword.operator.marks.caret
+#              ^^^^^^^^ entity.name.tag.caret
+>      =  sum
+#      ^ punctuation.definition.changed-text.caret
+#         ^^^ markup.inserted.caret
+> 12345 >
+# ^^^^^ constant.numeric.line-number.caret
+#       ^ punctuation.definition.source.caret
+> 12346 > 5 > 4
+# ^^^^^ constant.numeric.line-number.caret
+#       ^ punctuation.definition.source.caret
+>       # ^ number
+#       ^ punctuation.definition.annotation.caret
+#         ^ keyword.operator.marks.caret
+#           ^^^^^^ entity.name.tag.caret
+>
+> // The mask
+# ^^^^^^^^^^^ comment.line.double-slash.caret
+> > Two [guide](install.md)s say café.
+# ^ punctuation.definition.source.caret
+> #     -     --          -  ---------
+# ^ punctuation.definition.annotation.caret
+#       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ keyword.operator.marks.caret
+> #      ^^^^^ text
+# ^ punctuation.definition.annotation.caret
+#        ^^^^^ keyword.operator.marks.caret
+#              ^^^^ entity.name.tag.caret
+>
+> // Long lines
+# ^^^^^^^^^^^^^ comment.line.double-slash.caret
+> > Spell checking reads every
+# ^ punctuation.definition.source.caret
+> |  comment and string in each
+# ^ punctuation.definition.source.caret
+> #  ^^^^^^^
+# ^ punctuation.definition.annotation.caret
+#    ^^^^^^^ keyword.operator.marks.caret
+> #  text.paragraph.list.item.blockquote.emphasis.\
+# ^ punctuation.definition.annotation.caret
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.tag.caret
+#                                                 ^ keyword.operator.continuation.caret
+> #    strong
+# ^ punctuation.definition.annotation.caret
+#      ^^^^^^ entity.name.tag.caret
+> |  file.
+# ^ punctuation.definition.source.caret
+>
+> ---
+# ^^^ punctuation.definition.front-matter.begin.caret
+> source: second.md
+> ---
+# ^^^ punctuation.definition.front-matter.end.caret
+> > # Totals
+# ^ punctuation.definition.source.caret
+> #   ^^^^^^ text.heading.h1
+# ^ punctuation.definition.annotation.caret
+#     ^^^^^^ keyword.operator.marks.caret
+#            ^^^^^^^^^^^^^^^ entity.name.tag.caret
