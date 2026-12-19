@@ -100,8 +100,6 @@ function caretLines(
 
 ### Open questions
 
-- What happens with bad input, such as a range outside its chunk, a map that doesn't add up to its range, or an offset
-  inside a surrogate pair.
 - How an empty range, such as an insertion point, is shown. The format doesn't say yet.
 - Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
 - Whether each line returned ends with `\n`.
@@ -130,6 +128,8 @@ interface Annotation {
 - The caller sorts the annotations by where they start. The library doesn't sort them. It writes the rows under a
   line in the order it's given.
 - Ranges can overlap, and one can start in the middle of another. It isn't common, but the library handles it.
+- The library doesn't check its input. Bad input gives bad output, such as from a range outside its text, a map that
+  doesn't add up to its range, or an offset inside a surrogate pair.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
   the text is the whole file, a caller can pass cspell's values as they are. For a later piece, it subtracts the piece's
   offset in the file from `range`.
