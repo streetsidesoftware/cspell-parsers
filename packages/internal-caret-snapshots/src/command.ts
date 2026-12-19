@@ -32,9 +32,7 @@ export async function run(args: string[]): Promise<string> {
 
   const [modulePath, ...paths] = positionals;
   const files = paths.filter((path) => !path.endsWith(CARET_EXTENSION));
-  if (!modulePath || !files.length) {
-    throw new UsageError(`Give a plugin module and at least one source file.\n\n${HELP}`);
-  }
+  assertUsage(modulePath && files.length, `Give a plugin module and at least one source file.\n\n${HELP}`);
 
   const parser = selectParser(await loadPlugin(modulePath), values.parser);
   const snapshots: { caretFile: string; snapshot: string }[] = [];
@@ -68,20 +66,24 @@ async function loadPlugin(modulePath: string): Promise<IPlugin> {
   // Checked apart from the import, so an error inside the module keeps its stack trace.
   await fs.access(modulePath).catch(throwUsageError);
   const module = (await import(pathToFileURL(Path.resolve(modulePath)).href)) as { plugin?: IPlugin };
-  if (!module.plugin) throw new UsageError('The plugin module must export `plugin`.');
+  assertUsage(module.plugin, 'The plugin module must export `plugin`.');
   return module.plugin;
 }
 
 function selectParser(plugin: IPlugin, name: string | undefined): IParser {
-  if (name !== undefined) {
-    if (plugin.hasParser(name)) return plugin.getParser(name);
-    throw new UsageError(`The --parser option must name a parser of the plugin: ${plugin.parserNames().join(', ')}.`);
-  }
-  const { parsers } = plugin;
-  if (parsers.length === 1) return parsers[0];
-  throw new UsageError(
-    `The plugin has more than one parser. Choose one with --parser: ${plugin.parserNames().join(', ')}.`,
+  const names = plugin.parserNames();
+  const choices = names.join(', ');
+  assertUsage(
+    name !== undefined || names.length === 1,
+    `Choose one of the plugin's parsers with --parser: ${choices}.`,
   );
+  const selected = name ?? names[0];
+  assertUsage(plugin.hasParser(selected), `The --parser option must name a parser of the plugin: ${choices}.`);
+  return plugin.getParser(selected);
+}
+
+function assertUsage(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new UsageError(message);
 }
 
 function throwUsageError(error: unknown): never {

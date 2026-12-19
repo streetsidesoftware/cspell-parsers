@@ -61,7 +61,7 @@ describe('caret-snapshots', () => {
   });
 
   it.each([
-    ['a missing choice of parser', [twoParsers, 'src/words.txt'], 'Choose one with --parser: words, numbers.'],
+    ['a missing choice of parser', [twoParsers, 'src/words.txt'], 'with --parser: words, numbers.'],
     [
       'an unknown parser',
       ['--parser', 'nope', twoParsers, 'src/words.txt'],
