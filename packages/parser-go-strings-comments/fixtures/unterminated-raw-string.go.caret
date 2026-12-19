@@ -1,0 +1,5 @@
+// unterminated-raw-string.go
+> package main
+>
+> var s = `never closed
+#         -^^^^^^^^^^^^ string string.raw

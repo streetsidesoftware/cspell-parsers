@@ -1,0 +1,5 @@
+// unterminated-string.go
+> package main
+>
+> var s = "never closed
+#         -^^^^^^^^^^^^ string string.doubleQuote

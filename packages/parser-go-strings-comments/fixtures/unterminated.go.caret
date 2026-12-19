@@ -1,0 +1,3 @@
+// unterminated.go
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block
