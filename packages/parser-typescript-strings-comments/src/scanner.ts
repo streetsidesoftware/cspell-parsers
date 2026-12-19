@@ -5,17 +5,23 @@ import { createCodeTagsEmitter, decodeStringParts, stripCommentMarkers } from '@
 import { TAGS } from './tags.ts';
 
 /**
- * Strips the quotes from `rawText` and decodes its escapes. `hasClose` must come from the scan itself: an unterminated
- * string can also end with a quote character, such as `"abc\"`.
+ * Strips the quotes from `rawText` and decodes its escapes.
+ *
+ * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
  */
 function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
-  const { text, map } = decodeStringParts(splitEscapes(rawText.slice(1, hasClose ? -1 : undefined)));
-  return { text, map: [1, 0, ...map, ...(hasClose ? [1, 0] : [])] };
+  const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
+  const decoded = decodeStringParts(splitEscapes(quoted));
+  const map = [1, 0, ...decoded.map];
+  if (hasClose) map.push(1, 0);
+  return { text: decoded.text, map };
 }
 
 /**
- * One escape sequence. The last alternative takes a single character, which also covers malformed escapes such as `\xZ`.
- * It is optional for a backslash at the end of the content.
+ * One escape sequence.
+ *
+ * - The `[^]` alternative takes any single character, which also covers malformed escapes such as `\xZ`.
+ * - The final `?` allows a backslash at the end of the content.
  */
 const ESCAPE_SEQUENCE = /(\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]+\}|[0-7]{1,3}|\r\n|[^])?)/u;
 
@@ -338,7 +344,11 @@ export class Scanner {
     }
   }
 
-  /** Emits the template literal text in `[start, end)`, unless it's empty. Escapes are decoded, except when `isRaw`. */
+  /**
+   * Emits the template literal text in `[start, end)`, unless it's empty.
+   *
+   * Escapes are decoded, except when `isRaw`.
+   */
   private *emitFragment(start: number, end: number, isRaw: boolean): Generator<ParsedText> {
     if (end <= start) return;
     const rawText = this.content.slice(start, end);

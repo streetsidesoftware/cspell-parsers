@@ -53,8 +53,8 @@ push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s "untermi
 trailing lone backslash".
 
 The emitted text has its escapes decoded, with a `map` back to the source. `splitEscapes` finds the escapes, and
-`@internal/utils`'s `decodeStringParts` decodes them, so the result matches the tree-sitter parsers. A
-`String.raw` template is emitted as is.
+`@internal/utils`'s `decodeStringParts` decodes them, as in the tree-sitter parsers. A `String.raw` template
+is emitted as is.
 
 ## Testing
 
