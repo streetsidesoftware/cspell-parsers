@@ -96,23 +96,23 @@ export function* annotateLines(
     }
 
     const mask = settings.showMask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
-    const lineSegments: AnnotatedLineSegment[] = [];
+    const annotatedLineSegments: AnnotatedLineSegment[] = [];
     let hasMarks = false;
 
     for (const lineSegment of splitIntoLineSegments(source, line, rowWidth, settings)) {
-      const text = formatRow(lineSegments.length ? '|' : '>', 0, lineSegment.text);
+      const text = formatRow(annotatedLineSegments.length ? '|' : '>', 0, lineSegment.text);
       const rows = [
         ...maskRow(mask, line, lineSegment),
         ...rowsUnder(openAnnotations, lineSegment, rowWidth, settings),
       ];
-      lineSegments.push({ text, rows });
+      annotatedLineSegments.push({ text, rows });
       hasMarks ||= rows.length > 0;
       openAnnotations = openAnnotations.filter(
         (openAnnotation) => startsAfter(openAnnotation, lineSegment) || !endsInLineSegment(openAnnotation, lineSegment),
       );
     }
 
-    yield { lineSegments, hasMarks };
+    yield { lineSegments: annotatedLineSegments, hasMarks };
   }
 }
 
@@ -198,7 +198,7 @@ function emittedOnLine(openAnnotations: OpenAnnotation[], line: LineSegment): bo
   return isEmitted;
 }
 
-/** Writes the row for a line segment of a line's mask, when there's anything to show. */
+/** Writes the mask's row under a line segment, when there's anything to show. */
 function* maskRow(mask: boolean[], line: LineSegment, lineSegment: LineSegment): Generator<string> {
   const [start, end] = lineSegment.range;
   const lineSegmentOffset = start - line.range[0];

@@ -7,16 +7,16 @@ const regExpStartsWithMark = /^\p{Mark}/v;
 const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
 
 /**
- * Splits a line of text into line segments that fit in a number of columns.
+ * Splits a line of text into ranges that fit in a number of columns.
  *
- * A line segment ends at the last place that fits:
+ * A range ends at the last place that fits:
  *
  * - before a space
  * - otherwise, after punctuation or a symbol
  * - otherwise, anywhere but next to a no-break space or before a combining mark
  * - otherwise, after any character
  *
- * Each line segment has some text, even when only its indentation fits.
+ * Each range has some text, even when only its indentation fits.
  *
  * Whitespace that a row ends with isn't written, so it doesn't need to fit.
  *
@@ -26,18 +26,18 @@ export function wrapText(text: string, rendered: RenderedText, maxWidth: number)
   const { columns } = rendered;
   const trailingSpaceWidth = rendered.text.length - rendered.text.trimEnd().length;
   const endColumn = columns[text.length] - trailingSpaceWidth;
-  const lineSegments: TextRange[] = [];
+  const ranges: TextRange[] = [];
   let start = 0;
 
   while (endColumn - columns[start] > maxWidth) {
-    const end = lineSegmentEnd(text, start, lastOffsetWithin(columns, start, maxWidth));
+    const end = rangeEnd(text, start, lastOffsetWithin(columns, start, maxWidth));
     if (columns[end] >= endColumn) break;
-    lineSegments.push([start, end]);
+    ranges.push([start, end]);
     start = end;
   }
 
-  lineSegments.push([start, text.length]);
-  return lineSegments;
+  ranges.push([start, text.length]);
+  return ranges;
 }
 
 /**
@@ -73,7 +73,7 @@ function lastBreakWithin(text: string, start: number, limit: number): number {
   return findLastOffset(start + 1, limit, (offset) => canBreak(text, offset)) ?? wholeCharacterEnd(text, start, limit);
 }
 
-function lineSegmentEnd(text: string, start: number, lastFittingOffset: number): number {
+function rangeEnd(text: string, start: number, lastFittingOffset: number): number {
   let textStart = start;
   while (textStart < text.length && regExpBreakableSpace.test(text[textStart])) ++textStart;
   if (textStart === text.length) textStart = start;
