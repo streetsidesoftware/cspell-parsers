@@ -1,0 +1,8 @@
+// jsx.jsx
+> export function Greeting() {
+#                 ^^^^^^^^ identifier identifier.variable
+>   return <div>hello world</div>;
+#           ^^^ identifier identifier.variable
+#               ^^^^^^^^^^^ jsx jsx.text
+#                            ^^^ identifier identifier.variable
+> }
