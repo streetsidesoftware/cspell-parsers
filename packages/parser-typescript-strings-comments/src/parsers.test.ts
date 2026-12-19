@@ -41,7 +41,7 @@ describe('parsers', () => {
   });
 
   it('gives the same result from both parsers, since they share the scanner', () => {
-    const content = readFixture('comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
     const javascript = [...getParser('javascript-strings-comments').parse(content, 'file.js').parsedTexts];
     expect(javascript).toEqual([...parser.parse(content, 'file.js').parsedTexts]);
   });
@@ -49,16 +49,16 @@ describe('parsers', () => {
 
 describe('typescript-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
-    const content = readFixture('comments-and-strings.ts');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
+    const result = parser.parse(content, 'fixtures/typescript/comments-and-strings.ts');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.ts');
+    expect(result.filename).toBe('fixtures/typescript/comments-and-strings.ts');
     expect(result.content).toBe(content);
   });
 
   describe('comments-and-strings.ts', () => {
-    const content = readFixture('comments-and-strings.ts');
-    const parsedTexts = parseFixture('comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
+    const parsedTexts = parseFixture('typescript/comments-and-strings.ts');
 
     it('extracts a line comment and tags it', () => {
       const comment = parsedTexts[0];
@@ -99,14 +99,14 @@ describe('typescript-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
-      expect(str).toBeDefined();
+      const str = byText(parsedTexts, 'she said "hi" then left');
+      expect(str?.rawText).toBe('"she said \\"hi\\" then left"');
     });
   });
 
   it('extends an unterminated block comment to the end of the file', () => {
-    const content = readFixture('unterminated.ts');
-    const [comment] = parseFixture('unterminated.ts');
+    const content = readFixture('typescript/unterminated.ts');
+    const [comment] = parseFixture('typescript/unterminated.ts');
 
     expect(comment?.text).toBe('never closed');
     expect(comment?.rawText).toBe('/* never closed');
@@ -115,7 +115,7 @@ describe('typescript-strings-comments parser', () => {
   });
 
   describe('template-literal.ts', () => {
-    const parsedTexts = parseFixture('template-literal.ts');
+    const parsedTexts = parseFixture('typescript/template-literal.ts');
 
     it('extracts single- and double-quoted strings', () => {
       expect(byText(parsedTexts, 'friend')?.tags).toEqual({ string: true, 'string.singleQuote': true });
@@ -141,7 +141,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('component.tsx', () => {
     it('parses .tsx the same way as .ts', () => {
-      const parsedTexts = parseFixture('component.tsx');
+      const parsedTexts = parseFixture('typescript/component.tsx');
       expect(byText(parsedTexts, '!')?.tags).toEqual({ string: true, 'string.singleQuote': true });
       const fragments = parsedTexts.filter((p) => p.tags?.['string.templateLiteral']);
       expect(fragments.map((f) => f.text)).toEqual(['Welcome, ']);
@@ -150,7 +150,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('component.jsx', () => {
     it('parses .jsx the same way as .tsx', () => {
-      const parsedTexts = parseFixture('component.jsx');
+      const parsedTexts = parseFixture('javascript/component.jsx');
       expect(byText(parsedTexts, '!')?.tags).toEqual({ string: true, 'string.singleQuote': true });
       const fragments = parsedTexts.filter((p) => p.tags?.['string.templateLiteral']);
       expect(fragments.map((f) => f.text)).toEqual(['Welcome, ']);
@@ -163,7 +163,7 @@ describe('typescript-strings-comments parser', () => {
     // at all. canPrecedeString/sawSlash (see their own doc comments) remain a fallback for the cases this
     // can't tell apart from division (see README's "Known limitations"), but every case in this fixture is
     // fully and cleanly recognized as a regex, with nothing spurious emitted from inside any of them.
-    const parsedTexts = parseFixture('regex-literals.ts');
+    const parsedTexts = parseFixture('typescript/regex-literals.ts');
 
     it("emits only the file's // comments and its two real strings - nothing from inside any regex", () => {
       // Every regex body in the fixture (a contraction, a class opening right after "[", a class containing
@@ -232,7 +232,7 @@ describe('typescript-strings-comments parser', () => {
     // the whole module/module.specifier/module.specifier.literal chain, plus ".module" appended to its own
     // quote-style tag - same convention as @cspell/parser-typescript - so customizePlugin can filter module
     // specifiers out independently of ordinary strings.
-    const parsedTexts = parseFixture('module-specifiers.ts');
+    const parsedTexts = parseFixture('typescript/module-specifiers.ts');
     const MODULE_SINGLE_QUOTE_TAGS = {
       string: true,
       'string.singleQuote': true,
@@ -341,6 +341,114 @@ describe('typescript-strings-comments parser', () => {
     });
   });
 
+  describe('escape sequences', () => {
+    function parseString(content: string): ParsedText {
+      const found = [...parse(content, 'file.ts').parsedTexts].find((p) => p.tags?.string);
+      if (!found) throw new Error('No string found');
+      return found;
+    }
+
+    /** The source offset of `offset` in `parsed.text`, found through its `map`. */
+    function toSourceOffset(parsed: ParsedText, offset: number): number {
+      const map = parsed.map ?? [];
+      let source = parsed.range[0];
+      let text = 0;
+      for (let i = 0; i < map.length && text + map[i + 1] <= offset; i += 2) {
+        source += map[i];
+        text += map[i + 1];
+      }
+      return source + offset - text;
+    }
+
+    /** The source text that `word` in `parsed.text` maps back to. */
+    function sourceOf(content: string, parsed: ParsedText, word: string): string {
+      const start = toSourceOffset(parsed, parsed.text.indexOf(word));
+      return content.slice(start, start + word.length);
+    }
+
+    const escapes = [
+      [String.raw`for\never`, 'for\never', 'ever'],
+      [String.raw`the\train`, 'the\train', 'rain'],
+      [String.raw`it\'s \"quoted\" here`, 'it\'s "quoted" here', 'quoted'],
+      [String.raw`caf\u00e9 visit`, 'caf\u00e9 visit', 'visit'],
+      [String.raw`\x41live tree`, 'Alive tree', 'tree'],
+      [String.raw`\u{1F600} smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`\uD83D\uDE00 smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`back\\slash`, 'back\\slash', 'slash'],
+      [String.raw`\0word`, '\0word', 'word'],
+      [String.raw`\033[0m word`, '033[0m word', 'word'],
+      ['when\\\never', 'whenever', 'ever'],
+      ['when\\\r\never', 'whenever', 'ever'],
+    ];
+
+    describe.each(['"', "'", '`'])('in a %s string', (quote) => {
+      it.each(escapes)('decodes %j to %j, and maps %j back to the source', (source, text, word) => {
+        const content = `const s = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, word)).toBe(word);
+        expect(toSourceOffset(str, text.length)).toBe(str.range[1]);
+      });
+
+      it.each([
+        [String.raw`\u{ word`, 'u{ word'],
+        [String.raw`\u{} word`, 'u{} word'],
+        [String.raw`\u{110000} word`, 'u{110000} word'],
+        [String.raw`\u12 word`, 'u12 word'],
+        [String.raw`\xZ word`, 'xZ word'],
+      ])('drops only the backslash of the malformed escape in %j', (source, text) => {
+        const content = `const s = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, 'word')).toBe('word');
+      });
+
+      it.each(['\\', 'abc\\', 'abc\\u', 'abc\\u{', 'abc\\u{4', 'abc\\x', 'abc\\x4', `abc\\${quote}`])(
+        'keeps the range and map of the unterminated %j within the content',
+        (source) => {
+          const content = `const s = ${quote}${source}`;
+          const str = parseString(content);
+          expect(str.range[1]).toBe(content.length);
+          expect(toSourceOffset(str, str.text.length)).toBe(content.length);
+        },
+      );
+    });
+
+    it('decodes each fragment of a template literal', () => {
+      const content = 'const s = `one\\ntwo ${x} three\\nfour`;\n';
+      const fragments = [...parse(content, 'file.ts').parsedTexts].filter((p) => p.tags?.string);
+      expect(fragments.map((f) => f.text)).toEqual(['one\ntwo ', ' three\nfour']);
+      expect(sourceOf(content, fragments[1], 'four')).toBe('four');
+    });
+
+    it('keeps the backslashes of a String.raw template, in every fragment', () => {
+      const content = 'const s = String.raw`C:\\new ${x} \\temp`;\n';
+      const fragments = [...parse(content, 'file.ts').parsedTexts].filter((p) => p.tags?.string);
+      expect(fragments.map((f) => f.text)).toEqual(['C:\\new ', ' \\temp']);
+    });
+
+    it.each([
+      ['a space', 'const s = String.raw `C:\\new`;\n', [22, 28]],
+      ['a line break', 'const s = String.raw\n  `C:\\new`;\n', [24, 30]],
+    ])('keeps the backslashes of a String.raw template after %s', (_, content, range) => {
+      const str = parseString(content);
+      expect(str.text).toBe('C:\\new');
+      expect(str.map).toEqual([6, 6]);
+      expect(str.range).toEqual(range);
+    });
+
+    it('reads a backslash in a JSX attribute as an escape', () => {
+      const str = parseString('const a = <a title="C:\\new folder"/>;\n');
+      expect(str.text).toBe('C:\new folder');
+      expect(str.map).toEqual([1, 0, 2, 2, 2, 1, 9, 9, 1, 0]);
+      expect(str.range).toEqual([19, 34]);
+    });
+
+    it('decodes the escapes when the tag only ends in "String.raw"', () => {
+      expect(parseString('const s = MyString.raw`for\\never`;\n').text).toBe('for\never');
+    });
+  });
+
   it('tags the unhandled TypeScript code between comments and strings as code', () => {
     const content = 'const x = 1; // comment\n';
     const parsedTexts = [...parse(content, 'file.ts').parsedTexts];
@@ -361,7 +469,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('tags', () => {
     it('declares every tag the scanner can emit', () => {
-      const content = readFixture('comments-and-strings.ts');
+      const content = readFixture('typescript/comments-and-strings.ts');
       const parsedTexts = [...parse(content, 'file.ts').parsedTexts];
       const emittedTags = new Set(parsedTexts.flatMap((p) => Object.keys(p.tags ?? {})));
 

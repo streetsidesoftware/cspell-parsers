@@ -54,42 +54,8 @@ export interface ReplacementMap {
   get(char: string): string | undefined;
 }
 
-/** The options of `caretText`. */
-export interface CaretTextOptions {
-  /**
-   * The number of lines that were left out before the source.
-   *
-   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
-   *
-   * @default 0
-   */
-  omittedLinesBefore?: number | undefined;
-
-  /**
-   * Show the line number of each source line.
-   *
-   * @default false
-   */
-  showLineNumbers?: boolean | undefined;
-
-  /**
-   * The line number of the source's first line.
-   *
-   * By default, it's one more than `omittedLinesBefore`.
-   *
-   * It only has an effect when `showLineNumbers` is enabled.
-   */
-  startLineNumberingAt?: number | undefined;
-
-  /**
-   * The number of digits that the margin for line numbers has room for.
-   *
-   * A longer number widens the margin from its line on.
-   *
-   * @default 3
-   */
-  lineNumberMarginWidth?: number | undefined;
-
+/** The options of `caret`. */
+export interface CaretOptions {
   /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *
@@ -105,25 +71,112 @@ export interface CaretTextOptions {
   header?: string | undefined;
 
   /**
-   * The number of columns between tab stops.
+   * The number of lines that were left out before the source.
    *
-   * @default 4
+   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
+   *
+   * @default 0
    */
-  tabWidth?: number | undefined;
+  omittedLinesBefore?: number | undefined;
 
   /**
-   * Omit the source lines that have no annotations.
+   * The line number of the source's first line.
+   *
+   * By default, it's one more than `omittedLinesBefore`.
+   *
+   * It only has an effect when `showLineNumbers` is enabled.
+   */
+  startLineNumberingAt?: number | undefined;
+
+  /**
+   * Show the line number of each source line.
+   *
+   * @default false
+   */
+  showLineNumbers?: boolean | undefined;
+
+  /**
+   * The number of digits that the margin for line numbers has room for.
+   *
+   * A longer number widens the margin from its line on.
+   *
+   * @default 3
+   */
+  lineNumberMarginWidth?: number | undefined;
+
+  /**
+   * Omit the source lines that have no marks under them.
    *
    * @default true
    */
   collapse?: boolean | undefined;
 
   /**
-   * The number of lines to keep before and after each annotated line when collapsing.
+   * The number of lines to keep before and after each line with marks when collapsing.
    *
    * @default 1
    */
   contextLines?: number | undefined;
+
+  /**
+   * The number of annotations to write under a source line before the line is repeated for the next ones.
+   *
+   * A repeated line starts with `^`.
+   *
+   * With 0, no line is repeated.
+   *
+   * @default 0
+   */
+  annotationsPerSourceLine?: number | undefined;
+
+  /**
+   * Show the mask: a row of `-` under the source text that no annotation emits.
+   *
+   * That's text outside every annotation, and text that an annotation's `map` turns into nothing.
+   *
+   * A line with such text isn't collapsed.
+   *
+   * @default false
+   */
+  showMask?: boolean | undefined;
+
+  /**
+   * Split the lines that are too wide for `lineWrappingWidth`.
+   *
+   * Source lines split earlier, to leave a margin for labels on the right.
+   *
+   * @default false
+   */
+  useLineWrapping?: boolean | undefined;
+
+  /**
+   * The width that lines are wrapped at, with the margins for line numbers and labels.
+   *
+   * It's a number of columns.
+   *
+   * It only has an effect when `useLineWrapping` is enabled.
+   *
+   * @default 120
+   */
+  lineWrappingWidth?: number | undefined;
+
+  /**
+   * The width of the margin for labels, on the right of the source lines.
+   *
+   * It's a number of columns, and part of `lineWrappingWidth`. Labels that don't fit next to the marks go below them.
+   *
+   * It only has an effect when `useLineWrapping` is enabled.
+   *
+   * @default 40
+   */
+  labelMarginWidth?: number | undefined;
+
+  /**
+   * The number of columns between tab stops.
+   *
+   * @default 4
+   */
+  tabWidth?: number | undefined;
 
   /** Characters to show differently from the standard, such as a no-break space to make visible. */
   replacements?: ReplacementMap | undefined;

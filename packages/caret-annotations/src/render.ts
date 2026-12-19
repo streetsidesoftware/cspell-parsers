@@ -5,10 +5,12 @@ export interface RenderSettings {
   replacements: ReplacementMap | undefined;
 }
 
-interface RenderedText {
+export interface RenderedText {
   text: string;
   /** The column of each UTF-16 code unit of the original, and of its end. */
   columns: number[];
+  /** The offset in `text` of each UTF-16 code unit of the original, and of its end. */
+  offsets: number[];
 }
 
 const placeholder = '\u25cc';
@@ -19,11 +21,15 @@ const regExpIgnorable = /^\p{Default_Ignorable_Code_Point}$/v;
 /** Renders text as it's shown in a caret file. */
 export function renderText(text: string, startColumn: number, settings: RenderSettings): RenderedText {
   const columns: number[] = [];
+  const offsets: number[] = [];
   let rendered = '';
   let column = startColumn;
 
   for (const char of text) {
-    for (let i = 0; i < char.length; ++i) columns.push(column);
+    for (let i = 0; i < char.length; ++i) {
+      columns.push(column);
+      offsets.push(rendered.length);
+    }
     const shown = settings.replacements?.get(char) ?? standardReplacement(char, column, settings.tabWidth);
     // The placeholder is drawn together with its mark, so it takes no column of its own.
     rendered += needsPlaceholder(char) ? placeholder + shown : shown;
@@ -31,7 +37,37 @@ export function renderText(text: string, startColumn: number, settings: RenderSe
   }
 
   columns.push(column);
-  return { text: rendered, columns };
+  offsets.push(rendered.length);
+  return { text: rendered, columns, offsets };
+}
+
+/** Renders each text on its own, then joins them with a separator that's shown as it is. */
+export function renderJoined(texts: readonly string[], separator: string, settings: RenderSettings): RenderedText {
+  const columns: number[] = [];
+  const offsets: number[] = [];
+  let rendered = '';
+  let column = 0;
+
+  for (const [index, text] of texts.entries()) {
+    if (index) {
+      for (let i = 0; i < separator.length; ++i) {
+        columns.push(column++);
+        offsets.push(rendered.length + i);
+      }
+      rendered += separator;
+    }
+    const part = renderText(text, 0, settings);
+    for (let i = 0; i < text.length; ++i) {
+      columns.push(column + part.columns[i]);
+      offsets.push(rendered.length + part.offsets[i]);
+    }
+    rendered += part.text;
+    column += part.columns[text.length];
+  }
+
+  columns.push(column);
+  offsets.push(rendered.length);
+  return { text: rendered, columns, offsets };
 }
 
 /** Writes one output line: the prefix, then the text at its column. */

@@ -5,7 +5,7 @@ export interface Line {
   /** The line without its line break. */
   range: TextRange;
   /** The start of the next line, after the line break. */
-  next: number;
+  nextLineStart: number;
 }
 
 /**
@@ -18,14 +18,14 @@ export function* splitLines(text: string): Generator<Line> {
   while (start < text.length) {
     const line = lineAt(text, start);
     yield line;
-    start = line.next;
+    start = line.nextLineStart;
   }
 }
 
 /** Returns the line that starts at an offset. */
 function lineAt(text: string, start: number): Line {
-  const lineFeed = text.indexOf('\n', start);
-  if (lineFeed < 0) return { range: [start, text.length], next: text.length };
-  const crLen = lineFeed > start && text[lineFeed - 1] === '\r' ? 1 : 0;
-  return { range: [start, lineFeed - crLen], next: lineFeed + 1 };
+  const lineFeedOffset = text.indexOf('\n', start);
+  if (lineFeedOffset < 0) return { range: [start, text.length], nextLineStart: text.length };
+  const crLen = lineFeedOffset > start && text[lineFeedOffset - 1] === '\r' ? 1 : 0;
+  return { range: [start, lineFeedOffset - crLen], nextLineStart: lineFeedOffset + 1 };
 }
