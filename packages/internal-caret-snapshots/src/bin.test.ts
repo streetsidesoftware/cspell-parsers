@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const bin = Path.join(import.meta.dirname, 'bin.ts');
 const fixtures = Path.join(import.meta.dirname, '../fixtures');
-const onePlugin = Path.join(fixtures, 'plugin.ts');
-const twoParsers = Path.join(fixtures, 'two-parsers.ts');
+const onePlugin = Path.join(import.meta.dirname, 'test/plugin.ts');
+const twoParsers = Path.join(import.meta.dirname, 'test/twoParsers.ts');
 
 let dir: string;
 
@@ -69,6 +69,13 @@ describe('caret-snapshots', () => {
     ],
     ['a module without a plugin', [bin.replace('bin.ts', 'index.ts'), 'src/words.txt'], 'must export `plugin`'],
     ['no source files', [onePlugin], 'at least one source file'],
+    ['a missing plugin module', ['missing.js', 'src/words.txt'], "no such file or directory, access 'missing.js'"],
+    [
+      'a missing source file',
+      [onePlugin, 'src/words.txt', 'missing.txt'],
+      "no such file or directory, open 'missing.txt'",
+    ],
+    ['a directory as a source file', [onePlugin, 'src/words.txt', 'src'], 'EISDIR'],
     ['an unknown option', ['--nope'], '--nope'],
   ])('reports %s', async (_, args, message) => {
     const { status, stderr } = run(args);

@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import type { ParsedText } from '@cspell/cspell-types';
 import { describe, expect, it } from 'vitest';
 
-import { plugin } from '../fixtures/plugin.ts';
 import { caretSnapshot } from './caretSnapshot.ts';
+import { plugin } from './test/plugin.ts';
 
 const parser = plugin.getParser('words');
 

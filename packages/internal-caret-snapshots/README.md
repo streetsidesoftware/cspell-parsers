@@ -52,11 +52,12 @@ test.each(['mixed.php', 'strings.php'])('the caret file of %s', async (name) => 
 });
 ```
 
-The test fails when a stored file doesn't match. Run the command, then review the diff.
+The test fails when a stored file doesn't match. Build, run the command, then review the diff.
 
 ## What the files show
 
 - **What cspell gets.** The parser's tag filter applies. To see something else, pass a parser with another filter.
 - **Tags** are the labels. Only the enabled ones are shown.
 - **The scope and the delegate** are attributes, when the parser gives them.
+- **The raw text** isn't shown. The source line above the marks already has it.
 - **The header** is the file's name without its directory, so it's the same on every machine.

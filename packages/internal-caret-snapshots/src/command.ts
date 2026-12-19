@@ -37,13 +37,19 @@ export async function run(args: string[]): Promise<string> {
   }
 
   const parser = selectParser(await loadPlugin(modulePath), values.parser);
-  const written: string[] = [];
+  const snapshots: { caretFile: string; snapshot: string }[] = [];
   for (const file of files) {
-    const caretFile = file + CARET_EXTENSION;
-    await fs.writeFile(caretFile, caretSnapshot(parser, await fs.readFile(file, 'utf8'), file));
-    written.push(`Wrote: ${caretFile}\n`);
+    const content = await fs.readFile(file, 'utf8').catch(throwUsageError);
+    snapshots.push({ caretFile: file + CARET_EXTENSION, snapshot: caretSnapshot(parser, content, file) });
   }
-  return written.join('');
+
+  // Written only once every file is read and parsed, so a failure leaves no partial result.
+  let report = '';
+  for (const { caretFile, snapshot } of snapshots) {
+    await fs.writeFile(caretFile, snapshot);
+    report += `Wrote: ${caretFile}\n`;
+  }
+  return report;
 }
 
 function readArgs(args: string[]) {
@@ -54,24 +60,30 @@ function readArgs(args: string[]) {
       options: { parser: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
     });
   } catch (error) {
-    throw new UsageError(error instanceof Error ? error.message : String(error), { cause: error });
+    throwUsageError(error);
   }
 }
 
 async function loadPlugin(modulePath: string): Promise<IPlugin> {
+  // Checked apart from the import, so an error inside the module keeps its stack trace.
+  await fs.access(modulePath).catch(throwUsageError);
   const module = (await import(pathToFileURL(Path.resolve(modulePath)).href)) as { plugin?: IPlugin };
   if (!module.plugin) throw new UsageError('The plugin module must export `plugin`.');
   return module.plugin;
 }
 
 function selectParser(plugin: IPlugin, name: string | undefined): IParser {
-  const { parsers } = plugin;
-  const names = parsers.map((parser) => parser.name).join(', ');
-  if (name === undefined) {
-    if (parsers.length === 1) return parsers[0];
-    throw new UsageError(`The plugin has more than one parser. Choose one with --parser: ${names}.`);
+  if (name !== undefined) {
+    if (plugin.hasParser(name)) return plugin.getParser(name);
+    throw new UsageError(`The --parser option must name a parser of the plugin: ${plugin.parserNames().join(', ')}.`);
   }
-  const parser = parsers.find((parser) => parser.name === name);
-  if (!parser) throw new UsageError(`The --parser option must name a parser of the plugin: ${names}.`);
-  return parser;
+  const { parsers } = plugin;
+  if (parsers.length === 1) return parsers[0];
+  throw new UsageError(
+    `The plugin has more than one parser. Choose one with --parser: ${plugin.parserNames().join(', ')}.`,
+  );
+}
+
+function throwUsageError(error: unknown): never {
+  throw new UsageError(error instanceof Error ? error.message : String(error), { cause: error });
 }
