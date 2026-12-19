@@ -105,6 +105,7 @@ describe('readTransform: changedLines', () => {
       map: [1, 1, 1, 0, 2, 1, 1, 1],
     },
     { name: 'a blank line kept in a pair marked as changed', source: 'a\n \n', text: 'a\n \n', map: [0, 0, 4, 4] },
+    { name: 'a line break in a pair marked as changed', source: 'abc\n', text: 'abc\n', map: [1, 1, 1, 1, 0, 0, 2, 2] },
     { name: 'spaces kept in a pair marked as changed', source: 'a \n', text: 'a \n', map: [0, 0, 3, 3] },
   ])('ignores $name', ({ source, text, map }) => {
     expect(changedLines(source, text, map)).toEqual([]);
@@ -114,6 +115,7 @@ describe('readTransform: changedLines', () => {
     { name: 'a backslash dropped with the line break', source: 'a\\\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'spaces dropped between words', source: 'a  b\n', text: 'a b\n', map: [] },
     { name: 'a form feed dropped with the line break', source: 'a\f\n', text: 'a\n', map: [] },
+    { name: 'a lone CR dropped with the line break', source: 'a\r\r\n', text: 'a\n', map: [] },
     { name: 'a line separator dropped with the line break', source: 'a\u2028\n', text: 'a\n', map: [] },
     { name: 'a byte order mark dropped with the line break', source: 'a\ufeff\n', text: 'a\n', map: [] },
     { name: 'text dropped before a changed pair', source: 'a-b\n', text: 'ab\n', map: [1, 1, 1, 0, 0, 0, 2, 2] },

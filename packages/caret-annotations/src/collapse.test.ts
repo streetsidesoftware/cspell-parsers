@@ -105,6 +105,6 @@ function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<Annotat
   }
 }
 
-function take(values: Generator<string>, count: number): (string | undefined)[] {
-  return Array.from({ length: count }, () => values.next().value ?? undefined);
+function take(values: Generator<string>, count: number): string[] {
+  return Array.from({ length: count }, () => values.next().value);
 }

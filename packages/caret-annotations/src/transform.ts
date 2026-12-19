@@ -39,7 +39,8 @@ interface TextLine {
 
 // Both leave out the characters of `\s` that are shown as a symbol. Dropping or adding one is a visible change.
 const regExpTrailingBlanks = /(?<![^\S\r\n\v\f\u2028\u2029\ufeff])[^\S\r\n\v\f\u2028\u2029\ufeff]+$/;
-const regExpTrailingBlanksAndLineBreaks = /(?<![^\S\r\v\f\u2028\u2029\ufeff])(?:\r\n|[^\S\r\v\f\u2028\u2029\ufeff])+$/;
+const regExpTrailingBlanksAndLineBreaks =
+  /(?<![^\S\r\v\f\u2028\u2029\ufeff]|\r(?=\n))(?:\r\n|[^\S\r\v\f\u2028\u2029\ufeff])+$/;
 
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
