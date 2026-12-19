@@ -43,8 +43,8 @@ The segment is:
 =          café
 ```
 
-The function returns text. To put several segments in one `.caret` file, join them. Writing the file is up to the
-caller, such as a test runner's file snapshots:
+The function returns text. A `.caret` file has one or more segments, so join the results to put several in one file.
+Writing the file is up to the caller, such as a test runner's file snapshots:
 
 ```ts
 await expect(segment).toMatchFileSnapshot('snapshots/example.ts.caret');

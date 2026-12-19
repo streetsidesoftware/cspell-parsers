@@ -5,7 +5,7 @@ import { formatRow } from './render.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
 
 /**
- * Returns one segment of a caret file: a source text and its annotations.
+ * Returns one segment of a `.caret` file, which shows a source text with its annotations.
  *
  * Give the annotations in the order their rows should have, normally sorted by where they start.
  *

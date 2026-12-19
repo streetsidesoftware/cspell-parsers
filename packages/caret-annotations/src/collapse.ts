@@ -7,7 +7,7 @@ interface CollapseSettings {
   omittedLinesBefore: number;
 }
 
-/** Writes the lines of a segment, with a marker in place of each run of omitted lines. */
+/** Writes the source lines of a segment and the rows under them, with a marker in place of each run of omitted lines. */
 export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<string> {
   const { collapse, contextLines, omittedLinesBefore } = settings;
   /** Omitted so far, and not written yet. */
