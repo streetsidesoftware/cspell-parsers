@@ -80,9 +80,10 @@ The design half is the `feature-design` skill's process. Read `.claude/skills/fe
 7. **Get the pull request ready.** When the design and the package share one, the design's draft becomes the package's:
    change its title and rewrite its body. Otherwise, open a new one.
    - The title is `feat(parser-<name>): …`, so the package gets into the release notes.
-   - The body has a Summary of what the plugin checks and for whom, then a link to the design, the package's internals, a
-     license review (each production, bundled, or copied dependency with its license and verdict), the checks that ran,
-     and its `dist` size.
+   - The body is written for users, as `CONTRIBUTING.md`'s "PR descriptions" describes: a Summary of what the plugin checks
+     and for whom, and a Feature section with a config example.
+   - A closing `<details>` block holds what a reviewer needs: a link to the design, the license review (each production,
+     bundled, or copied dependency with its license and verdict), and the package's `dist` size.
 
 8. **After the merge,** remove the worktree and delete the branch.
 
