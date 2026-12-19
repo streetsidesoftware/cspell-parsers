@@ -43,7 +43,7 @@ export async function run(args: string[]): Promise<string> {
     snapshots.push({ caretFile: file + CARET_EXTENSION, snapshot: caretSnapshot(parser, content, file) });
   }
 
-  // Written only once every file is read and parsed, so a failure leaves no partial result.
+  // Every file is read and parsed before the first one is written.
   let report = '';
   for (const { caretFile, snapshot } of snapshots) {
     await fs.writeFile(caretFile, snapshot);
