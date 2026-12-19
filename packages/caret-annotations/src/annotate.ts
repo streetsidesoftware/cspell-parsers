@@ -202,10 +202,10 @@ function emittedOnLine(openAnnotations: OpenAnnotation[], line: LinePart): boole
 /** Writes the row for a part of a line's mask, when there's anything to show. */
 function* maskRow(mask: boolean[], line: LinePart, part: LinePart): Generator<string> {
   const [start, end] = part.range;
-  const partStart = start - line.range[0];
+  const partOffset = start - line.range[0];
   let marks = '';
   for (let i = 0; i < end - start; ++i) {
-    marks += (mask[partStart + i] ? '-' : ' ').repeat(part.columns[i + 1] - part.columns[i]);
+    marks += (mask[partOffset + i] ? '-' : ' ').repeat(part.columns[i + 1] - part.columns[i]);
   }
   if (marks.trim()) yield formatRow('#', 0, marks);
 }
@@ -244,7 +244,7 @@ function* annotationRows(
     yield formatRow('#', column, `${marks} \\`);
   }
 
-  // Without a caret to stand under, transformed text waits for the next line that has one.
+  // Without a caret to stand under, transformed text waits for the next part that has one.
   const firstCaret = marks.indexOf('^');
   if (firstCaret < 0 && !endsHere) return;
   const stopOffset = endsHere ? undefined : part.nextStart;
