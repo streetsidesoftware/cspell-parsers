@@ -1,0 +1,36 @@
+import fs from 'node:fs';
+import Path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import type { IParser } from '@internal/utils';
+import { describe, expect, test } from 'vitest';
+
+import { CARET_EXTENSION, caretSnapshot } from './caretSnapshot.ts';
+
+/**
+ * Adds a test for each source file in `fixturesFolder`.
+ *
+ * The test compares what `parser` emits for the file with its caret file.
+ *
+ * One more test fails when a caret file has no source file.
+ */
+export function testCaretFiles(parser: IParser, fixturesFolder: URL): void {
+  const fixturesPath = fileURLToPath(fixturesFolder);
+  const entries = fs.readdirSync(fixturesPath, { withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
+  const sources = files.filter((name) => !name.endsWith(CARET_EXTENSION));
+
+  describe(`caret files of ${parser.name}`, () => {
+    test.each(sources)('%s', async (name) => {
+      const content = fs.readFileSync(Path.join(fixturesPath, name), 'utf8');
+      const caretFile = Path.join(fixturesPath, name + CARET_EXTENSION);
+      await expect(caretSnapshot(parser, content, name)).toMatchFileSnapshot(caretFile);
+    });
+
+    test('every caret file has a source file', () => {
+      const expected = new Set(sources.map((name) => name + CARET_EXTENSION));
+      const caretFiles = files.filter((name) => name.endsWith(CARET_EXTENSION));
+      expect(caretFiles.filter((name) => !expected.has(name))).toEqual([]);
+    });
+  });
+}

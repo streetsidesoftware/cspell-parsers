@@ -1,4 +1,7 @@
-// template-literal.ts
+---
+source: template-literal.ts
+parser: typescript-strings-comments
+---
 > // Greets a user by name.
 # ---^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > /**
