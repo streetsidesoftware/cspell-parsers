@@ -1,3 +1,5 @@
+export type TextRange = readonly [start: number, end: number];
+
 /** A piece of the source text, and what to show for it. */
 export interface Annotation {
   /**
@@ -5,7 +7,7 @@ export interface Annotation {
    *
    * The values are `[start, end]` offsets in UTF-16 code units. The end is exclusive.
    */
-  readonly range: readonly [start: number, end: number];
+  readonly range: TextRange;
 
   /**
    * The text the range is transformed into.
