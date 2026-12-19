@@ -76,3 +76,10 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 [The caret file format](https://github.com/streetsidesoftware/cspell-parsers/blob/main/packages/caret-annotations/docs/format.md)
 describes what a `.caret` file contains.
+
+## Colors
+
+The package includes a TextMate grammar that colors `.caret` files. Its scope name is `text.caret`.
+
+Import it as `@streetsidesoftware/caret-annotations/caret.tmLanguage.json`. A VS Code extension needs the path of the
+file instead, relative to the extension.
