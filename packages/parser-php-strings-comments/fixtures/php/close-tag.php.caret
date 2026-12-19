@@ -1,4 +1,7 @@
-// close-tag.php
+---
+source: close-tag.php
+parser: php-strings-comments
+---
 > <?php
 > $greeting = 'hello';
 #             -^^^^^- string string.singleQuote

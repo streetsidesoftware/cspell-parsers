@@ -1,4 +1,7 @@
-// strings.php
+---
+source: strings.php
+parser: php-strings-comments
+---
 > <?php
 >
 > // A single-quoted string never interpolates - $name stays literal.

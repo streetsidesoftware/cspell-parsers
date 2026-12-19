@@ -1,4 +1,7 @@
-// heredoc-nowdoc.php
+---
+source: heredoc-nowdoc.php
+parser: php-strings-comments
+---
 > <?php
 >
 > $name = 'World';

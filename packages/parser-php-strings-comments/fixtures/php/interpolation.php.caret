@@ -1,4 +1,7 @@
-// interpolation.php
+---
+source: interpolation.php
+parser: php-strings-comments
+---
 > <?php
 >
 > $arr = ['key' => 'value'];

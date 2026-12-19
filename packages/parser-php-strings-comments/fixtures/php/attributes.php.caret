@@ -1,4 +1,7 @@
-// attributes.php
+---
+source: attributes.php
+parser: php-strings-comments
+---
 > <?php
 >
 > # A real shell-style comment.

@@ -1,4 +1,7 @@
-// mixed.php
+---
+source: mixed.php
+parser: php-strings-comments
+---
 @@ 4 lines @@
 > <?php
 > // running total

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/php');
 
 const [parser] = parsers;
 
@@ -17,7 +17,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string, parse = parser.parse): ParsedText[] {
   const content = readFixture(name);
-  return [...parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parse(content, `fixtures/php/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -27,9 +27,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('php-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('mixed.php');
-    const result = parser.parse(content, 'fixtures/mixed.php');
+    const result = parser.parse(content, 'fixtures/php/mixed.php');
 
-    expect(result.filename).toBe('fixtures/mixed.php');
+    expect(result.filename).toBe('fixtures/php/mixed.php');
     expect(result.content).toBe(content);
   });
 
