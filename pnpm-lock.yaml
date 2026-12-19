@@ -242,6 +242,19 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
 
+  packages/internal-caret-snapshots:
+    dependencies:
+      '@internal/utils':
+        specifier: workspace:*
+        version: link:../internal-utils
+      '@streetsidesoftware/caret-annotations':
+        specifier: workspace:*
+        version: link:../caret-annotations
+    devDependencies:
+      '@cspell/cspell-types':
+        specifier: 'catalog:'
+        version: 10.7.0
+
   packages/internal-utils:
     devDependencies:
       '@cspell/cspell-types':
