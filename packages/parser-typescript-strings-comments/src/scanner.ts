@@ -1,26 +1,35 @@
-import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { ParsedText } from '@cspell/cspell-types';
+import type { DecodedText, StringPart } from '@internal/utils';
+import { createCodeTagsEmitter, decodeStringParts, stripCommentMarkers } from '@internal/utils';
 
-import type { Tags } from './tags.ts';
 import { TAGS } from './tags.ts';
 
 /**
- * Strips a fixed-length opening/closing delimiter pair (quotes) from `rawText`. `hasClose` must come from
- * the scan itself (whether it actually found a closing delimiter, vs. running off the end of the file) -
- * it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
+ * Strips the quotes from `rawText` and decodes its escapes.
+ *
+ * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
  */
-function stripDelimited(
-  rawText: string,
-  openLen: number,
-  closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
+function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
+  const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
+  const decoded = decodeStringParts(splitEscapes(quoted));
+  const map = [1, 0, ...decoded.map];
+  if (hasClose) map.push(1, 0);
+  return { text: decoded.text, map };
+}
+
+/**
+ * One escape sequence.
+ *
+ * - The `[^]` alternative takes any single character, which also covers malformed escapes such as `\xZ`.
+ * - The final `?` allows a backslash at the end of the content.
+ */
+const ESCAPE_SEQUENCE = /(\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]+\}|[0-7]{1,3}|\r\n|[^])?)/u;
+
+/** Splits the content of a string into plain text and single escapes. */
+function splitEscapes(content: string): StringPart[] {
+  // Splitting on a capture group puts the escapes at the odd indexes.
+  const parts = content.split(ESCAPE_SEQUENCE).map((text, i) => ({ text, isEscape: i % 2 === 1 }));
+  return parts.filter((part) => part.text);
 }
 
 /**
@@ -145,6 +154,14 @@ function isModuleSpecifierContext(content: string, quoteIndex: number): boolean 
   }
 
   return MODULE_SPECIFIER_KEYWORDS.has(precedingWord(content, j + 1));
+}
+
+/** `true` if the template literal starting at `backtickIndex` is tagged `String.raw`, where a backslash is plain text. */
+function isStringRawTag(content: string, backtickIndex: number): boolean {
+  const tag = 'String.raw';
+  let end = backtickIndex;
+  while (end > 0 && /\s/.test(content[end - 1])) end--;
+  return content.endsWith(tag, end) && !isIdentChar(content[end - tag.length - 1]);
 }
 
 /**
@@ -288,7 +305,7 @@ export class Scanner {
         : isModuleSpecifier
           ? TAGS.STRING_DOUBLE_MODULE
           : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = decodeQuotedString(rawText, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -296,11 +313,12 @@ export class Scanner {
   /** A template literal, split into `string.templateLiteral` fragments around `${...}` holes. */
   private *scanTemplateLiteral(): Generator<ParsedText> {
     const { content } = this;
+    const isRaw = isStringRawTag(content, this.i);
     let i = this.i + 1;
     let fragStart = i;
     for (;;) {
       if (i >= content.length) {
-        yield* this.emitFragment(fragStart, i, TAGS.STRING_TEMPLATE);
+        yield* this.emitFragment(fragStart, i, isRaw);
         this.i = i;
         return;
       }
@@ -310,13 +328,13 @@ export class Scanner {
         continue;
       }
       if (c === '`') {
-        yield* this.emitFragment(fragStart, i, TAGS.STRING_TEMPLATE);
+        yield* this.emitFragment(fragStart, i, isRaw);
         i++;
         this.i = i;
         return;
       }
       if (c === '$' && content[i + 1] === '{') {
-        yield* this.emitFragment(fragStart, i, TAGS.STRING_TEMPLATE);
+        yield* this.emitFragment(fragStart, i, isRaw);
         i += 2;
         this.i = i;
         yield* this.scanCode(content.length, true);
@@ -328,11 +346,17 @@ export class Scanner {
     }
   }
 
-  /** A non-empty `[start, end)` slice of `content`, emitted as-is (no transform, so no `map` needed). */
-  private *emitFragment(start: number, end: number, tags: Tags): Generator<ParsedText> {
+  /**
+   * Emits the template literal text in `[start, end)`, unless it's empty.
+   *
+   * Escapes are decoded, except when `isRaw`.
+   */
+  private *emitFragment(start: number, end: number, isRaw: boolean): Generator<ParsedText> {
     if (end <= start) return;
-    const text = this.content.slice(start, end);
-    yield { text, rawText: text, range: [start, end], tags };
+    const rawText = this.content.slice(start, end);
+    const parts = isRaw ? [{ text: rawText, isEscape: false }] : splitEscapes(rawText);
+    const { text, map } = decodeStringParts(parts);
+    yield { text, rawText, map, range: [start, end], tags: TAGS.STRING_TEMPLATE };
   }
 
   /**
