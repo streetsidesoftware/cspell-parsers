@@ -66,6 +66,20 @@ export interface CaretTextOptions {
   omittedLinesBefore?: number | undefined;
 
   /**
+   * Show the line number of each source line.
+   *
+   * @default false
+   */
+  lineNumbers?: boolean | undefined;
+
+  /**
+   * The line number of the source's first line. It only has an effect when `lineNumbers` is enabled.
+   *
+   * By default, it's the line after those in `omittedLinesBefore`.
+   */
+  startLineNumberingAt?: number | undefined;
+
+  /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *
    * The text can be in any notation, such as YAML.

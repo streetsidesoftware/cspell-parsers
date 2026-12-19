@@ -1282,6 +1282,117 @@ describe('omitted lines before', () => {
   });
 });
 
+// Each example has a header, which has no margin. So `unindent` keeps the margin of the other rows.
+describe('line numbers', () => {
+  test('the example in format.md', () => {
+    const code = unindent`\
+      function total(values) {
+        // running total
+        let sum = 0;
+    `;
+    const source = code + '\n'.repeat(12);
+    const annotations = [mark(source, '// running total', 'comment.line.double-slash.ts')];
+    assert.equal(
+      caretText(source, annotations, { header: 'total.ts', lineNumbers: true, omittedLinesBefore: 4 }),
+      unindent`\
+        // total.ts
+             @@ 4 lines @@
+           5 > function total(values) {
+           6 >   // running total
+             #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
+           7 >   let sum = 0;
+             @@ 12 lines @@
+      `,
+    );
+  });
+
+  testFor<{ name: string; options: CaretTextOptions; expected: string }>([
+    {
+      name: 'from 1',
+      options: {},
+      expected: unindent`\
+        // a.md
+           1 > a
+           2 > b
+             # ^ x
+      `,
+    },
+    {
+      name: 'from a given number',
+      options: { startLineNumberingAt: 40 },
+      expected: unindent`\
+        // a.md
+          40 > a
+          41 > b
+             # ^ x
+      `,
+    },
+    {
+      name: 'after the lines left out',
+      options: { omittedLinesBefore: 19 },
+      expected: unindent`\
+        // a.md
+             @@ 19 lines @@
+          20 > a
+          21 > b
+             # ^ x
+      `,
+    },
+    {
+      name: 'from a given number, whatever was left out',
+      options: { omittedLinesBefore: 19, startLineNumberingAt: 40 },
+      expected: unindent`\
+        // a.md
+             @@ 19 lines @@
+          40 > a
+          41 > b
+             # ^ x
+      `,
+    },
+    {
+      name: 'in a margin that widens for the first number that needs it',
+      options: { startLineNumberingAt: 9999 },
+      expected: unindent`\
+        // a.md
+        9999 > a
+        10000 > b
+              # ^ x
+      `,
+    },
+    {
+      name: 'with the margin of the lines left out on their marker',
+      options: { omittedLinesBefore: 12_344 },
+      expected: unindent`\
+        // a.md
+              @@ 12344 lines @@
+        12345 > a
+        12346 > b
+              # ^ x
+      `,
+    },
+    {
+      name: 'below front matter without a margin',
+      options: { frontMatter: 'a: 1' },
+      expected: unindent`\
+        ---
+        a: 1
+        ---
+        // a.md
+           1 > a
+           2 > b
+             # ^ x
+      `,
+    },
+  ])('counts $name', ({ options, expected }) => {
+    const annotations = [mark('a\nb', 'b', 'x')];
+    assert.equal(caretText('a\nb', annotations, { header: 'a.md', lineNumbers: true, ...options }), expected);
+  });
+
+  test('shows none when only the first number is given', () => {
+    assert.equal(caretText('a', [], { startLineNumberingAt: 40, collapse: false }), '> a\n');
+  });
+});
+
 describe('front matter', () => {
   testFor([
     { name: 'a trailing line break', frontMatter: 'a: 1\n', expected: '---\na: 1\n---\n> x\n' },
