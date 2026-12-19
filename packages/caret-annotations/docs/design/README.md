@@ -176,7 +176,7 @@ then go into one caret file. This isn't built for now.
 ## Comments and several snapshots
 
 - **Comments belong to whoever creates the file.** The library only writes a comment that the caller gives it, above the
-  snapshot. One file can then hold several snapshots, each with a comment such as its source's path.
+  source's lines. One file can then hold several snapshots, each with a comment such as its source's path.
 - **Comments don't depend on line numbers.** Whoever adds them doesn't know the margin's width, so a comment can start
   at column 0 or be indented with any whitespace.
 - **Empty lines have no meaning,** so they can separate parts of a file freely.

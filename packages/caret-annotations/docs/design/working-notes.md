@@ -37,7 +37,7 @@ means. This says what the library writes, and what a caller can change.
 A function takes a source, its annotations and the options, and returns the snapshot as a string. A caller can call it
 for each source and join the results into one `.caret` file.
 
-Two options put something before the snapshot, the front matter first:
+Two options put something at the start of the snapshot, the front matter first:
 
 - **`frontMatter`:** a string, written as it is between two `---` lines.
 - **`header`:** text such as the source's path, written as `// ` comment lines. An empty line of it is written `//`.
@@ -137,8 +137,8 @@ a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others hav
   }
   ```
 
-- **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
-  and empty lines around it.
+- **Empty lines, and comments other than the `header`,** aren't options. The library writes one snapshot. Whoever
+  creates the file adds them around it.
 
 ## Not built yet
 
