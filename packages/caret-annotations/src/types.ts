@@ -123,7 +123,9 @@ export interface CaretTextOptions {
    *
    * A repeated line starts with `^`.
    *
-   * By default, no line is repeated.
+   * With 0, no line is repeated.
+   *
+   * @default 0
    */
   repeatSourceAfter?: number | undefined;
 

@@ -17,7 +17,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   const { omittedLinesBefore = 0, startLineNumberingAt = omittedLinesBefore + 1 } = options;
   const { showLineNumbers = false, lineNumberMarginWidth = 3 } = options;
   const { collapse = true, contextLines = 1 } = options;
-  const { repeatSourceAfter = Infinity, mask = false } = options;
+  const { repeatSourceAfter = 0, mask = false } = options;
   const { wrap = false, screenWidth = 120, labelWidth = 40 } = options;
   const { tabWidth = 4, replacements } = options;
 
@@ -26,7 +26,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
     replacements,
     repeatAfter: repeatSourceAfter,
     mask,
-    screenWidth: wrap ? screenWidth : Infinity,
+    screenWidth: wrap ? screenWidth : 0,
     labelWidth,
     marginWidth: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
   });

@@ -9,9 +9,9 @@ import type { Annotation } from './types.ts';
 const settings = {
   tabWidth: 4,
   replacements: undefined,
-  repeatAfter: Infinity,
+  repeatAfter: 0,
   mask: false,
-  screenWidth: Infinity,
+  screenWidth: 0,
   labelWidth: 0,
   marginWidth: () => 0,
 };

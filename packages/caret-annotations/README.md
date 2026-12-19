@@ -74,7 +74,7 @@ Sort the annotations by where they start. The rows under a line are in the order
 | `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.             |
 | `collapse`              | `true`  | Omit the source lines that have no annotations.                                        |
 | `contextLines`          | `1`     | The number of lines to keep around each annotated line when collapsing.                |
-| `repeatSourceAfter`     |         | Write the source line again after this many annotations, when more follow on the line. |
+| `repeatSourceAfter`     | `0`     | Write the source line again after this many annotations, when more follow. `0` is off. |
 | `mask`                  | `false` | Show which text no annotation emits, as a row of `-` under the source line.            |
 | `wrap`                  | `false` | Split the lines, labels and transformed text that are too wide for `screenWidth`.      |
 | `screenWidth`           | `120`   | The number of columns that a row can take when wrapping, with its line number.         |

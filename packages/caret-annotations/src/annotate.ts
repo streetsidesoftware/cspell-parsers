@@ -14,10 +14,10 @@ const prefixWidth = 2;
 const labelIndent = 2;
 
 export interface AnnotateSettings extends RenderSettings {
-  /** The number of annotations after which the source line is repeated, or `Infinity` for never. */
+  /** The number of annotations after which the source line is repeated, or 0 for never. */
   repeatAfter: number;
   mask: boolean;
-  /** The number of columns that a row may take, or `Infinity` to never wrap. */
+  /** The number of columns that a row may take, or 0 to never wrap. */
   screenWidth: number;
   /** The number of columns of `screenWidth` that a source line leaves free for labels. */
   labelWidth: number;
@@ -73,7 +73,7 @@ export function* annotateLines(
   let lineIndex = 0;
 
   for (const sourceLine of splitLines(source)) {
-    const rowWidth = settings.screenWidth - settings.marginWidth(lineIndex++) - prefixWidth;
+    const rowWidth = rowWidthOf(lineIndex++, settings);
     const line = renderLine(source, sourceLine, settings);
 
     while (!nextAnnotation.done && (line.isLastLine || nextAnnotation.value.range[0] < line.nextLineStart)) {
@@ -85,7 +85,7 @@ export function* annotateLines(
     const rows: string[] = [];
     let hasMarks = false;
 
-    for (const part of lineParts(source, line, rowWidth - settings.labelWidth, settings)) {
+    for (const part of lineParts(source, line, rowWidth, settings)) {
       const partRows = [...maskRow(mask, line, part), ...rowsUnder(openAnnotations, part, rowWidth, settings)];
       rows.push(formatRow(rows.length ? '|' : '>', 0, part.text), ...partRows);
       hasMarks ||= partRows.length > 0;
@@ -95,6 +95,12 @@ export function* annotateLines(
     const [firstRow, ...otherRows] = rows;
     yield { sourceRow: firstRow, rows: otherRows, hasMarks };
   }
+}
+
+/** Returns the number of columns a line's rows have after their prefix, or 0 for no limit. */
+function rowWidthOf(lineIndex: number, settings: AnnotateSettings): number {
+  const { screenWidth, marginWidth } = settings;
+  return screenWidth && Math.max(screenWidth - marginWidth(lineIndex) - prefixWidth, 1);
 }
 
 function renderLine(source: string, line: Line, settings: RenderSettings): RenderedLine {
@@ -110,16 +116,18 @@ function renderLine(source: string, line: Line, settings: RenderSettings): Rende
   };
 }
 
-/** Splits a line into parts that fit in a number of columns. */
+/** Splits a line into parts that leave room for labels. */
 function* lineParts(
   source: string,
   line: RenderedLine,
-  maxColumns: number,
-  settings: RenderSettings,
+  rowWidth: number,
+  settings: AnnotateSettings,
 ): Generator<RenderedLine> {
+  if (!rowWidth) return yield line;
+
   const lineStart = line.range[0];
   const sourceText = source.slice(...line.range);
-  const parts = wrapText(sourceText, line.columns, maxColumns);
+  const parts = wrapText(sourceText, line.columns, rowWidth - settings.labelWidth);
   if (parts.length === 1) return yield line;
 
   for (const [start, end] of parts) {
@@ -144,12 +152,14 @@ function* rowsUnder(
   rowWidth: number,
   settings: AnnotateSettings,
 ): Generator<string> {
+  const { repeatAfter } = settings;
   let annotationCount = 0;
   for (const opened of openAnnotations) {
     if (startsAfter(opened, line)) continue;
     const rows = [...annotationRows(opened, line, rowWidth, settings)];
     if (!rows.length) continue;
-    if (annotationCount > 0 && annotationCount % settings.repeatAfter === 0) yield formatRow('^', 0, line.text);
+    const isRepeatDue = repeatAfter > 0 && annotationCount > 0 && annotationCount % repeatAfter === 0;
+    if (isRepeatDue) yield formatRow('^', 0, line.text);
     yield* rows;
     ++annotationCount;
   }
@@ -216,7 +226,7 @@ function* annotationRows(
   // Without a caret to stand under, transformed text waits for the next line that has one.
   const firstCaret = marks.indexOf('^');
   if (firstCaret < 0 && !endsHere) return;
-  const stopOffset = endsHere ? Infinity : line.nextLineStart;
+  const stopOffset = endsHere ? undefined : line.nextLineStart;
   yield* transformRows(opened, stopOffset, column + Math.max(firstCaret, 0), rowWidth, settings);
 }
 
@@ -233,7 +243,7 @@ function* labelAndAttributeRows(
   const labelAndAttributeTexts = [labels.join(' '), ...attributes.map(([name, value]) => `${name}: ${value}`)];
   const labelColumn = column + marks.length + 1;
 
-  if (labelAndAttributeTexts.some((text) => labelColumn + countColumns(text, settings) > rowWidth)) {
+  if (rowWidth && labelAndAttributeTexts.some((text) => labelColumn + countColumns(text, settings) > rowWidth)) {
     yield formatRow('#', column, marks);
     for (const text of [...labels, ...labelAndAttributeTexts.slice(1)]) {
       yield* wrappedLabelRows(text, column, rowWidth, settings);
@@ -271,10 +281,14 @@ function countColumns(text: string, settings: RenderSettings): number {
   return renderText(text, 0, settings).columns[text.length];
 }
 
-/** Writes the transformed lines that start before a source offset and aren't written yet. */
+/**
+ * Writes the transformed lines that aren't written yet and start before `stopOffset` in the source.
+ *
+ * Without a `stopOffset`, it writes all that are left.
+ */
 function* transformRows(
   opened: OpenAnnotation,
-  stopOffset: number,
+  stopOffset: number | undefined,
   column: number,
   rowWidth: number,
   settings: RenderSettings,
@@ -282,9 +296,10 @@ function* transformRows(
   const { changedLines } = opened;
   while (opened.writtenLineCount < changedLines.length) {
     const { sourceStart, text } = changedLines[opened.writtenLineCount];
-    if (sourceStart >= stopOffset) return;
+    if (stopOffset !== undefined && sourceStart >= stopOffset) return;
     const { columns } = renderText(text, column, settings);
-    for (const [start, end] of wrapText(text, columns, rowWidth - column)) {
+    const parts = rowWidth ? wrapText(text, columns, rowWidth - column) : [[0, text.length]];
+    for (const [start, end] of parts) {
       yield formatRow('=', column, renderText(text.slice(start, end), columns[start], settings).text);
     }
     ++opened.writtenLineCount;
