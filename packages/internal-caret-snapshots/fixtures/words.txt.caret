@@ -1,0 +1,12 @@
+// words.txt
+> salt &amp; pepper
+# ^^^^ word
+#      ^^^^^ entity
+=      &
+#            ^^^^^^ word
+>
+@@ 3 lines @@
+>
+> LOUD quiet 42
+# ^^^^ word word.upper
+#      ^^^^^ word
