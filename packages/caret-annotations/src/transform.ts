@@ -37,8 +37,9 @@ interface TextLine {
   lineBreakSpan: MappedSpan | undefined;
 }
 
-/** Matches spaces and tabs at the end, but not the characters in `\s` that are shown as a symbol. */
+// Both leave out the characters of `\s` that are shown as a symbol. Dropping or adding one is a visible change.
 const regExpTrailingBlanks = /(?<![^\S\r\n\v\f\u2028\u2029\ufeff])[^\S\r\n\v\f\u2028\u2029\ufeff]+$/;
+const regExpTrailingBlanksAndLineBreaks = /(?<![^\S\r\v\f\u2028\u2029\ufeff])(?:\r\n|[^\S\r\v\f\u2028\u2029\ufeff])+$/;
 
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
@@ -129,9 +130,10 @@ function isChanged(source: string, text: string, line: TextLine, lineSpans: Mapp
   const ownStart = Math.min(Math.max(textStart, start), end);
   const ownText = text.slice(ownStart, end);
   const ownSource = source.slice(sourceStart, sourceEnd);
-  // A difference in the White_Space next to the line break isn't a change, but an added line break is.
+  // A difference in the spaces next to the line break isn't a change, but an added line break is.
   const shownText = ownText.replace(regExpTrailingBlanks, '');
-  if (shownText !== ownSource.trimEnd() && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
+  const shownSource = ownSource.replace(regExpTrailingBlanksAndLineBreaks, '');
+  if (shownText !== shownSource && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
 
   const spansBefore = lineSpans.filter((span) => span !== lineBreakSpan);
   const sourceBefore = sourceOfLine(source, spansBefore, start, ownStart);

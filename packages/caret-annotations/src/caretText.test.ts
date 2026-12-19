@@ -484,12 +484,6 @@ describe('transform rows', () => {
       expected: ['> a', '# ^ x'],
     },
     {
-      name: 'shows a form feed added before the line break',
-      source: 'a\n',
-      text: 'a\f\n',
-      expected: ['> a', '# ^ x', '= a\u240c'],
-    },
-    {
       name: 'does not show some of the trailing spaces dropped together with the line break',
       source: 'a  \nb',
       text: 'a \nb',
@@ -558,6 +552,34 @@ describe('transform rows', () => {
     },
   ])('$name', ({ source, text, map, expected }) => {
     expect(caretText(source, [mark(source, source, 'x', { text, map })])).toBe(lines(...expected));
+  });
+
+  it.each([
+    { name: 'form feed', char: '\f', shown: '\u240c' },
+    { name: 'vertical tab', char: '\v', shown: '\u240b' },
+    { name: 'NEL', char: '\u0085', shown: '\u2424' },
+    { name: 'line separator', char: '\u2028', shown: '\u2424' },
+    { name: 'byte order mark', char: '\ufeff', shown: '\u2b1a' },
+  ])('shows a $name dropped or added before a line break', ({ char, shown }) => {
+    const changeText = (source: string, text: string) => caretText(source, [mark(source, source, 'x', { text })]);
+    expect(changeText(`a${char}\r\n`, 'a\n')).toBe(lines(`> a${shown}`, '# ^^ x', '= a'));
+    expect(changeText('a\n', `a${char}\n`)).toBe(lines('> a', '# ^ x', `= a${shown}`));
+  });
+
+  it('shows a lone CR dropped before a line break', () => {
+    const source = 'a\r\r\n';
+    expect(caretText(source, [mark(source, source, 'x', { text: 'a\n' })])).toBe(lines('> a\u240d', '# ^^ x', '= a'));
+  });
+
+  it.each([
+    { name: 'space', char: ' ' },
+    { name: 'tab', char: '\t' },
+    { name: 'no-break space', char: '\u00a0' },
+  ])('does not show a $name dropped or added before a line break', ({ char }) => {
+    const rowsOf = (source: string, text: string) =>
+      caretText(source, [mark(source, source, 'x', { text })]).match(/^=.*/gm);
+    expect(rowsOf(`a${char}\r\n`, 'a\n')).toBeNull();
+    expect(rowsOf('a\n', `a${char}\n`)).toBeNull();
   });
 
   it('gives a line break that becomes a space a bare row', () => {
