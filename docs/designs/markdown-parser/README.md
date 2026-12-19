@@ -1,0 +1,299 @@
+# Markdown parser
+
+## Why
+
+cspell checks a Markdown file as one long piece of text. It skips link addresses, but otherwise treats everything alike:
+
+- Inline code and code blocks are checked like ordinary sentences, so names and commands are reported as mistakes.
+- Skipping a part of the document, such as code blocks or quotes, takes a regular expression that finds it.
+- Nothing tells cspell that a code block is TypeScript, or that a table sits in a quote.
+
+The parser is for people who write documentation in Markdown, mainly on GitHub. It's also for whatever receives its
+output. Today that's cspell. Later, it could be a cspell that hands each code block to a parser for its language, or
+that uses different settings for different parts of a document, such as French quotes in an English text.
+
+The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX well would take a parser of its own.
+
+## Overview
+
+The parser splits a Markdown file into two kinds of pieces, and tags each one:
+
+- **Text:** what people read.
+- **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML that isn't common in
+  Markdown.
+
+```markdown
+> Run `npm start` in the **server** folder.
+>
+> | Option   | Meaning    |
+> | -------- | ---------- |
+> | `--port` | Which port |
+```
+
+Here, "in the", "server" and "folder." come out as separate pieces of text, without the `>` and the `**`. The tags say
+that "server" is bold. The inline code comes out as its own piece too. Everything is tagged as sitting in a quote.
+
+People choose what's checked by filtering on the tags. The tag names here are placeholders:
+
+```js
+// Skip quotes and inline code.
+customizePlugin({ tags: { 'location.*.quote': false, 'code.inline': false } });
+```
+
+The parts:
+
+- **[Text](#text):** what people read, in small pieces, each with a tag for what it belongs to.
+- **[Locations](#locations):** where a piece sits, such as in a list in a quote.
+- **[URLs](#urls):** tagged alike, wherever they are.
+- **[Inline code](#inline-code):** tagged on its own.
+- **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
+- **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
+- **[Filtering](#filtering):** a new filter that can combine tags, first used by this parser.
+
+The decisions this rests on:
+
+- **The parser splits, and doesn't merge.** It says what each piece is and where it sits. Merging pieces again, such as
+  the parts of a word that's partly bold, is an optional later step.
+- **The Markdown is removed.** Each piece comes out as the author meant it, and can be traced to its place in the file.
+  A code block in a quote comes out without the `>` on each line. Otherwise, neither a spell checker nor another parser
+  could read it.
+- **The parser never calls another parser.** It passes a block on whole and says what it is. Whoever receives it decides
+  what to do with it, so this parser doesn't need to know which other parsers exist.
+- **The tags are useful on their own.** cspell can't hand a block to another parser yet, or choose settings by tag.
+  Until it can, people can already filter by tag.
+- **Everything that applies is checked by default.** The whole document is what this parser is for, code included. The
+  recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
+  in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
+  hand them to a parser for their language.
+- **A piece gets only its full tags.** Text in a list in a quote is tagged `location.quote.list`, and not also
+  `location.quote`. The other parsers add every level, so that a filter can look up a tag by its exact name. With
+  nesting, that list grows with the square of the depth. The filter can work out the levels itself instead.
+- **A new tag filter sits next to the current one.** People need to combine what a text is with where it sits, such as
+  "code in quotes", and the current filter can't. This parser is the first to use the new one. Nothing changes for the
+  other parsers, so the new filter can be worked out without breaking them. Each can choose it later.
+
+## Text
+
+Text is split wherever the Markdown changes:
+
+- **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the tags say that "un" is
+  bold.
+- **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted, and tagged as
+  coming from an entity.
+- **At line breaks.** Checking the spelling doesn't need whole paragraphs.
+
+To check the spelling, "unbelievable" and "café" have to be whole words again. That's up to a later step, which merges
+pieces of text that sit right next to each other in the file. It's optional, so the parts aren't lost to anyone who
+needs them. It also keeps the parser simple: rebuilding the text there takes a detailed map back to the file, for few
+words.
+
+Its tags start with `text`. The word also fits a plain text document, where nothing more is known. A filter on `text`
+then works for both.
+
+What follows is the immediate wrapper, meaning the closest thing around the text, and which part of it the text is in:
+
+- `text.heading.h2` for the words of a level 2 heading
+- `text.table.c1` for a cell in a table's first column
+- `text.link.title` for the title of a link
+- `text.quote` for a sentence in a quote
+
+The tag never looks further up. The words of a link in a heading belong to the link, and no longer to the heading.
+What's around the wrapper is up to the location. That way, people who want one kind of text need only one tag, and
+nesting matters only to those who ask for it.
+
+A paragraph isn't a wrapper. Ordinary text is just `text`, as in a plain text document. Otherwise, the tag would depend
+on how someone wrote the same thing. In this cell, both sentences are `text.table.c1`:
+
+```html
+<td>
+  This is some text.
+
+  <p>So is this.</p>
+</td>
+```
+
+## Locations
+
+A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
+is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links, and
+images are locations.
+
+Together, the two kinds of tags tell apart the text of a thing and everything inside it:
+
+```markdown
+> ## Setup
+>
+> Read this first.
+>
+> - Install the server
+```
+
+| Text               | What it is        | Where it sits               |
+| ------------------ | ----------------- | --------------------------- |
+| Setup              | `text.heading.h2` | `location.quote.heading.h2` |
+| Read this first.   | `text.quote`      | `location.quote`            |
+| Install the server | `text.list`       | `location.quote.list`       |
+
+Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in
+the quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can
+be in another language.
+
+The path keeps the order, because separate tags can't tell a list in a table from a table in a list. With the order in
+the tag, people can write that as one simple filter. The aim is to let people choose what a spell checker looks at, not
+to offer selectors as rich as the ones in CSS.
+
+A piece gets only its path, and no extra tag for each place in it. `location.quote` then reaches only quotes that aren't
+inside anything, and `location.*.quote` reaches every quote. An extra `location.quote` on a quote in a list would give
+the same words two meanings, and would add a tag for every level.
+
+A heading's level is part of the path, as in `location.heading.h2`. The words in it are also `text.heading.h2`, but only
+the path reaches the code and links in it. The path keeps the word `heading`, because `location.*.h2` alone would also
+find the title of a table's second column.
+
+A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
+so people may want to skip it, along with the code and links in it. `text.table.c1` reaches only the plain words in it.
+
+The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
+skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
+inside a normal cell, which an HTML table can have.
+
+A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The text is what people
+click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are tagged
+`text.link.text`, in `location.heading.h2.link.text`. They're often names, so people can skip them without skipping the
+sentences around them.
+
+`text.link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification.
+"Content" could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
+
+Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
+a link, such as a badge, has both in its path: `location.link.text.image.alt`.
+
+## URLs
+
+Every URL is tagged `url`, whether it's the address of a link, the address of an image, or written out in a sentence.
+The location says which one it is, so the tag doesn't repeat it. A URL in a sentence isn't tagged as text, because
+nobody reads it as words. One filter on `url` then covers them all.
+
+## Inline code
+
+Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the
+parser adds nothing more.
+
+## Embedded blocks
+
+Code blocks aren't special. Front matter, math, and the HTML blocks this parser doesn't handle itself are also pieces in
+another language, so they all work the same way.
+
+Each block carries a hint for the receiver, in the field cspell's types already have for handing text to another parser:
+
+- **File types.** The receiver should look at these first, because they say directly what the block is. An extension is
+  only a clue.
+- **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
+  right configuration is found.
+
+The code in a code block is tagged with its language, as in `code.block.content.ts`. People can then filter by language
+today, before cspell can hand a block to another parser. The language comes last because it can be any word. Everything
+before it is a fixed name, so a filter on `code.block.content` reaches all code, whatever its language.
+
+The language in the tag is the word the author wrote, such as `bash`, because that's what people see in their files. The
+parser never adds a name of its own, such as `shellscript`: people would have to know it, and it can change as cspell
+learns more names. A block with no word is just `code.block.content`, and `code.block.content & !code.block.content.*`
+picks out only those.
+
+Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content.ts`, `math.block`, and
+`frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
+choose differently for each. Someone who skips code may still want the title and description in the front matter
+checked.
+
+A piece that truly is two things gets a tag for each. GitHub shows a code block marked `math` as a formula, like `$$`,
+so it's both `math.block` and `code.block.content.math`. A filter on `math` then finds every formula.
+
+Authors can put more on a code block than its language, such as `npm2yarn` or `title="src/index.ts"`, for the tool that
+builds the page. The parser passes these on too, and people choose whether to check them. They're tagged
+`code.block.attribute`, except the title, which is `code.block.title`, because readers see it. It isn't tagged as text,
+since most titles are file paths. The parser doesn't guess which ones are sentences.
+
+A code block's file types come from the word the author put on it:
+
+| On the block | File types     | Reason                                                                 |
+| ------------ | -------------- | ---------------------------------------------------------------------- |
+| `golang`     | `go`, `golang` | Our match, then the author's word, so nothing they said is lost        |
+| `go`         | `go`           | Both are the same                                                      |
+| `mermaid`    | `mermaid`      | No match, so the author's word is the type, and users can configure it |
+| No word      | `plaintext`    | It's a block of text                                                   |
+
+The receiver's configuration decides which parser is used, because only the user knows which parsers they have. The
+order of the file types isn't meant to decide it, so this parser doesn't rely on it.
+
+## HTML
+
+The parser handles the HTML itself, from a Markdown point of view. A general HTML parser is a poor fit: a `<details>`
+section is often split into an opening piece, ordinary Markdown, and a closing piece, so no single piece is complete
+HTML.
+
+- **HTML that's commonly used in Markdown is part of the document.** The HTML tags are removed and the text stays. Where
+  Markdown has its own way to write the same thing, both are treated alike: a `<blockquote>` is a quote, and `<code>` is
+  inline code. What GitHub supports is the guide to what counts as common.
+- **For anything else, the parser follows Markdown's own structure.** If Markdown sees one block, it's passed on as one
+  block. If Markdown sees separate pieces, they stay separate.
+
+## Filtering
+
+What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The current tag
+filter was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers
+here.
+
+A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
+
+```js
+{ 'location.*.quote': false, 'code.inline & location.*.quote': true }
+```
+
+It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.*.quote & *`
+covers everything in a quote.
+
+A filter reaches everything below the tag it names, so `location.quote` covers text in `location.quote.list`. That's
+what people get today from parsers that add every level.
+
+Within a tag, a `*` works on the names between the periods:
+
+- **On its own between periods**, it stands for any number of names, or none. `location.quote.*.table` reaches a table
+  directly in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest
+  case, and could easily miss it.
+- **At the end**, it stands for everything below. `text` reaches all text, and `text.*` only the text that has something
+  after `text`, such as `text.heading.h2`. Together they pick out the thing itself: `text & !text.*` is only ordinary
+  text. Patterns in `.gitignore` files treat the middle and the end the same way.
+- **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
+  match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
+
+A `!` in front of a tag means the piece doesn't have it. This skips inline code everywhere, and quotes except for the
+lists in them:
+
+```js
+{ 'code.inline': false, 'location.*.quote & !location.*.quote.*.list': false }
+```
+
+Without it, those lists would have to be turned back on, which also turns the inline code in them back on. Skipping that
+again takes another filter for each kind of text, and one that's forgotten is hard to notice.
+
+There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
+If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
+`location.table.{c1,h1}`.
+
+When more than one filter matches a piece:
+
+1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
+   counts here, and so does a tag with `!`.
+2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
+   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & code.inline` is
+   applied before `location.quote & *`. Inside a name it counts as usual, so `comment.*` has two.
+3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
+   same way.
+
+Two patterns for the same tag, such as `comment.b*` and `comment.*`, are an exception: the longer one is applied, as
+today. There, the longer one really is more specific.
+
+A `*` with nothing else is used only when no other filter matches.
+
+The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people
+can put any word on a block, so there's no complete list.

@@ -17,3 +17,4 @@ A design lives in a folder here, or in its package's folder when the package wil
 | Feature                                                                     | Description                                                                                   |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | [Caret annotations](../../packages/caret-annotations/docs/design/README.md) | A file format and a library for visualizing the output of parsers, grammars, colorizers, etc. |
+| [Markdown parser](./markdown-parser/README.md)                              | Split a Markdown file into small pieces of text and embedded blocks, and tag each one.        |
