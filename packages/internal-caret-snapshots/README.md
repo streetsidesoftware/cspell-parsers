@@ -29,7 +29,7 @@ testCaretFiles(plugin.getParser('javascript-strings-comments'), new URL('../fixt
 ```
 
 Each file in the folder gets a test. Its caret file is next to it: `component.jsx` has `component.jsx.caret`. Folders
-inside the folder aren't read.
+inside the folder aren't read, and a fixture outside the folders you pass isn't tested.
 
 The tests fail when:
 
