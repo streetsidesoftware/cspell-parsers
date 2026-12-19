@@ -1,0 +1,22 @@
+---
+title: MDX page
+---
+
+import { Chart, Note } from '../components/chart.js'
+export const year = 2026
+
+# Last year’s {props.name}
+
+<Note type="warning">
+  Some **bold** text, and {`a template ${year}`}.
+</Note>
+
+<Chart data={[1, 2, 3]} render={(x) => <b>{x * 2}</b>} /> in a *sentence*.
+
+{/* a comment */}
+
+- item <Inline a={{ b: '}' }}>text</Inline>
+
+```jsx live
+<Chart />
+```

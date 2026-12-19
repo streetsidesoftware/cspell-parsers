@@ -1,0 +1,18 @@
+ignorePaths:
+  - node_modules
+  - fixtures
+  - dist
+words:
+  - commonmark
+  - eacute
+  - emnapi
+  - iovs
+  - mdast
+  - napi
+  - satteri
+  - Sätteri
+ignoreWords:
+  # Pieces of words in tests
+  - believ
+  - onetwo
+  - unbelievé

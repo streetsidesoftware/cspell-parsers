@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // `dom` declares `WebAssembly`, which `@types/node` doesn't.
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["fixtures/**"]
+}
