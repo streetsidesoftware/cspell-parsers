@@ -1,22 +1,13 @@
 # Caret annotations
 
-## Why
+## What
 
-A parser, a TextMate grammar, a colorizer or a compiler's tokenizer decides which parts of a file it annotates, what
-text they become, and what they're labeled. Nobody can see that for a whole file today:
+The package `@streetsidesoftware/caret-annotations` shows what a tool made of a source file, as text that people can
+read. The tool can be a parser, a TextMate grammar, a colorizer or a compiler's tokenizer. The package has three parts:
 
-- **Tests only show what someone thought to check.** If a parser misses a comment or gives it the wrong tag, no test
-  fails unless it looks for that piece.
-- **A review can't show what a change does.** The diff shows the parser's code, not which text is now checked
-  differently. The same goes for a change to a tag filter or a grammar.
-- **Users can't see how a tool reads their own files.** Someone who wants to know how cspell reads their Markdown or
-  code has no way to look.
-
-Grammar repositories such as `hunspell.tmLanguage` and `avro.tmLanguage` already write snapshots of a grammar's scopes,
-each with its own copy of the code. The format there is a good start, but it can't show text that a tool changes, an
-annotation that runs over several lines, or long lines.
-
-## Overview
+- **A file format,** `.caret`, defined in [The caret file format](../format.md).
+- **A library** that takes a source and its annotations, and returns the text of a caret file.
+- **A TextMate grammar** that colors caret files.
 
 A caret file is a visual snapshot of annotated text. Each source line is followed by marks under the text each
 annotation covers, its labels, and the text it becomes when that differs:
@@ -34,10 +25,25 @@ annotation covers, its labels, and the text it becomes when that differs:
 #                                   ^ text
 ```
 
-The format is defined in [The caret file format](../format.md). This document records the decisions behind it and
-behind the package, `@streetsidesoftware/caret-annotations`: a library that takes a source and its annotations and
-returns the text of a caret file. A test compares that text with a stored file, and a pull request's diff shows what
-changed.
+A test compares the library's text with a stored file, and a pull request's diff shows what changed.
+
+This document records the decisions behind the format and the package.
+
+## Why
+
+Each of these tools decides which parts of a file it annotates, what text they become, and what they're labeled. Nobody
+can see that for a whole file today:
+
+- **Tests only show what someone thought to check.** If a parser misses a comment or gives it the wrong tag, no test
+  fails unless it looks for that piece.
+- **A review can't show what a change does.** The diff shows the parser's code, not which text is now checked
+  differently. The same goes for a change to a tag filter or a grammar.
+- **Users can't see how a tool reads their own files.** Someone who wants to know how cspell reads their Markdown or
+  code has no way to look.
+
+Grammar repositories such as `hunspell.tmLanguage` and `avro.tmLanguage` already write snapshots of a grammar's scopes,
+each with its own copy of the code. The format there is a good start, but it can't show text that a tool changes, an
+annotation that runs over several lines, or long lines.
 
 ## Decisions
 
