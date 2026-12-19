@@ -7,7 +7,11 @@ export interface LineSpan {
   next: number;
 }
 
-/** Splits a text at `\n` and `\r\n`. A trailing line break doesn't start another line. */
+/**
+ * Splits a text at `\n` and `\r\n`.
+ *
+ * A trailing line break doesn't start another line.
+ */
 export function* splitLines(text: string): Generator<LineSpan> {
   let start = 0;
   while (start < text.length) {

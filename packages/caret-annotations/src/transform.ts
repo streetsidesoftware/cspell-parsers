@@ -9,7 +9,11 @@ export interface TransformedLine {
 }
 
 export interface Transform {
-  /** The source offset of the first emitted character. The end of the range when nothing is emitted. */
+  /**
+   * The source offset of the first emitted character.
+   *
+   * When nothing is emitted, it's the end of the range.
+   */
   emittedStart: number;
   /** The source offset after the last emitted character. */
   emittedEnd: number;
@@ -87,7 +91,7 @@ function* changedLines(source: string, text: string, spans: MappedSpan[]): Gener
   }
 }
 
-/** The source from the first character the transformed line comes from to the last. */
+/** Returns the source from the first character the transformed line comes from to the last. */
 function sourceOfLine(source: string, lineSpans: MappedSpan[], textStart: number, textEnd: number): string {
   const first = lineSpans.find(hasSource);
   const last = lineSpans.findLast(hasSource);
@@ -96,7 +100,11 @@ function sourceOfLine(source: string, lineSpans: MappedSpan[], textStart: number
   return source.slice(sourceOffset(first, textStart), end);
 }
 
-/** The source offset a text offset comes from. A span that isn't one to one can't be split, so it gives its start. */
+/**
+ * Returns the source offset a text offset comes from.
+ *
+ * A span that isn't one to one can't be split, so every offset in it comes from its start.
+ */
 function sourceOffset(span: MappedSpan, textOffset: number): number {
   return span.sourceStart + (span.isOneToOne ? Math.max(textOffset - span.textStart, 0) : 0);
 }

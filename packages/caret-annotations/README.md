@@ -43,7 +43,7 @@ The snapshot is:
 =          café
 ```
 
-It returns text. Writing files is up to the caller, such as a test runner's file snapshots:
+The function returns text. Writing files is up to the caller, such as a test runner's file snapshots:
 
 ```ts
 await expect(snapshot).toMatchFileSnapshot('snapshots/example.ts.caret');
@@ -65,8 +65,8 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 | Option         | Default     | Meaning                                                                        |
 | -------------- | ----------- | ------------------------------------------------------------------------------ |
-| `startLine`    | `1`         | The number of the text's first line in its source.                             |
-| `fromLine`     | `startLine` | The first line the snapshot covers. Lines before the text show as omitted.     |
+| `startLine`    | `1`         | The number the source's first line has in its file.                            |
+| `fromLine`     | `startLine` | The first line the snapshot covers. Lines before the source show as omitted.   |
 | `header`       |             | Text to write before the snapshot, as `//` comments.                           |
 | `tabWidth`     | `4`         | The number of columns between tab stops.                                       |
 | `collapse`     | `true`      | Omit the source lines that have no annotations.                                |

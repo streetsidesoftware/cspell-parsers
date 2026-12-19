@@ -1,6 +1,10 @@
 /** A piece of the source text, and what to show for it. */
 export interface Annotation {
-  /** Where the annotation is in the text, as `[start, end]` offsets in UTF-16 code units. The end is exclusive. */
+  /**
+   * Where the annotation is in the source.
+   *
+   * The values are `[start, end]` offsets in UTF-16 code units. The end is exclusive.
+   */
   readonly range: readonly [start: number, end: number];
 
   /** The text the range is transformed into, when it differs from the source. */
@@ -14,6 +18,8 @@ export interface Annotation {
    *
    * A `0, 0` pair says that the next pair isn't a copy of the source, even when its two lengths are equal.
    *
+   * The last pair can be left out when it copies the rest of the source.
+   *
    * Without a map, the whole range becomes the whole text.
    */
   readonly map?: readonly number[] | undefined;
@@ -25,16 +31,24 @@ export interface Annotation {
   readonly attributes?: Readonly<Record<string, string>> | undefined;
 }
 
-/** Chooses how characters are shown. A `Map` is one. */
+/**
+ * Chooses how characters are shown.
+ *
+ * Any object with a `get` method works, such as a `Map`.
+ */
 export interface ReplacementMap {
-  /** Returns what to show for the character, or `undefined` for the standard replacement. */
+  /**
+   * Returns what to show for the character, or `undefined` for the standard replacement.
+   *
+   * The character is a single code point.
+   */
   get(char: string): string | undefined;
 }
 
 /** The options of `caretText`. */
 export interface CaretTextOptions {
   /**
-   * The number of the text's first line in its source.
+   * The number the source's first line has in its file.
    *
    * @default 1
    */
@@ -49,7 +63,11 @@ export interface CaretTextOptions {
    */
   fromLine?: number | undefined;
 
-  /** Text to write before the snapshot, such as the path of the source. Each line of it becomes a `//` comment. */
+  /**
+   * Text to write before the snapshot, such as the path of the source.
+   *
+   * Each line of it becomes a `//` comment.
+   */
   header?: string | undefined;
 
   /**

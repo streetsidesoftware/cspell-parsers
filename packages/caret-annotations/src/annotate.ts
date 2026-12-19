@@ -2,7 +2,7 @@ import type { LineSpan } from './lines.ts';
 import { splitLines } from './lines.ts';
 import type { RenderSettings } from './render.ts';
 import { formatRow, renderText } from './render.ts';
-import type { TransformedLine } from './transform.ts';
+import type { Transform } from './transform.ts';
 import { readTransform } from './transform.ts';
 import type { Annotation } from './types.ts';
 
@@ -13,14 +13,11 @@ export interface AnnotatedLine {
 }
 
 /** An annotation that still has rows to write. */
-interface OpenAnnotation {
+interface OpenAnnotation extends Transform {
   annotation: Annotation;
   start: number;
   /** The end of the range, before any line breaks it ends with. */
   end: number;
-  emittedStart: number;
-  emittedEnd: number;
-  changedLines: TransformedLine[];
   /** How many of `changedLines` are written already. */
   changedLinesWritten: number;
 }
@@ -32,7 +29,11 @@ interface PlacedLine extends LineSpan {
   isLast: boolean;
 }
 
-/** Writes the rows of each source line. Takes an annotation only when it reaches the line where it starts. */
+/**
+ * Writes the rows of each source line.
+ *
+ * Reads the annotations as it goes, one past those that start on the line it returns.
+ */
 export function* annotateLines(
   source: string,
   annotations: Iterable<Annotation>,
@@ -60,6 +61,7 @@ export function* annotateLines(
 function openAnnotation(source: string, annotation: Annotation): OpenAnnotation {
   const [start, rangeEnd] = annotation.range;
   let end = rangeEnd;
+  if (end > start && source[end - 1] === '\r' && source[end] === '\n') --end;
   while (end > start && source[end - 1] === '\n') {
     --end;
     if (end > start && source[end - 1] === '\r') --end;
@@ -98,14 +100,18 @@ function* labelAndAttributeRows(
   settings: RenderSettings,
 ): Generator<string> {
   const { labels, attributes = {} } = annotation;
-  const render = (text: string) => renderText(text, 0, settings).text;
-
-  yield formatRow('#', column, `${marks} ${labels.map(render).join(' ')}`);
+  const shownLabels = labels.map((label) => renderLabel(label, settings));
+  yield formatRow('#', column, `${marks} ${shownLabels.join(' ')}`);
 
   const labelColumn = column + marks.length + 1;
   for (const [name, value] of Object.entries(attributes)) {
-    yield formatRow('#', labelColumn, `${render(name)}: ${render(value)}`);
+    yield formatRow('#', labelColumn, `${renderLabel(name, settings)}: ${renderLabel(value, settings)}`);
   }
+}
+
+/** Renders a label, or the name or value of an attribute. */
+function renderLabel(text: string, settings: RenderSettings): string {
+  return renderText(text, 0, settings).text;
 }
 
 /** Writes the transformed lines that start before a source offset and aren't written yet. */
@@ -139,7 +145,11 @@ function endsOnLine(item: OpenAnnotation, line: PlacedLine): boolean {
   return line.isLast || item.end < line.next;
 }
 
-/** Returns the column of a source offset. An offset in or after the line break is at the end of the line. */
+/**
+ * Returns the column of a source offset.
+ *
+ * An offset in or after the line break is at the end of the line.
+ */
 function columnAt(line: PlacedLine, offset: number): number {
   return line.columns[Math.min(offset, line.end) - line.start];
 }

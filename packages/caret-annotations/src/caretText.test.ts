@@ -242,6 +242,21 @@ describe('caret rows', () => {
     );
   });
 
+  it.each<{ name: string; annotation: Annotation; expected: string[] }>([
+    {
+      name: 'a range of only the CR',
+      annotation: { range: [2, 3], labels: ['x'] },
+      expected: ['> ab', '#   ^ x', '>', '> cd'],
+    },
+    {
+      name: 'a range that ends after the CR of an empty line',
+      annotation: { range: [1, 5], labels: ['x'], attributes: { name: 'value' } },
+      expected: ['> ab', '#  ^ x', '#    name: value', '>', '> cd'],
+    },
+  ])('ends before a CRLF that the range splits: $name', ({ annotation, expected }) => {
+    expect(caretText('ab\r\n\r\ncd', [annotation])).toBe(lines(...expected));
+  });
+
   it('gives an empty line inside a range no row', () => {
     const source = 'ab\n\ncd\n';
     expect(caretText(source, [mark(source, 'b\n\ncd\n', 'text')])).toBe(
@@ -276,6 +291,11 @@ describe('caret rows', () => {
     expect(caretText(source, [string])).toBe(lines('> """', '# --- \\', '> ab', '# ^^ \\', '> """', '# --- string'));
   });
 
+  it('does not count inserted text as an emitted character', () => {
+    const annotation: Annotation = { range: [0, 3], text: 'xab', map: [0, 1, 1, 0, 2, 2], labels: ['text'] };
+    expect(caretText('"ab', [annotation])).toBe(lines('> "ab', '# -^^ text', '=  xab'));
+  });
+
   it('marks everything as skipped when nothing is emitted', () => {
     expect(caretText('abc', [{ range: [0, 3], text: '', labels: ['ignored'] }])).toBe(lines('> abc', '# --- ignored'));
   });
@@ -289,6 +309,12 @@ describe('caret rows', () => {
 describe('transform rows', () => {
   it('writes no row for text that equals its source', () => {
     expect(caretText('abc', [{ range: [0, 3], text: 'abc', labels: ['text'] }])).toBe(lines('> abc', '# ^^^ text'));
+  });
+
+  it('writes no row for several lines that equal their source', () => {
+    expect(caretText('ab\ncd', [{ range: [0, 5], text: 'ab\ncd', labels: ['text'] }])).toBe(
+      lines('> ab', '# ^^ \\', '> cd', '# ^^ text'),
+    );
   });
 
   it('writes a row for a pair of equal lengths that changes the text', () => {

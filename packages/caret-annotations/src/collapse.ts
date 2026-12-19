@@ -1,6 +1,6 @@
 import type { AnnotatedLine } from './annotate.ts';
 
-export interface CollapseSettings {
+interface CollapseSettings {
   collapse: boolean;
   contextLines: number;
   /** The number of lines before the first one that the caller left out. */
