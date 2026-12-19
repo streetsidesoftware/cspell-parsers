@@ -1614,7 +1614,7 @@ describe('wrapping', () => {
     );
   });
 
-  test('an annotation over two parts', () => {
+  test('an annotation over two line segments', () => {
     assert.equal(
       caret(source, [mark(source, 'comment and', 'text')], options),
       unindent`\
@@ -1723,7 +1723,7 @@ describe('wrapping', () => {
     );
   });
 
-  test('a mask and a repeat for each part', () => {
+  test('a mask and a repeat for each line segment', () => {
     const annotations = [mark(source, 'Read', 'a'), mark(source, 'every', 'b'), mark(source, 'string', 'c')];
     assert.equal(
       caret(source, annotations, { ...options, showMask: true, annotationsPerSourceLine: 1 }),
