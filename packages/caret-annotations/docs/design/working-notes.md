@@ -100,7 +100,8 @@ function caretLines(
 
 ### Open questions
 
-- What happens with bad input, such as a range outside its chunk or a map that doesn't add up to its range.
+- What happens with bad input, such as a range outside its chunk, a map that doesn't add up to its range, or an offset
+  inside a surrogate pair.
 - How an empty range, such as an insertion point, is shown. The format doesn't say yet.
 - Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
 - Whether each line returned ends with `\n`.
@@ -126,11 +127,12 @@ interface Annotation {
 }
 ```
 
-- Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. So a
-  caller can pass cspell's values as they are.
+- Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
+  the text is the whole file, a caller can pass cspell's values as they are. For a later piece, it subtracts the piece's
+  offset in the file from `range`.
 - A grammar token gives a `range` and its scopes as `labels`.
-- A cspell `ParsedText` gives `range`, `text` and `map` as they are, its tags as `labels`, and anything else, such as
-  `delegate`, as `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
+- A cspell `ParsedText` gives `range`, `text` and `map`, its tags as `labels`, and anything else, such as `delegate`, as
+  `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
 - In cspell's map, a pair of two zeros means the next pair isn't verbatim, even when its two lengths are equal. See the
   doc comment of `SourceMap` in `@cspell/cspell-types`.
 
