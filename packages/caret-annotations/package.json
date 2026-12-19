@@ -29,8 +29,11 @@
   "scripts": {
     "build": "tsdown",
     "clean": "shx rm -rf dist coverage",
-    "test": "vitest run",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@streetsidesoftware/test-each": "^1.2.0"
   },
   "engines": {
     "node": ">=22.18.0"

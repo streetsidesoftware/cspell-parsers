@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { testFor } from '@streetsidesoftware/test-each';
 
 import type { AnnotatedLine } from './annotate.ts';
 import { writeLines } from './collapse.ts';
@@ -7,7 +10,7 @@ const defaults = { collapse: true, contextLines: 1, omittedLinesBefore: 0 };
 
 describe('writeLines', () => {
   // In `lines`, an uppercase letter is a line with a row under it.
-  it.each([
+  testFor([
     { name: 'nothing for no lines', lines: '', settings: {}, expected: '' },
     { name: 'a single line without rows', lines: 'a', settings: {}, expected: 'a' },
     { name: 'a marker for two lines without rows', lines: 'ab', settings: {}, expected: '@@ 2 lines @@' },
@@ -83,14 +86,14 @@ describe('writeLines', () => {
       expected: '@@ 3 lines @@,a,b',
     },
   ])('writes $name', ({ lines, settings, expected }) => {
-    expect([...writeLines(annotatedLines(lines), { ...defaults, ...settings })].join(',')).toBe(expected);
+    assert.equal([...writeLines(annotatedLines(lines), { ...defaults, ...settings })].join(','), expected);
   });
 
-  it('writes a line and its rows before it reads the next line', () => {
+  test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
     const written = writeLines(recordReads(annotatedLines('aBcdE'), read), defaults);
-    expect(take(written, 3)).toEqual(['a', 'B', '# B']);
-    expect(read).toEqual(['a', 'B']);
+    assert.deepEqual(take(written, 3), ['a', 'B', '# B']);
+    assert.deepEqual(read, ['a', 'B']);
   });
 });
 

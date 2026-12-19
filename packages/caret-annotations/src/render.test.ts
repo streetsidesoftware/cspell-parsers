@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { testFor } from '@streetsidesoftware/test-each';
 
 import type { RenderSettings } from './render.ts';
 import { formatRow, renderText } from './render.ts';
@@ -6,7 +9,7 @@ import { formatRow, renderText } from './render.ts';
 const defaults: RenderSettings = { tabWidth: 4, replacements: undefined };
 
 describe('renderText', () => {
-  it.each([
+  testFor([
     { name: 'an empty text', text: '', shown: '', columns: [0] },
     { name: 'plain text', text: 'a b', shown: 'a b', columns: [0, 1, 2, 3] },
     { name: 'trailing spaces', text: 'a ', shown: 'a ', columns: [0, 1, 2] },
@@ -29,18 +32,18 @@ describe('renderText', () => {
     { name: 'a spacing mark', text: '\u0903', shown: '\u25cc\u0903', columns: [0, 1] },
     { name: 'an enclosing mark', text: '\u20dd', shown: '\u25cc\u20dd', columns: [0, 1] },
   ])('renders $name', ({ text, shown, columns }) => {
-    expect(renderText(text, 0, defaults)).toEqual({ text: shown, columns });
+    assert.deepEqual(renderText(text, 0, defaults), { text: shown, columns });
   });
 
-  it('counts columns and tab stops from the start column', () => {
-    expect(renderText('a\tb', 5, defaults)).toEqual({ text: 'a  b', columns: [5, 6, 8, 9] });
+  test('counts columns and tab stops from the start column', () => {
+    assert.deepEqual(renderText('a\tb', 5, defaults), { text: 'a  b', columns: [5, 6, 8, 9] });
   });
 
-  it('expands tabs to the tab width', () => {
-    expect(renderText('a\tb', 0, { ...defaults, tabWidth: 2 })).toEqual({ text: 'a b', columns: [0, 1, 2, 3] });
+  test('expands tabs to the tab width', () => {
+    assert.deepEqual(renderText('a\tb', 0, { ...defaults, tabWidth: 2 }), { text: 'a b', columns: [0, 1, 2, 3] });
   });
 
-  it.each([
+  testFor([
     { name: 'a replaced character', text: 'ab', char: 'a', replacement: 'x', shown: 'xb', columns: [0, 1, 2] },
     { name: 'a longer replacement', text: 'ab', char: 'a', replacement: '<a>', shown: '<a>b', columns: [0, 3, 4] },
     {
@@ -71,18 +74,18 @@ describe('renderText', () => {
     },
   ])('uses the replacement map for $name', ({ text, char, replacement, shown, columns }) => {
     const replacements = new Map([[char, replacement]]);
-    expect(renderText(text, 0, { ...defaults, replacements })).toEqual({ text: shown, columns });
+    assert.deepEqual(renderText(text, 0, { ...defaults, replacements }), { text: shown, columns });
   });
 });
 
 describe('formatRow', () => {
-  it.each([
+  testFor([
     { name: 'text at the first column', prefix: '>', column: 0, text: 'ab', expected: '> ab' },
     { name: 'text at a later column', prefix: '#', column: 3, text: '^^', expected: '#    ^^' },
     { name: 'text without its trailing whitespace', prefix: '=', column: 1, text: 'a \u00a0\u3000', expected: '=  a' },
     { name: 'only the prefix for an empty text', prefix: '>', column: 0, text: '', expected: '>' },
     { name: 'only the prefix for whitespace', prefix: '=', column: 4, text: '  ', expected: '=' },
   ])('writes $name', ({ prefix, column, text, expected }) => {
-    expect(formatRow(prefix, column, text)).toBe(expected);
+    assert.equal(formatRow(prefix, column, text), expected);
   });
 });
