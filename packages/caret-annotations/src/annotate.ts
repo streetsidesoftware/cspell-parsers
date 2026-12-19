@@ -31,14 +31,14 @@ export interface AnnotateSettings extends RenderSettings {
 
 /** A source line and the rows under it, as they're written. */
 export interface AnnotatedLine {
-  /** The parts the line is split into, or a single part when it isn't wrapped. */
-  parts: AnnotatedPart[];
+  /** The line segments that the line is split into, or a single one when it isn't wrapped. */
+  lineSegments: AnnotatedLineSegment[];
   /** Whether there are any marks, for an annotation or the mask. */
   hasMarks: boolean;
 }
 
-/** A part of a source line, with its prefix, and the rows under it. */
-interface AnnotatedPart {
+/** A line segment, with its prefix, and the rows under it. */
+interface AnnotatedLineSegment {
   text: string;
   rows: string[];
 }
@@ -55,18 +55,18 @@ interface OpenAnnotation extends Transform {
 }
 
 /**
- * A part of a source line, with what's needed to place rows under it.
+ * A piece of a source line, cut to fit the width, with what's needed to place rows under it.
  *
- * A line that isn't wrapped is a single part.
+ * A line that isn't wrapped is a single line segment.
  */
-interface LinePart extends RenderedText {
-  /** The part without the line break. */
+interface LineSegment extends RenderedText {
+  /** The line segment without the line break. */
   range: TextRange;
-  /** The start of the next part, or of the next line after the last part. */
+  /** The start of the next line segment, or of the next line after the last one. */
   nextStart: number;
-  /** An annotation ends in this part when its end is at most this offset. */
+  /** An annotation ends in this line segment when its end is at most this offset. */
   maxAnnotationEnd: number;
-  /** Whether this is the last part of the last line. */
+  /** Whether this is the last line segment of the last line. */
   endsSource: boolean;
 }
 
@@ -96,20 +96,23 @@ export function* annotateLines(
     }
 
     const mask = settings.showMask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
-    const annotatedParts: AnnotatedPart[] = [];
+    const lineSegments: AnnotatedLineSegment[] = [];
     let hasMarks = false;
 
-    for (const part of lineParts(source, line, rowWidth, settings)) {
-      const text = formatRow(annotatedParts.length ? '|' : '>', 0, part.text);
-      const rows = [...maskRow(mask, line, part), ...rowsUnder(openAnnotations, part, rowWidth, settings)];
-      annotatedParts.push({ text, rows });
+    for (const lineSegment of splitIntoLineSegments(source, line, rowWidth, settings)) {
+      const text = formatRow(lineSegments.length ? '|' : '>', 0, lineSegment.text);
+      const rows = [
+        ...maskRow(mask, line, lineSegment),
+        ...rowsUnder(openAnnotations, lineSegment, rowWidth, settings),
+      ];
+      lineSegments.push({ text, rows });
       hasMarks ||= rows.length > 0;
       openAnnotations = openAnnotations.filter(
-        (openAnnotation) => startsAfter(openAnnotation, part) || !endsInPart(openAnnotation, part),
+        (openAnnotation) => startsAfter(openAnnotation, lineSegment) || !endsInLineSegment(openAnnotation, lineSegment),
       );
     }
 
-    yield { parts: annotatedParts, hasMarks };
+    yield { lineSegments, hasMarks };
   }
 }
 
@@ -119,7 +122,7 @@ function rowWidthOf(lineIndex: number, settings: AnnotateSettings): number {
   return Math.max(lineWrappingWidth - lineNumberMarginWidthAt(lineIndex) - prefixWidth, 1);
 }
 
-function renderLine(source: string, line: Line, settings: RenderSettings): LinePart {
+function renderLine(source: string, line: Line, settings: RenderSettings): LineSegment {
   const { range, nextLineStart } = line;
   return {
     ...renderText(source.slice(...range), 0, settings),
@@ -130,17 +133,22 @@ function renderLine(source: string, line: Line, settings: RenderSettings): LineP
   };
 }
 
-/** Splits a line into parts that leave room for labels. */
-function* lineParts(source: string, line: LinePart, rowWidth: number, settings: AnnotateSettings): Generator<LinePart> {
+/** Splits a line into line segments that leave room for labels. */
+function* splitIntoLineSegments(
+  source: string,
+  line: LineSegment,
+  rowWidth: number,
+  settings: AnnotateSettings,
+): Generator<LineSegment> {
   const lineStart = line.range[0];
   const sourceText = source.slice(...line.range);
-  const parts = wrapText(sourceText, line, rowWidth - Math.max(settings.labelMarginWidth, continuationWidth));
-  if (parts.length === 1) {
+  const ranges = wrapText(sourceText, line, rowWidth - Math.max(settings.labelMarginWidth, continuationWidth));
+  if (ranges.length === 1) {
     yield line;
     return;
   }
 
-  for (const [start, end] of parts) {
+  for (const [start, end] of ranges) {
     const startColumn = line.columns[start];
     const startOffset = line.offsets[start];
     const isEnd = end === sourceText.length;
@@ -156,29 +164,29 @@ function* lineParts(source: string, line: LinePart, rowWidth: number, settings: 
   }
 }
 
-/** Writes the rows of each annotation on a part, with the part repeated between them. */
+/** Writes the rows of each annotation on a line segment, with the line segment repeated between them. */
 function* rowsUnder(
   openAnnotations: OpenAnnotation[],
-  part: LinePart,
+  lineSegment: LineSegment,
   rowWidth: number,
   settings: AnnotateSettings,
 ): Generator<string> {
   const { annotationsPerSourceLine } = settings;
   let annotationCount = 0;
   for (const openAnnotation of openAnnotations) {
-    if (startsAfter(openAnnotation, part)) continue;
-    const rows = [...annotationRows(openAnnotation, part, rowWidth, settings)];
+    if (startsAfter(openAnnotation, lineSegment)) continue;
+    const rows = [...annotationRows(openAnnotation, lineSegment, rowWidth, settings)];
     if (!rows.length) continue;
     const isRepeatDue =
       annotationsPerSourceLine > 0 && annotationCount > 0 && annotationCount % annotationsPerSourceLine === 0;
-    if (isRepeatDue) yield formatRow('^', 0, part.text);
+    if (isRepeatDue) yield formatRow('^', 0, lineSegment.text);
     yield* rows;
     ++annotationCount;
   }
 }
 
 /** Returns for each code unit of a line whether an annotation emits it. */
-function emittedOnLine(openAnnotations: OpenAnnotation[], line: LinePart): boolean[] {
+function emittedOnLine(openAnnotations: OpenAnnotation[], line: LineSegment): boolean[] {
   const [lineStart, lineEnd] = line.range;
   const isEmitted = new Array<boolean>(lineEnd - lineStart).fill(false);
   for (const { emittedRanges, passedRangeCount } of openAnnotations) {
@@ -190,13 +198,13 @@ function emittedOnLine(openAnnotations: OpenAnnotation[], line: LinePart): boole
   return isEmitted;
 }
 
-/** Writes the row for a part of a line's mask, when there's anything to show. */
-function* maskRow(mask: boolean[], line: LinePart, part: LinePart): Generator<string> {
-  const [start, end] = part.range;
-  const partOffset = start - line.range[0];
+/** Writes the row for a line segment of a line's mask, when there's anything to show. */
+function* maskRow(mask: boolean[], line: LineSegment, lineSegment: LineSegment): Generator<string> {
+  const [start, end] = lineSegment.range;
+  const lineSegmentOffset = start - line.range[0];
   let marks = '';
   for (let i = 0; i < end - start; ++i) {
-    marks += (mask[partOffset + i] ? '-' : ' ').repeat(part.columns[i + 1] - part.columns[i]);
+    marks += (mask[lineSegmentOffset + i] ? '-' : ' ').repeat(lineSegment.columns[i + 1] - lineSegment.columns[i]);
   }
   if (marks.trim()) yield formatRow('#', 0, marks);
 }
@@ -215,19 +223,19 @@ function toOpenAnnotation(source: string, annotation: Annotation): OpenAnnotatio
 
 function* annotationRows(
   openAnnotation: OpenAnnotation,
-  part: LinePart,
+  lineSegment: LineSegment,
   rowWidth: number,
   settings: RenderSettings,
 ): Generator<string> {
   const [start, end] = openAnnotation.range;
-  const [partStart, partEnd] = part.range;
+  const [lineSegmentStart, lineSegmentEnd] = lineSegment.range;
   const isEmpty = start === end;
-  const markedRange: TextRange = [Math.max(start, partStart), Math.min(end, partEnd)];
+  const markedRange: TextRange = [Math.max(start, lineSegmentStart), Math.min(end, lineSegmentEnd)];
   if (!isEmpty && markedRange[0] >= markedRange[1]) return;
 
-  const marks = isEmpty ? '^' : marksUnder(openAnnotation, part, markedRange);
-  const column = columnAt(part, markedRange[0]);
-  const endsHere = endsInPart(openAnnotation, part);
+  const marks = isEmpty ? '^' : marksUnder(openAnnotation, lineSegment, markedRange);
+  const column = columnAt(lineSegment, markedRange[0]);
+  const endsHere = endsInLineSegment(openAnnotation, lineSegment);
 
   if (endsHere) {
     yield* labelAndAttributeRows(openAnnotation.annotation, marks, column, rowWidth, settings);
@@ -235,10 +243,10 @@ function* annotationRows(
     yield formatRow('#', column, `${marks} \\`);
   }
 
-  // Without a caret to stand under, transformed text waits for the next part that has one.
+  // Without a caret to stand under, transformed text waits for the next line segment that has one.
   const firstCaret = marks.indexOf('^');
   if (firstCaret < 0 && !endsHere) return;
-  const stopOffset = endsHere ? undefined : part.nextStart;
+  const stopOffset = endsHere ? undefined : lineSegment.nextStart;
   yield* transformedTextRows(openAnnotation, stopOffset, column + Math.max(firstCaret, 0), rowWidth, settings);
 }
 
@@ -302,8 +310,8 @@ function* transformedTextRows(
   }
 }
 
-/** Returns the marks under a part of a line. */
-function marksUnder(openAnnotation: OpenAnnotation, part: LinePart, markedRange: TextRange): string {
+/** Returns the marks under a line segment. */
+function marksUnder(openAnnotation: OpenAnnotation, lineSegment: LineSegment, markedRange: TextRange): string {
   const { emittedRanges } = openAnnotation;
   const [start, end] = markedRange;
   while (
@@ -321,26 +329,26 @@ function marksUnder(openAnnotation: OpenAnnotation, part: LinePart, markedRange:
   }
 
   return (
-    '-'.repeat(columnAt(part, caretStart) - columnAt(part, start)) +
-    '^'.repeat(columnAt(part, caretEnd) - columnAt(part, caretStart)) +
-    '-'.repeat(columnAt(part, end) - columnAt(part, caretEnd))
+    '-'.repeat(columnAt(lineSegment, caretStart) - columnAt(lineSegment, start)) +
+    '^'.repeat(columnAt(lineSegment, caretEnd) - columnAt(lineSegment, caretStart)) +
+    '-'.repeat(columnAt(lineSegment, end) - columnAt(lineSegment, caretEnd))
   );
 }
 
-function endsInPart(openAnnotation: OpenAnnotation, part: LinePart): boolean {
-  return part.endsSource || openAnnotation.range[1] <= part.maxAnnotationEnd;
+function endsInLineSegment(openAnnotation: OpenAnnotation, lineSegment: LineSegment): boolean {
+  return lineSegment.endsSource || openAnnotation.range[1] <= lineSegment.maxAnnotationEnd;
 }
 
-function startsAfter(openAnnotation: OpenAnnotation, part: LinePart): boolean {
-  return !part.endsSource && openAnnotation.range[0] >= part.nextStart;
+function startsAfter(openAnnotation: OpenAnnotation, lineSegment: LineSegment): boolean {
+  return !lineSegment.endsSource && openAnnotation.range[0] >= lineSegment.nextStart;
 }
 
 /**
  * Returns the column of a source offset.
  *
- * An offset in or after the line break is at the end of the part.
+ * An offset in or after the line break is at the end of the line segment.
  */
-function columnAt(part: LinePart, offset: number): number {
-  const [start, end] = part.range;
-  return part.columns[Math.min(offset, end) - start];
+function columnAt(lineSegment: LineSegment, offset: number): number {
+  const [start, end] = lineSegment.range;
+  return lineSegment.columns[Math.min(offset, end) - start];
 }

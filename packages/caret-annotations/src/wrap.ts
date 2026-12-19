@@ -7,16 +7,16 @@ const regExpStartsWithMark = /^\p{Mark}/v;
 const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
 
 /**
- * Splits a line of text into parts that fit in a number of columns.
+ * Splits a line of text into line segments that fit in a number of columns.
  *
- * A part ends at the last place that fits:
+ * A line segment ends at the last place that fits:
  *
  * - before a space
  * - otherwise, after punctuation or a symbol
  * - otherwise, anywhere but next to a no-break space or before a combining mark
  * - otherwise, after any character
  *
- * Each part has some text, even when only its indentation fits.
+ * Each line segment has some text, even when only its indentation fits.
  *
  * Whitespace that a row ends with isn't written, so it doesn't need to fit.
  *
@@ -26,31 +26,31 @@ export function wrapText(text: string, rendered: RenderedText, maxWidth: number)
   const { columns } = rendered;
   const trailingSpaceWidth = rendered.text.length - rendered.text.trimEnd().length;
   const endColumn = columns[text.length] - trailingSpaceWidth;
-  const parts: TextRange[] = [];
+  const lineSegments: TextRange[] = [];
   let start = 0;
 
   while (endColumn - columns[start] > maxWidth) {
-    const end = partEnd(text, start, lastOffsetWithin(columns, start, maxWidth));
+    const end = lineSegmentEnd(text, start, lastOffsetWithin(columns, start, maxWidth));
     if (columns[end] >= endColumn) break;
-    parts.push([start, end]);
+    lineSegments.push([start, end]);
     start = end;
   }
 
-  parts.push([start, text.length]);
-  return parts;
+  lineSegments.push([start, text.length]);
+  return lineSegments;
 }
 
 /**
- * Splits a label into parts that fit in a number of columns.
+ * Splits a label into ranges that fit in a number of columns.
  *
- * A part ends after the last `.` that fits, or else anywhere but next to a no-break space or before a combining mark.
+ * A range ends after the last `.` that fits, or else anywhere but next to a no-break space or before a combining mark.
  *
- * Each part but the last leaves a column for the `\` after it.
+ * Each range but the last leaves a column for the `\` after it.
  *
- * @param indent - The number of columns that each part after the first is indented by.
+ * @param indent - The number of columns that each range after the first is indented by.
  */
 export function wrapLabel(text: string, columns: number[], maxWidth: number, indent: number): TextRange[] {
-  const parts: TextRange[] = [];
+  const ranges: TextRange[] = [];
   let start = 0;
   let availableWidth = maxWidth;
 
@@ -59,13 +59,13 @@ export function wrapLabel(text: string, columns: number[], maxWidth: number, ind
     const afterDot = text.lastIndexOf('.', lastFittingOffset - 1) + 1;
     const end = afterDot > start ? afterDot : lastBreakWithin(text, start, lastFittingOffset);
     if (end >= text.length) break;
-    parts.push([start, end]);
+    ranges.push([start, end]);
     start = end;
     availableWidth = maxWidth - indent;
   }
 
-  parts.push([start, text.length]);
-  return parts;
+  ranges.push([start, text.length]);
+  return ranges;
 }
 
 /** Returns the last offset up to `limit` where the text can break, after at least one character. */
@@ -73,7 +73,7 @@ function lastBreakWithin(text: string, start: number, limit: number): number {
   return findLastOffset(start + 1, limit, (offset) => canBreak(text, offset)) ?? wholeCharacterEnd(text, start, limit);
 }
 
-function partEnd(text: string, start: number, lastFittingOffset: number): number {
+function lineSegmentEnd(text: string, start: number, lastFittingOffset: number): number {
   let textStart = start;
   while (textStart < text.length && regExpBreakableSpace.test(text[textStart])) ++textStart;
   if (textStart === text.length) textStart = start;

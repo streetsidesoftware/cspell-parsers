@@ -41,13 +41,13 @@ describe('wrapText', () => {
     },
     { name: 'away from a no-break space', text: 'abcd\u00a0ef', width: 5, expected: ['abc', 'd\u00a0ef'] },
     { name: 'next to a no-break space when nothing else fits', text: 'a\u00a0b', width: 2, expected: ['a\u00a0', 'b'] },
-    { name: 'no part of only whitespace', text: '    abc', width: 2, expected: ['    a', 'bc'] },
+    { name: 'no line segment of only whitespace', text: '    abc', width: 2, expected: ['    a', 'bc'] },
     { name: 'nothing for whitespace at the end', text: 'abc     ', width: 3, expected: ['abc     '] },
     { name: 'by the width of a tab', text: 'a\tb c', width: 5, expected: ['a\tb', ' c'] },
   ])('splits $name', ({ text, width, expected }) => {
-    const parts = wrapText(text, renderText(text, 0, settings), width);
+    const lineSegments = wrapText(text, renderText(text, 0, settings), width);
     assert.deepEqual(
-      parts.map(([start, end]) => text.slice(start, end)),
+      lineSegments.map(([start, end]) => text.slice(start, end)),
       expected,
     );
   });
@@ -71,9 +71,9 @@ describe('wrapLabel', () => {
       expected: ['1234', 'o\u03015', '67'],
     },
   ])('splits $name', ({ text, width, expected }) => {
-    const parts = wrapLabel(text, renderText(text, 0, settings).columns, width, 2);
+    const ranges = wrapLabel(text, renderText(text, 0, settings).columns, width, 2);
     assert.deepEqual(
-      parts.map(([start, end]) => text.slice(start, end)),
+      ranges.map(([start, end]) => text.slice(start, end)),
       expected,
     );
   });
