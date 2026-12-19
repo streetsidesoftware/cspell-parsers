@@ -484,6 +484,12 @@ describe('transform rows', () => {
       expected: ['> a', '# ^ x'],
     },
     {
+      name: 'shows a form feed added before the line break',
+      source: 'a\n',
+      text: 'a\f\n',
+      expected: ['> a', '# ^ x', '= a\u240c'],
+    },
+    {
       name: 'does not show some of the trailing spaces dropped together with the line break',
       source: 'a  \nb',
       text: 'a \nb',

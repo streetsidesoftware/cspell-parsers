@@ -1,5 +1,4 @@
 import { splitLines } from './lines.ts';
-import { trimEndSpace } from './render.ts';
 import type { Annotation } from './types.ts';
 
 /** A line of transformed text that differs from its source. */
@@ -38,7 +37,8 @@ interface TextLine {
   lineBreakSpan: MappedSpan | undefined;
 }
 
-const regExpTrailingBlanks = /(?<![\t\p{Space_Separator}])[\t\p{Space_Separator}]+$/u;
+/** Matches spaces and tabs at the end, but not the characters in `\s` that are shown as a symbol. */
+const regExpTrailingBlanks = /(?<![^\S\r\n\v\f\u2028\u2029\ufeff])[^\S\r\n\v\f\u2028\u2029\ufeff]+$/;
 
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
@@ -131,7 +131,7 @@ function isChanged(source: string, text: string, line: TextLine, lineSpans: Mapp
   const ownSource = source.slice(sourceStart, sourceEnd);
   // A difference in the White_Space next to the line break isn't a change, but an added line break is.
   const shownText = ownText.replace(regExpTrailingBlanks, '');
-  if (shownText !== trimEndSpace(ownSource) && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
+  if (shownText !== ownSource.trimEnd() && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
 
   const spansBefore = lineSpans.filter((span) => span !== lineBreakSpan);
   const sourceBefore = sourceOfLine(source, spansBefore, start, ownStart);

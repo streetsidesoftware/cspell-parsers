@@ -15,7 +15,6 @@ const placeholder = '\u25cc';
 
 const regExpMark = /^\p{Mark}$/u;
 const regExpIgnorable = /^\p{Default_Ignorable_Code_Point}$/u;
-const regExpTrailingSpace = /(?<!\p{White_Space})\p{White_Space}+$/u;
 
 /** Renders text as it's shown in a row, by the rules in "Columns" of the format. */
 export function renderText(text: string, startColumn: number, settings: RenderSettings): RenderedText {
@@ -37,12 +36,7 @@ export function renderText(text: string, startColumn: number, settings: RenderSe
 
 /** Writes one output line: the prefix, then the text at its column. */
 export function formatRow(prefix: string, column: number, text: string): string {
-  return trimEndSpace(`${prefix} ${' '.repeat(column)}${text}`);
-}
-
-/** Removes the White_Space characters at the end of a text. `trimEnd` uses a slightly different set. */
-export function trimEndSpace(text: string): string {
-  return text.replace(regExpTrailingSpace, '');
+  return `${prefix} ${' '.repeat(column)}${text}`.trimEnd();
 }
 
 function standardReplacement(char: string, column: number, tabWidth: number): string {
