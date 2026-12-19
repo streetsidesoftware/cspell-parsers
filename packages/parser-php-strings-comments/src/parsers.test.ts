@@ -315,7 +315,7 @@ describe('php-strings-comments parser', () => {
       // would never be reachable via `customizePlugin`'s `tags` option, with no error to
       // catch the mistake.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         for (const p of parseFixture(fixture, parse)) {
           for (const tag in p.tags) emittedTags.add(tag);
         }

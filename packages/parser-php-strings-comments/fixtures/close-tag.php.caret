@@ -1,0 +1,12 @@
+// close-tag.php
+> <?php
+> $greeting = 'hello';
+#             -^^^^^- string string.singleQuote
+> ?>
+> <div>Plain HTML after the closing tag.</div>
+> <?php
+> // this comment is cut short right here?><p>and this becomes markup</p>
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> <?php
+> $after = 'still valid code';
+#          -^^^^^^^^^^^^^^^^- string string.singleQuote

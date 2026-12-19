@@ -1,0 +1,17 @@
+// strings.php
+> <?php
+>
+> // A single-quoted string never interpolates - $name stays literal.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> $single = 'Hello, $name! No interpolation here.';
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+>
+> // A double-quoted string interpolates simple variables directly (not this parser's concern - it emits the
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // whole string as one opaque blob either way) and allows escaped quotes.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> $double = "She said \"hi\" then left.";
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> $url = "see http://example.com";
+#        -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote

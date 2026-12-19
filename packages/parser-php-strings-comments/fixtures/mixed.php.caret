@@ -1,0 +1,48 @@
+// mixed.php
+@@ 4 lines @@
+> <?php
+> // running total
+# ---^^^^^^^^^^^^^ comment comment.line
+> $total = 0; // trailing note
+#             ---^^^^^^^^^^^^^ comment comment.line
+>
+> # shell-style comment
+# --^^^^^^^^^^^^^^^^^^^ comment comment.line
+> /**
+# --- \
+>  * Builds the page footer.
+# ---^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> function footer() {
+>     return 'thanks for visiting';
+#            -^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+> }
+>
+> $arr = ['key' => 'value'];
+#         -^^^- string string.singleQuote
+#                  -^^^^^- string string.singleQuote
+> $name = "world";
+#         -^^^^^- string string.doubleQuote
+> $greeting = "Hello, {$arr['key']}! Welcome, $name.";
+#             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> $greeting2 = "Nested: {$arr["key"]}! Done.";
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> $heredoc = <<<EOT
+#            ------ \
+>     Hello, {$name}!
+# ^^^^^^^^^^^^^^^^^^^ \
+>     This line mentions EOTHING but not the closing marker.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>     EOT;
+# ------- string string.heredoc
+>
+> $nowdoc = <<<'RAW'
+#           -------- \
+>     No $interpolation happens in here.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>     RAW;
+# ------- string string.nowdoc
+>
+@@ 5 lines @@

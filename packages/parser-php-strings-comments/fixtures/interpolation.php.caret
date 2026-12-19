@@ -1,0 +1,29 @@
+// interpolation.php
+> <?php
+>
+> $arr = ['key' => 'value'];
+#         -^^^- string string.singleQuote
+#                  -^^^^^- string string.singleQuote
+>
+> // A {$...} hole whose nested quote (') never matches the outer string's own delimiter (").
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> $single = "Value: {$arr['key']}!";
+#           -^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> // A {$...} hole whose nested quote (") DOES match the outer string's own delimiter.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> $double = "Value: {$arr["key"]}!";
+#           -^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> // The real risk case: a nested single-quoted key containing a literal "}" immediately followed by a
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // literal '"'. Brace-depth tracking alone (without skipSimpleQuoted skipping the nested quoted run as a
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // unit) would treat the "}" inside the key as closing the interpolation hole right there, leaving the "'"
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // that follows unconsumed - and the very next character after that stray "}" is a '"', which the outer
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // scanQuotedString loop would then mistake for its own closing quote, truncating the string early.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> $risky = "X: {$arr['a}"']}!";
+#          -^^^^^^^^^^^^^^^^^- string string.doubleQuote

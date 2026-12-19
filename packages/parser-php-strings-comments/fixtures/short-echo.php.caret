@@ -1,0 +1,7 @@
+// short-echo.php
+> <ul>
+> <?php foreach ($items as $item): ?>
+>   <li><?= 'item: ' . $item ?></li>
+#           -^^^^^^- string string.singleQuote
+> <?php endforeach; ?>
+> </ul>
