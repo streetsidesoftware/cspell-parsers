@@ -1,4 +1,7 @@
-// regex-literals.ts
+---
+source: regex-literals.ts
+parser: typescript-strings-comments
+---
 > // A regex containing a contraction is recognized and skipped as one unit - the apostrophe never reaches
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > // the string dispatch at all.

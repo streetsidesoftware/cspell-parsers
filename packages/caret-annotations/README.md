@@ -9,14 +9,14 @@ tests, and a pull request's diff shows what a parser change did.
 
 ## Usage
 
-Use `caretText` to turn a source text and its annotations into a segment of a `.caret` file:
+Use `caret` to turn a source text and its annotations into a segment of a `.caret` file:
 
 ```ts
-import { caretText } from '@streetsidesoftware/caret-annotations';
+import { caret } from '@streetsidesoftware/caret-annotations';
 
 const source = "let s = 'caf&eacute;';\n";
 
-const segment = caretText(
+const segment = caret(
   source,
   [
     { range: [0, 3], labels: ['storage.type'] },
@@ -64,18 +64,25 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 ### Options
 
-| Option                  | Default | Meaning                                                                           |
-| ----------------------- | ------- | --------------------------------------------------------------------------------- |
-| `omittedLinesBefore`    | `0`     | How many lines were left out before the source. They show as a marker.            |
-| `showLineNumbers`       | `false` | Show the line number of each source line.                                         |
-| `startLineNumberingAt`  |         | The number of the first line. By default, one more than `omittedLinesBefore`.     |
-| `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.        |
-| `frontMatter`           |         | Text, such as YAML, to write between two `---` lines at the start of the segment. |
-| `header`                |         | Text to write as `//` comments, after any front matter.                           |
-| `tabWidth`              | `4`     | The number of columns between tab stops.                                          |
-| `collapse`              | `true`  | Omit the source lines that have no annotations.                                   |
-| `contextLines`          | `1`     | The number of lines to keep around each annotated line when collapsing.           |
-| `replacements`          |         | A `Map` from a character to what to show for it, in place of the standard one.    |
+| Option                     | Default | Meaning                                                                                    |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `frontMatter`              |         | Text, such as YAML, to write between two `---` lines at the start of the segment.          |
+| `header`                   |         | Text to write as `//` comments, after any front matter.                                    |
+| `omittedLinesBefore`       | `0`     | How many lines were left out before the source. They show as a marker.                     |
+| `startLineNumberingAt`     |         | The line number of the first line. By default, one more than `omittedLinesBefore`.         |
+| `showLineNumbers`          | `false` | Show the line number of each source line.                                                  |
+| `lineNumberMarginWidth`    | `3`     | The number of digits to leave room for. A longer number widens the margin.                 |
+| `collapse`                 | `true`  | Omit the source lines that have no marks under them.                                       |
+| `contextLines`             | `1`     | The number of lines to keep around each line with marks when collapsing.                   |
+| `annotationsPerSourceLine` | `0`     | How many annotations to write before repeating the source line, or `0` to never repeat it. |
+| `showMask`                 | `false` | Show the mask: a row of `-` under the source text that no annotation emits.                |
+| `useLineWrapping`          | `false` | Split the lines that are too wide for `lineWrappingWidth`.                                 |
+| `lineWrappingWidth`        | `120`   | The number of columns to wrap lines at, with the margins for line numbers and labels.      |
+| `labelMarginWidth`         | `40`    | The columns of `lineWrappingWidth` to leave free for labels, on the right.                 |
+| `tabWidth`                 | `4`     | The number of columns between tab stops.                                                   |
+| `replacements`             |         | A `Map` from a character to what to show for it, in place of the standard one.             |
+
+The mask shows what was dropped: text outside every annotation, and text that a `map` turns into nothing.
 
 ## The format
 

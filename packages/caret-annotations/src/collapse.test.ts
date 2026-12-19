@@ -4,12 +4,12 @@ import { describe, test } from 'node:test';
 import { testFor } from '@streetsidesoftware/test-each';
 
 import type { AnnotatedLine } from './annotate.ts';
-import type { WrittenRow } from './collapse.ts';
-import { writeLines } from './collapse.ts';
+import type { SegmentRow } from './collapse.ts';
+import { segmentRows } from './collapse.ts';
 
 const defaults = { collapse: true, contextLines: 1, omittedLinesBefore: 0 };
 
-describe('writeLines', () => {
+describe('segmentRows', () => {
   // In `lines`, an uppercase letter is a line with a row under it.
   testFor([
     { name: 'nothing for no lines', lines: '', settings: {}, expected: '' },
@@ -87,7 +87,7 @@ describe('writeLines', () => {
       expected: '@@ 3 lines @@,a,b',
     },
   ])('writes $name', ({ lines, settings, expected }) => {
-    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
+    const rows = [...segmentRows(annotatedLines(lines), { ...defaults, ...settings })];
     assert.equal(rows.map((row) => row.text).join(','), expected);
   });
 
@@ -105,13 +105,30 @@ describe('writeLines', () => {
       expected: '0,1>,2>,2',
     },
   ])('gives the line of $name', ({ lines, settings, expected }) => {
-    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
-    assert.equal(rows.map((row) => `${row.lineIndex}${row.isSourceLine ? '>' : ''}`).join(','), expected);
+    const rows = [...segmentRows(annotatedLines(lines), { ...defaults, ...settings })];
+    assert.equal(rows.map((row) => `${row.lineIndex}${row.hasLineNumber ? '>' : ''}`).join(','), expected);
+  });
+
+  test('numbers only the first part of a wrapped line', () => {
+    const parts = [
+      { text: 'a', rows: ['# a'] },
+      { text: 'b', rows: ['# b'] },
+    ];
+    const rows = [...segmentRows([{ parts, hasMarks: true }], defaults)];
+    assert.deepEqual(
+      rows.map(({ text, hasLineNumber }) => [text, hasLineNumber]),
+      [
+        ['a', true],
+        ['# a', false],
+        ['b', false],
+        ['# b', false],
+      ],
+    );
   });
 
   test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
-    const written = writeLines(recordReads(annotatedLines('aBcdE'), read), defaults);
+    const written = segmentRows(recordReads(annotatedLines('aBcdE'), read), defaults);
     assert.deepEqual(
       take(written, 3).map((row) => row.text),
       ['a', 'B', '# B'],
@@ -121,16 +138,19 @@ describe('writeLines', () => {
 });
 
 function annotatedLines(letters: string): AnnotatedLine[] {
-  return [...letters].map((letter) => ({ sourceLine: letter, rows: /[A-Z]/.test(letter) ? [`# ${letter}`] : [] }));
+  return [...letters].map((letter) => {
+    const hasMarks = /[A-Z]/.test(letter);
+    return { parts: [{ text: letter, rows: hasMarks ? [`# ${letter}`] : [] }], hasMarks };
+  });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.sourceLine);
+    read.push(line.parts[0].text);
     yield line;
   }
 }
 
-function take(values: Generator<WrittenRow>, count: number): WrittenRow[] {
+function take(values: Generator<SegmentRow>, count: number): SegmentRow[] {
   return Array.from({ length: count }, () => values.next().value);
 }

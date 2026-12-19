@@ -9,7 +9,7 @@
     { "include": "#omitted-lines" },
     { "include": "#source" },
     { "include": "#annotation" },
-    { "include": "#changed-text" }
+    { "include": "#transformed-text" }
   ],
   "repository": {
     "front-matter": {
@@ -73,10 +73,10 @@
       "match": "\\S+?(?=\\\\$|\\s|$)",
       "name": "entity.name.tag.caret"
     },
-    "changed-text": {
+    "transformed-text": {
       "match": "^\\s*(=)(?:\\s+(.*))?$",
       "captures": {
-        "1": { "name": "punctuation.definition.changed-text.caret" },
+        "1": { "name": "punctuation.definition.transformed-text.caret" },
         "2": { "name": "markup.inserted.caret" }
       }
     }

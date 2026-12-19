@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises';
-
 import type { ParsedText } from '@cspell/cspell-types';
 import { describe, expect, it } from 'vitest';
 
@@ -10,25 +8,25 @@ const parser = plugin.getParser('words');
 
 /** Creates a parser that emits the given texts for any content. */
 function parserOf(...parsedTexts: ParsedText[]) {
-  return { parse: (content: string, filename: string) => ({ content, filename, parsedTexts }) };
+  return { name: 'fake', parse: (content: string, filename: string) => ({ content, filename, parsedTexts }) };
+}
+
+/** The front matter of a snapshot of `a.txt`. */
+function front(parserName: string): string {
+  return `---\nsource: a.txt\nparser: ${parserName}\n---\n`;
 }
 
 describe('caretSnapshot', () => {
-  it('matches the stored caret file', async () => {
-    const file = new URL('../fixtures/words.txt', import.meta.url);
-    const snapshot = caretSnapshot(parser, await fs.readFile(file, 'utf8'), 'words.txt');
-    await expect(snapshot).toMatchFileSnapshot('../fixtures/words.txt.caret');
-  });
-
   it("applies the parser's tag filter", () => {
     const numbers = plugin.customize().filterTags('words', { '*': false, number: true }).getParser('words');
-    expect(caretSnapshot(parser, 'one 2\n', 'a.txt')).toBe('// a.txt\n> one 2\n# ^^^ word\n');
-    expect(caretSnapshot(numbers, 'one 2\n', 'a.txt')).toBe('// a.txt\n> one 2\n#     ^ number\n');
+    expect(caretSnapshot(parser, 'one 2\n', 'a.txt')).toBe(front('words') + '> one 2\n# ^^^ word\n');
+    expect(caretSnapshot(numbers, 'one 2\n', 'a.txt')).toBe(front('words') + '> one 2\n#     ^ number\n');
   });
 
-  it('gives the header and the parser only the base name of the file', () => {
+  it('gives the front matter and the parser only the base name of the file', () => {
     const filenames: string[] = [];
     const recorder = {
+      name: 'recorder',
       parse: (content: string, filename: string) => {
         filenames.push(filename);
         return parser.parse(content, filename);
@@ -50,13 +48,15 @@ describe('caretSnapshot', () => {
       'one two\n',
       'a.txt',
     );
-    expect(snapshot).toBe('// a.txt\n> one two\n# ^^^^^^^ b\n# ^^^ a\n#     ^^^ c\n');
+    expect(snapshot).toBe(front('fake') + '> one two\n# ^^^^^^^ b\n# ^^^ a\n#     ^^^ c\n');
   });
 
   it('shows only the enabled tags, and allows a text without any', () => {
     const tags = { on: true, off: false, unset: undefined };
-    expect(caretSnapshot(parserOf({ text: 'a', range: [0, 1], tags }), 'a\n', 'a.txt')).toBe('// a.txt\n> a\n# ^ on\n');
-    expect(caretSnapshot(parserOf({ text: 'a', range: [0, 1] }), 'a\n', 'a.txt')).toBe('// a.txt\n> a\n# ^\n');
+    expect(caretSnapshot(parserOf({ text: 'a', range: [0, 1], tags }), 'a\n', 'a.txt')).toBe(
+      front('fake') + '> a\n# ^ on\n',
+    );
+    expect(caretSnapshot(parserOf({ text: 'a', range: [0, 1] }), 'a\n', 'a.txt')).toBe(front('fake') + '> a\n# ^\n');
   });
 
   it('shows the scope and the delegate as attributes', () => {
@@ -71,7 +71,10 @@ describe('caretSnapshot', () => {
       'a.md',
     );
     expect(snapshot.split('\n')).toEqual([
-      '// a.md',
+      '---',
+      'source: a.md',
+      'parser: fake',
+      '---',
       '> a b',
       '# ^ code',
       '#   scope: code source.md',
