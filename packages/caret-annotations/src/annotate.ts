@@ -1,8 +1,8 @@
 import type { Line } from './lines.ts';
 import { splitLines } from './lines.ts';
 import { maskLine } from './mask.ts';
-import type { RenderSettings } from './render.ts';
-import { formatRow, renderText } from './render.ts';
+import type { RenderedText, RenderSettings } from './render.ts';
+import { formatRow, renderJoined, renderText } from './render.ts';
 import type { Transform } from './transform.ts';
 import { readTransform } from './transform.ts';
 import type { Annotation, TextRange } from './types.ts';
@@ -21,7 +21,7 @@ export interface AnnotateSettings extends RenderSettings {
   /** The number of annotations under a source line before it's repeated, or 0 to never repeat it. */
   annotationsPerSourceLine: number;
   showMask: boolean;
-  /** The width that lines are wrapped at, with both margins, or 0 to never wrap. */
+  /** The width that lines are wrapped at, with both margins, or `Infinity` to never wrap. */
   lineWrappingWidth: number;
   /** The width of the margin for labels, on the right of the source lines. */
   labelMarginWidth: number;
@@ -117,10 +117,10 @@ export function* annotateLines(
   }
 }
 
-/** Returns the number of columns a line's rows have after their prefix, or 0 for no limit. */
+/** Returns the number of columns a line's rows have after their prefix. */
 function rowWidthOf(lineIndex: number, settings: AnnotateSettings): number {
   const { lineWrappingWidth, lineNumberMarginWidthAt } = settings;
-  return lineWrappingWidth && Math.max(lineWrappingWidth - lineNumberMarginWidthAt(lineIndex) - prefixWidth, 1);
+  return Math.max(lineWrappingWidth - lineNumberMarginWidthAt(lineIndex) - prefixWidth, 1);
 }
 
 function renderLine(source: string, line: Line, settings: RenderSettings): LinePart {
@@ -138,11 +138,6 @@ function renderLine(source: string, line: Line, settings: RenderSettings): LineP
 
 /** Splits a line into parts that leave room for labels. */
 function* lineParts(source: string, line: LinePart, rowWidth: number, settings: AnnotateSettings): Generator<LinePart> {
-  if (!rowWidth) {
-    yield line;
-    return;
-  }
-
   const lineStart = line.range[0];
   const sourceText = source.slice(...line.range);
   const parts = wrapText(sourceText, line, rowWidth - Math.max(settings.labelMarginWidth, continuationWidth));
@@ -266,10 +261,13 @@ function* labelAndAttributeRows(
   const shownLabels = renderJoined(labels, ' ', settings);
   const shownAttributes = attributes.map((attribute) => renderJoined(attribute, ': ', settings));
 
-  if (rowWidth && [shownLabels, ...shownAttributes].some(({ width }) => labelColumn + width > rowWidth)) {
-    const texts = [...labels, ...attributes.map((attribute) => attribute.join(': '))];
+  const widths = [shownLabels, ...shownAttributes].map(({ columns }) => columns[columns.length - 1]);
+  if (labelColumn + Math.max(...widths) > rowWidth) {
     yield formatRow('#', column, marks);
-    for (const text of texts) yield* wrappedLabelRows(text, column, rowWidth, settings);
+    for (const label of labels) yield* wrappedLabelRows(label, renderText(label, 0, settings), column, rowWidth);
+    for (const [index, attribute] of attributes.entries()) {
+      yield* wrappedLabelRows(attribute.join(': '), shownAttributes[index], column, rowWidth);
+    }
     return;
   }
 
@@ -277,28 +275,11 @@ function* labelAndAttributeRows(
   for (const { text } of shownAttributes) yield formatRow('#', labelColumn, text);
 }
 
-/** Renders each text on its own, then joins them. */
-function renderJoined(texts: readonly string[], separator: string, settings: RenderSettings) {
-  const shownTexts: string[] = [];
-  let width = separator.length * Math.max(texts.length - 1, 0);
-  for (const text of texts) {
-    const rendered = renderText(text, 0, settings);
-    shownTexts.push(rendered.text);
-    width += rendered.columns[text.length];
-  }
-  return { text: shownTexts.join(separator), width };
-}
-
 /** Writes a label or an attribute, with a `\` at the end of each row that continues. */
-function* wrappedLabelRows(
-  text: string,
-  column: number,
-  rowWidth: number,
-  settings: RenderSettings,
-): Generator<string> {
-  const { columns } = renderText(text, 0, settings);
+function* wrappedLabelRows(text: string, rendered: RenderedText, column: number, rowWidth: number): Generator<string> {
+  const { columns, offsets } = rendered;
   for (const [start, end] of wrapLabel(text, columns, rowWidth - column, labelIndent)) {
-    const shownText = renderText(text.slice(start, end), columns[start], settings).text;
+    const shownText = rendered.text.slice(offsets[start], offsets[end]);
     yield formatRow('#', start ? column + labelIndent : column, end < text.length ? `${shownText}\\` : shownText);
   }
 }
@@ -320,9 +301,8 @@ function* transformedTextRows(
     const { sourceStart, text } = transformedLines[openAnnotation.writtenTransformedLineCount];
     if (stopOffset !== undefined && sourceStart >= stopOffset) return;
     const rendered = renderText(text, column, settings);
-    const parts = rowWidth ? wrapText(text, rendered, rowWidth - column) : [[0, text.length]];
-    for (const [start, end] of parts) {
-      yield formatRow('=', column, renderText(text.slice(start, end), rendered.columns[start], settings).text);
+    for (const [start, end] of wrapText(text, rendered, rowWidth - column)) {
+      yield formatRow('=', column, rendered.text.slice(rendered.offsets[start], rendered.offsets[end]));
     }
     ++openAnnotation.writtenTransformedLineCount;
   }

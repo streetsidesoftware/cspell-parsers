@@ -1657,7 +1657,39 @@ describe('wrapping', () => {
     );
   });
 
-  test('transformed text, with the whole width of the screen', () => {
+  test('an attribute below the marks, shown as it is next to them', () => {
+    const annotation: Annotation = { range: [0, 3], labels: ['x'], attributes: { key: 'some\tvalue here' } };
+    const replacements = new Map([[' ', '\u00b7']]);
+    assert.equal(
+      caret('abc', [annotation], { ...options, lineWrappingWidth: 60, replacements }),
+      unindent`\
+        > abc
+        # ^^^ x
+        #     key: some    value·here
+      `,
+    );
+    assert.equal(
+      caret('abc', [annotation], { ...options, lineWrappingWidth: 26, replacements }),
+      unindent`\
+        > abc
+        # ^^^
+        # x
+        # key: some    value·here
+      `,
+    );
+    assert.equal(
+      caret('abc', [annotation], { ...options, lineWrappingWidth: 18, replacements }),
+      unindent`\
+        > abc
+        # ^^^
+        # x
+        # key: some    va\\
+        #   lue·here
+      `,
+    );
+  });
+
+  test('transformed text, which can use the label margin', () => {
     const transformed = { text: 'comment, which is now a longer text' };
     assert.equal(
       caret(source, [mark(source, 'comment', 'text', transformed)], options),

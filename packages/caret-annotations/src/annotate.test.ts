@@ -11,7 +11,7 @@ const settings = {
   replacements: undefined,
   annotationsPerSourceLine: 0,
   showMask: false,
-  lineWrappingWidth: 0,
+  lineWrappingWidth: Infinity,
   labelMarginWidth: 0,
   lineNumberMarginWidthAt: () => 0,
 };

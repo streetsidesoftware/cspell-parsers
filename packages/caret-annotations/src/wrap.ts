@@ -22,7 +22,11 @@ const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
  *
  * @param rendered - The text as it's shown.
  */
-export function wrapText(text: string, rendered: RenderedText, maxWidth: number): TextRange[] {
+export function wrapText(
+  text: string,
+  rendered: Pick<RenderedText, 'text' | 'columns'>,
+  maxWidth: number,
+): TextRange[] {
   const { columns } = rendered;
   const trailingSpaceWidth = rendered.text.length - rendered.text.trimEnd().length;
   const endColumn = columns[text.length] - trailingSpaceWidth;

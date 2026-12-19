@@ -26,7 +26,7 @@ export function caret(source: string, annotations: Iterable<Annotation>, options
     replacements,
     annotationsPerSourceLine,
     showMask,
-    lineWrappingWidth: useLineWrapping ? lineWrappingWidth : 0,
+    lineWrappingWidth: useLineWrapping ? lineWrappingWidth : Infinity,
     labelMarginWidth,
     lineNumberMarginWidthAt: (lineIndex) => (showLineNumbers ? lineNumberMarginDigitsAt(lineIndex) + 1 : 0),
   });
