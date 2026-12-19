@@ -1,0 +1,83 @@
+// regex-literals.ts
+> // A regex containing a contraction is recognized and skipped as one unit - the apostrophe never reaches
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // the string dispatch at all.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const contraction = /don't|won't|can't/;
+>
+> // A character class that opens with a quote right after "[" - unfixable by any per-character heuristic,
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // since "[" also legitimately precedes a real string (an array literal) - is fully recognized too, because
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // the whole regex is matched and skipped as one shape, not decided quote by quote.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const quoteClass = /['"]/;
+>
+> // A character class containing a literal "/" doesn't end the regex early.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const slashClass = /[/]/;
+>
+> // An escaped "/" inside the body doesn't end the regex early either.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const escapedSlash = /a\/b/;
+>
+> // Flags after the closing delimiter are consumed as part of the regex, not left dangling as ordinary code.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const withFlags = /pattern/gi;
+>
+> // A regex is still recognized right after a keyword that can precede an expression directly, with no
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // operator in between - "return" ends in an identifier character just like a real value would, but it
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // isn't one.
+# ---^^^^^^^^^^ comment comment.line
+> function afterReturn() {
+@@ 2 lines @@
+>
+> // Ordinary division must never be mistaken for a regex: after an identifier, a number, a call, a closing
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // paren, or a closing bracket, "/" always means division.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const divisionAfterIdentifier = a / b;
+@@ 4 lines @@
+>
+> // An identifier that merely ends in a keyword's letters ("myreturn" contains "return") must not be
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // mistaken for that keyword - this is still division.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const divisionAfterKeywordLikeIdentifier = myreturn / 2;
+>
+> // "}" is ambiguous - it closes both a block statement (after which a real regex commonly follows) and an
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // object literal (after which "/" is division) - so a "/" right after one is deliberately treated as
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // division. This real string must still be recognized normally, never silently swallowed by that division
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // being wrongly mistaken for a regex reaching all the way to the unrelated "/" that opens the next line's
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // regex.
+# ---^^^^^^ comment comment.line
+> const dividedObjectLiteral = { a: 1 } / 2;
+> const realStringAfterAmbiguousBrace = 'still a real string';
+#                                       -^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+> const trailingRegex = /pattern/;
+>
+> // A RegExp(...) call built from strings at runtime is exactly as unfit for spell checking as a regex
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // literal's own body - both its pattern and (if given) its flags argument are skipped, not just the first.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const fromConstructor = new RegExp("don't|won't", "gi");
+>
+> // A comment inside a RegExp(...) call's argument list is still recognized normally - only string literals
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // are skipped, since only they can be pattern/flags content.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const multilinePattern = RegExp(
+>   "another pattern", // not spell checked, but this comment still is
+#                      ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> );
+>
+> // A longer identifier that merely contains "RegExp" isn't mistaken for the global constructor.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const notActuallyRegExp = MyRegExpUtils('this string is checked normally');
+#                                         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
