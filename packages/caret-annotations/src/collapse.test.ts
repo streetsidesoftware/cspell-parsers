@@ -4,12 +4,12 @@ import { describe, test } from 'node:test';
 import { testFor } from '@streetsidesoftware/test-each';
 
 import type { AnnotatedLine } from './annotate.ts';
-import type { WrittenRow } from './collapse.ts';
-import { writeLines } from './collapse.ts';
+import type { SegmentRow } from './collapse.ts';
+import { collapseLines } from './collapse.ts';
 
 const defaults = { collapse: true, contextLines: 1, omittedLinesBefore: 0 };
 
-describe('writeLines', () => {
+describe('collapseLines', () => {
   // In `lines`, an uppercase letter is a line with a row under it.
   testFor([
     { name: 'nothing for no lines', lines: '', settings: {}, expected: '' },
@@ -87,7 +87,7 @@ describe('writeLines', () => {
       expected: '@@ 3 lines @@,a,b',
     },
   ])('writes $name', ({ lines, settings, expected }) => {
-    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
+    const rows = [...collapseLines(annotatedLines(lines), { ...defaults, ...settings })];
     assert.equal(rows.map((row) => row.text).join(','), expected);
   });
 
@@ -105,13 +105,13 @@ describe('writeLines', () => {
       expected: '0,1>,2>,2',
     },
   ])('gives the line of $name', ({ lines, settings, expected }) => {
-    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
+    const rows = [...collapseLines(annotatedLines(lines), { ...defaults, ...settings })];
     assert.equal(rows.map((row) => `${row.lineIndex}${row.isSourceLine ? '>' : ''}`).join(','), expected);
   });
 
   test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
-    const written = writeLines(recordReads(annotatedLines('aBcdE'), read), defaults);
+    const written = collapseLines(recordReads(annotatedLines('aBcdE'), read), defaults);
     assert.deepEqual(
       take(written, 3).map((row) => row.text),
       ['a', 'B', '# B'],
@@ -122,18 +122,18 @@ describe('writeLines', () => {
 
 function annotatedLines(letters: string): AnnotatedLine[] {
   return [...letters].map((letter) => {
-    const isAnnotated = /[A-Z]/.test(letter);
-    return { sourceLine: letter, rows: isAnnotated ? [`# ${letter}`] : [], isAnnotated };
+    const hasMarks = /[A-Z]/.test(letter);
+    return { sourceRow: letter, rows: hasMarks ? [`# ${letter}`] : [], hasMarks };
   });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.sourceLine);
+    read.push(line.sourceRow);
     yield line;
   }
 }
 
-function take(values: Generator<WrittenRow>, count: number): WrittenRow[] {
+function take(values: Generator<SegmentRow>, count: number): SegmentRow[] {
   return Array.from({ length: count }, () => values.next().value);
 }

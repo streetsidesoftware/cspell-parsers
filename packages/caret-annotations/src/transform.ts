@@ -4,13 +4,13 @@ import type { Annotation, TextRange } from './types.ts';
 /** A line of transformed text that differs from its source. */
 export interface TransformedLine {
   /** The source offset where the line starts. */
-  position: number;
+  sourceStart: number;
   text: string;
 }
 
 export interface Transform {
   /** The parts of the source that are emitted, in order. */
-  emitted: TextRange[];
+  emittedRanges: TextRange[];
   /** In the order of the transformed text. */
   changedLines: TransformedLine[];
 }
@@ -26,11 +26,11 @@ interface MappedSpan {
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
   const { range, text } = annotation;
-  if (text === undefined) return { emitted: [range], changedLines: [] };
+  if (text === undefined) return { emittedRanges: [range], changedLines: [] };
 
   const spans = [...mappedSpans(annotation, text)];
   return {
-    emitted: spans.filter(hasSource).map((span) => span.source),
+    emittedRanges: spans.filter(hasSource).map((span) => span.source),
     changedLines: [...changedLines(source, text, spans)],
   };
 }
@@ -70,43 +70,44 @@ function* mappedSpans(annotation: Annotation, text: string): Generator<MappedSpa
 }
 
 function* changedLines(source: string, text: string, spans: MappedSpan[]): Generator<TransformedLine> {
-  let first = 0;
-  for (const line of textLines(source, text, spans)) {
+  let firstIndex = 0;
+  for (const line of transformedLineRanges(source, text, spans)) {
     const [lineStart, lineEnd] = line;
-    first = indexOfSpanAt(spans, lineStart, first);
+    firstIndex = indexOfSpanAt(spans, lineStart, firstIndex);
 
-    let end = first;
-    while (end < spans.length && spans[end].text[0] < lineEnd) ++end;
+    let stopIndex = firstIndex;
+    while (stopIndex < spans.length && spans[stopIndex].text[0] < lineEnd) ++stopIndex;
 
     const lineText = text.slice(...line);
-    if (lineText === sourceOfLine(source, spans.slice(first, end), line)) continue;
-    yield { position: sourceOffset(spans[first], lineStart), text: lineText };
+    if (lineText === sourceOfLine(source, spans.slice(firstIndex, stopIndex), line)) continue;
+    yield { sourceStart: sourceOffset(spans[firstIndex], lineStart), text: lineText };
   }
 }
 
 /** Splits the transformed text at each line break that it shares with the source. */
-function* textLines(source: string, text: string, spans: MappedSpan[]): Generator<TextRange> {
+function* transformedLineRanges(source: string, text: string, spans: MappedSpan[]): Generator<TextRange> {
   let start = 0;
   let index = 0;
-  for (const { range, next } of splitLines(text)) {
+  for (const { range, nextLineStart } of splitLines(text)) {
     const end = range[1];
-    if (end === next) break;
+    if (end === nextLineStart) break;
     index = indexOfSpanAt(spans, end, index);
     const lineBreakStart = sourceOffset(spans[index], end);
-    index = indexOfSpanAt(spans, next - 1, index);
+    index = indexOfSpanAt(spans, nextLineStart - 1, index);
     const lineBreakSpan = spans[index];
 
     let isShared: boolean;
-    if (next === text.length) {
+    if (nextLineStart === text.length) {
       isShared = source.slice(...lineBreakSpan.source).endsWith('\n');
     } else {
-      index = indexOfSpanAt(spans, next, index);
-      const nextStart = sourceOffset(spans[index], next);
-      isShared = source.slice(lineBreakStart, nextStart).includes('\n') && hasLineBreak(source, lineBreakSpan);
+      index = indexOfSpanAt(spans, nextLineStart, index);
+      const nextLineSourceStart = sourceOffset(spans[index], nextLineStart);
+      isShared =
+        source.slice(lineBreakStart, nextLineSourceStart).includes('\n') && hasLineBreak(source, lineBreakSpan);
     }
     if (!isShared) continue;
     yield [start, end];
-    start = next;
+    start = nextLineStart;
   }
   if (start < text.length) yield [start, text.length];
 }

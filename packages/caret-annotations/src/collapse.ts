@@ -8,7 +8,7 @@ interface CollapseSettings {
 }
 
 /** A row of a segment, without its margin. */
-export interface WrittenRow {
+export interface SegmentRow {
   text: string;
   /**
    * The index of the source line that the row belongs to.
@@ -20,41 +20,41 @@ export interface WrittenRow {
 }
 
 /** Writes the source lines of a segment and the rows under them, with a marker in place of each run of omitted lines. */
-export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<WrittenRow> {
+export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<SegmentRow> {
   const { collapse, contextLines, omittedLinesBefore } = settings;
-  /** Omitted so far, and not written yet. */
-  let omitted = omittedLinesBefore;
+  /** The number of omitted lines that no marker stands for yet. */
+  let omittedCount = omittedLinesBefore;
   /** The rows of the last lines without annotations, which are context if an annotated line follows. */
-  let possibleContext: WrittenRow[][] = [];
-  let contextLeft = 0;
+  let possibleContext: SegmentRow[][] = [];
+  let contextLinesLeft = 0;
   let lineIndex = -1;
 
-  for (const { sourceLine, rows, isAnnotated } of lines) {
+  for (const { sourceRow, rows, hasMarks } of lines) {
     ++lineIndex;
-    const written = writtenRows(sourceLine, rows, lineIndex);
-    if (collapse && !isAnnotated && contextLeft === 0) {
-      possibleContext.push(written);
+    const lineRows = rowsOfLine(sourceRow, rows, lineIndex);
+    if (collapse && !hasMarks && contextLinesLeft === 0) {
+      possibleContext.push(lineRows);
       // One more than the context is kept, since a run of one line is shown.
       if (possibleContext.length > contextLines + 1) {
         possibleContext.shift();
-        ++omitted;
+        ++omittedCount;
       }
       continue;
     }
 
-    yield* writeUnannotatedLines(omitted, possibleContext, contextLines, lineIndex);
-    omitted = 0;
+    yield* writeUnannotatedLines(omittedCount, possibleContext, contextLines, lineIndex);
+    omittedCount = 0;
     possibleContext = [];
-    yield* written;
-    contextLeft = isAnnotated ? contextLines : contextLeft - 1;
+    yield* lineRows;
+    contextLinesLeft = hasMarks ? contextLines : contextLinesLeft - 1;
   }
 
-  yield* writeUnannotatedLines(omitted, possibleContext, 0, lineIndex + 1);
+  yield* writeUnannotatedLines(omittedCount, possibleContext, 0, lineIndex + 1);
 }
 
-function writtenRows(sourceLine: string, rows: string[], lineIndex: number): WrittenRow[] {
+function rowsOfLine(sourceRow: string, rows: string[], lineIndex: number): SegmentRow[] {
   const otherRows = rows.map((text) => ({ text, lineIndex, isSourceLine: false }));
-  return [{ text: sourceLine, lineIndex, isSourceLine: true }, ...otherRows];
+  return [{ text: sourceRow, lineIndex, isSourceLine: true }, ...otherRows];
 }
 
 /**
@@ -65,19 +65,19 @@ function writtenRows(sourceLine: string, rows: string[], lineIndex: number): Wri
  * The run stops just before the line with the index `stopIndex`.
  */
 function* writeUnannotatedLines(
-  omitted: number,
-  possibleContext: WrittenRow[][],
+  omittedCount: number,
+  possibleContext: SegmentRow[][],
   contextLines: number,
   stopIndex: number,
-): Generator<WrittenRow> {
-  const extra = Math.max(possibleContext.length - contextLines, 0);
-  const total = omitted + extra;
+): Generator<SegmentRow> {
+  const excessCount = Math.max(possibleContext.length - contextLines, 0);
+  const markerLineCount = omittedCount + excessCount;
   // A single line is shown, since a marker wouldn't be shorter. There's nothing to show for a line the caller left out.
-  const isShown = omitted === 0 && extra === 1;
-  const shown = isShown ? possibleContext : possibleContext.slice(extra);
-  if (total > 0 && !isShown) {
-    const text = `@@ ${total} ${total === 1 ? 'line' : 'lines'} @@`;
-    yield { text, lineIndex: stopIndex - shown.length - 1, isSourceLine: false };
+  const isSingleLineShown = omittedCount === 0 && excessCount === 1;
+  const shownLines = isSingleLineShown ? possibleContext : possibleContext.slice(excessCount);
+  if (markerLineCount > 0 && !isSingleLineShown) {
+    const text = `@@ ${markerLineCount} ${markerLineCount === 1 ? 'line' : 'lines'} @@`;
+    yield { text, lineIndex: stopIndex - shownLines.length - 1, isSourceLine: false };
   }
-  for (const rows of shown) yield* rows;
+  for (const rows of shownLines) yield* rows;
 }

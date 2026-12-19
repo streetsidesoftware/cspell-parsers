@@ -13,8 +13,8 @@ export function maskLine(text: string, isEmitted: boolean[]): boolean[] {
     const start = mask.length;
     let end = start;
     while (end < text.length && regExpSpace.test(text[end])) ++end;
-    const isBetween = isTextBeforeMasked && end < text.length && !isEmitted[end];
-    for (let i = start; i < end; ++i) mask.push(isBetween && !isEmitted[i]);
+    const isBetweenMaskedText = isTextBeforeMasked && end < text.length && !isEmitted[end];
+    for (let i = start; i < end; ++i) mask.push(isBetweenMaskedText && !isEmitted[i]);
     if (end === text.length) break;
     isTextBeforeMasked = !isEmitted[end];
     mask.push(isTextBeforeMasked);

@@ -19,9 +19,9 @@ const settings = {
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { sourceLine: '> a', rows: [], isAnnotated: false },
-      { sourceLine: '>', rows: [], isAnnotated: false },
-      { sourceLine: '> b', rows: [], isAnnotated: false },
+      { sourceRow: '> a', rows: [], hasMarks: false },
+      { sourceRow: '>', rows: [], hasMarks: false },
+      { sourceRow: '> b', rows: [], hasMarks: false },
     ]);
   });
 

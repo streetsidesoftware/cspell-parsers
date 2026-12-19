@@ -45,37 +45,37 @@ export function wrapText(text: string, columns: number[], maxColumns: number): T
 export function wrapLabel(text: string, columns: number[], maxColumns: number, indent: number): TextRange[] {
   const parts: TextRange[] = [];
   let start = 0;
-  let available = maxColumns;
+  let availableColumns = maxColumns;
 
-  while (columns[text.length] - columns[start] > available) {
-    const limit = lastOffsetWithin(columns, start, available - 1);
-    const afterDot = text.lastIndexOf('.', limit - 1) + 1;
-    const end = afterDot > start ? afterDot : wholeCharacterEnd(text, start, limit);
+  while (columns[text.length] - columns[start] > availableColumns) {
+    const lastFit = lastOffsetWithin(columns, start, availableColumns - 1);
+    const afterDot = text.lastIndexOf('.', lastFit - 1) + 1;
+    const end = afterDot > start ? afterDot : wholeCharacterEnd(text, start, lastFit);
     if (end >= text.length) break;
     parts.push([start, end]);
     start = end;
-    available = maxColumns - indent;
+    availableColumns = maxColumns - indent;
   }
 
   parts.push([start, text.length]);
   return parts;
 }
 
-function partEnd(text: string, start: number, limit: number): number {
+function partEnd(text: string, start: number, lastFit: number): number {
   let textStart = start;
   while (regExpBreakableSpace.test(text[textStart])) ++textStart;
-  const first = wholeCharacterEnd(text, textStart, textStart);
-  const last = Math.max(first, limit);
+  const firstBreak = wholeCharacterEnd(text, textStart, textStart);
+  const lastBreak = Math.max(firstBreak, lastFit);
 
   return (
-    findLast(first, last, (offset) => isBeforeSpace(text, offset)) ??
-    findLast(first, last, (offset) => canBreak(text, offset) && isAfterPunctuation(text, offset)) ??
-    findLast(first, last, (offset) => canBreak(text, offset)) ??
-    wholeCharacterEnd(text, textStart, last)
+    findLastOffset(firstBreak, lastBreak, (offset) => isBeforeSpace(text, offset)) ??
+    findLastOffset(firstBreak, lastBreak, (offset) => canBreak(text, offset) && isAfterPunctuation(text, offset)) ??
+    findLastOffset(firstBreak, lastBreak, (offset) => canBreak(text, offset)) ??
+    wholeCharacterEnd(text, textStart, lastBreak)
   );
 }
 
-function findLast(first: number, last: number, isMatch: (offset: number) => boolean): number | undefined {
+function findLastOffset(first: number, last: number, isMatch: (offset: number) => boolean): number | undefined {
   for (let offset = last; offset >= first; --offset) {
     if (isMatch(offset)) return offset;
   }

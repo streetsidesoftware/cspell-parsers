@@ -6,7 +6,7 @@ import { testFor } from '@streetsidesoftware/test-each';
 import { readTransform } from './transform.ts';
 import type { Annotation } from './types.ts';
 
-describe('readTransform: emitted', () => {
+describe('readTransform: emittedRanges', () => {
   testFor<{ name: string; range: [number, number]; text?: string; map?: number[]; expected: number[][] }>([
     { name: 'the whole range without text', range: [1, 4], expected: [[1, 4]] },
     { name: 'the whole range without a map', range: [1, 4], text: 'x', expected: [[1, 4]] },
@@ -43,8 +43,8 @@ describe('readTransform: emitted', () => {
       ],
     },
   ])('gives $name', ({ range, text, map, expected }) => {
-    const { emitted } = readTransform('abcdefgh', { range, text, map, labels: [] });
-    assert.deepEqual(emitted, expected);
+    const { emittedRanges } = readTransform('abcdefgh', { range, text, map, labels: [] });
+    assert.deepEqual(emittedRanges, expected);
   });
 });
 
@@ -60,18 +60,18 @@ describe('readTransform: changedLines', () => {
 
   test('gives the source offset where each changed line starts', () => {
     assert.deepEqual(changedLines('ab\ncd\nef', 'AB\ncd\nEF'), [
-      { position: 0, text: 'AB' },
-      { position: 6, text: 'EF' },
+      { sourceStart: 0, text: 'AB' },
+      { sourceStart: 6, text: 'EF' },
     ]);
   });
 
   test('applies a 0, 0 pair only to the pair after it', () => {
-    assert.deepEqual(changedLines('a\nb\nc', 'A\nb\nc', [0, 0, 1, 1, 4, 4]), [{ position: 0, text: 'A' }]);
+    assert.deepEqual(changedLines('a\nb\nc', 'A\nb\nc', [0, 0, 1, 1, 4, 4]), [{ sourceStart: 0, text: 'A' }]);
   });
 
   test('counts offsets from the start of the source, not of the range', () => {
     const annotation: Annotation = { range: [3, 5], text: 'X', labels: [] };
-    assert.deepEqual(readTransform('ab\ncd', annotation).changedLines, [{ position: 3, text: 'X' }]);
+    assert.deepEqual(readTransform('ab\ncd', annotation).changedLines, [{ sourceStart: 3, text: 'X' }]);
   });
 
   testFor([
@@ -89,11 +89,11 @@ describe('readTransform: changedLines', () => {
     { name: 'a trailing line break that is added', source: 'a', text: 'a\n', map: [1, 1, 0, 1] },
     { name: 'a trailing line break when the source has one in the middle', source: 'a\nb', text: 'a\n', map: [] },
   ])('keeps $name in one line', ({ source, text, map }) => {
-    assert.deepEqual(changedLines(source, text, map), [{ position: 0, text }]);
+    assert.deepEqual(changedLines(source, text, map), [{ sourceStart: 0, text }]);
   });
 
   test('leaves out the line break that a changed line ends at', () => {
-    assert.deepEqual(changedLines('a&amp;b\r\n', 'a&b\n'), [{ position: 0, text: 'a&b' }]);
+    assert.deepEqual(changedLines('a&amp;b\r\n', 'a&b\n'), [{ sourceStart: 0, text: 'a&b' }]);
   });
 
   testFor([
@@ -119,7 +119,7 @@ describe('readTransform: changedLines', () => {
     { name: 'a line in a pair marked as changed', source: 'a\n', text: 'a\n', map: [0, 0, 2, 2] },
     { name: 'text dropped before a changed pair', source: 'a-b\n', text: 'ab\n', map: [1, 1, 1, 0, 0, 0, 2, 2] },
   ])('notices $name', ({ source, text, map }) => {
-    assert.deepEqual(changedLines(source, text, map), [{ position: 0, text: text.slice(0, text.indexOf('\n')) }]);
+    assert.deepEqual(changedLines(source, text, map), [{ sourceStart: 0, text: text.slice(0, text.indexOf('\n')) }]);
   });
 });
 

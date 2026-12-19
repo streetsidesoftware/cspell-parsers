@@ -1,6 +1,6 @@
 import { annotateLines } from './annotate.ts';
-import type { WrittenRow } from './collapse.ts';
-import { writeLines } from './collapse.ts';
+import type { SegmentRow } from './collapse.ts';
+import { collapseLines } from './collapse.ts';
 import { splitLines } from './lines.ts';
 import { formatRow } from './render.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
@@ -28,25 +28,25 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
     mask,
     screenWidth: wrap ? screenWidth : Infinity,
     labelWidth,
-    marginWidth: (lineIndex) => (showLineNumbers ? digitsAt(lineIndex) + 1 : 0),
+    marginWidth: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
   });
-  const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
+  const rows = collapseLines(lines, { collapse, contextLines, omittedLinesBefore });
 
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';
-  for (const row of written) {
+  for (const row of rows) {
     if (showLineNumbers) segment += margin(row);
     segment += row.text + '\n';
   }
   return segment;
 
-  function margin(row: WrittenRow): string {
+  function margin(row: SegmentRow): string {
     const lineNumber = row.isSourceLine ? String(startLineNumberingAt + row.lineIndex) : '';
-    return lineNumber.padStart(digitsAt(row.lineIndex)) + ' ';
+    return lineNumber.padStart(marginDigitsAt(row.lineIndex)) + ' ';
   }
 
   /** Returns the number of digits that the margin has room for at a line. */
-  function digitsAt(lineIndex: number): number {
+  function marginDigitsAt(lineIndex: number): number {
     return Math.max(String(startLineNumberingAt + lineIndex).length, lineNumberMarginWidth);
   }
 }
