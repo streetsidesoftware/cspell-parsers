@@ -1515,7 +1515,7 @@ describe('mask', () => {
       mark(source, 's', 'text', {}, source.indexOf(')')),
     ];
     assert.equal(
-      caretText(source, annotations, { mask: true }),
+      caretText(source, annotations, { showMask: true }),
       unindent`\
         > Two [guide](install.md)s say café.
         #     -     --          -  ---------
@@ -1530,7 +1530,7 @@ describe('mask', () => {
   test('shows the characters that an annotation skips', () => {
     const string = mark("'a-b'", "'a-b'", 'string', { text: 'ab', map: [1, 0, 1, 1, 1, 0, 1, 1, 1, 0] });
     assert.equal(
-      caretText("'a-b'", [string], { mask: true }),
+      caretText("'a-b'", [string], { showMask: true }),
       unindent`\
         > 'a-b'
         # - - -
@@ -1542,7 +1542,7 @@ describe('mask', () => {
 
   test('is as wide as the characters it stands under', () => {
     assert.equal(
-      caretText('a\tb', [], { mask: true }),
+      caretText('a\tb', [], { showMask: true }),
       unindent`\
         > a   b
         # -----
@@ -1559,7 +1559,7 @@ describe('mask', () => {
     `;
     const annotations = [mark(source, 'a\n', 'x'), mark(source, 'b\n', 'x'), mark(source, 'c\n', 'x')];
     assert.equal(
-      caretText(source, annotations, { mask: true, contextLines: 0 }),
+      caretText(source, annotations, { showMask: true, contextLines: 0 }),
       unindent`\
         > a
         # ^ x
@@ -1576,7 +1576,7 @@ describe('mask', () => {
   test('covers an annotation that started on an earlier line', () => {
     const source = 'ab\ncd ef';
     assert.equal(
-      caretText(source, [mark(source, 'b\ncd', 'x')], { mask: true }),
+      caretText(source, [mark(source, 'b\ncd', 'x')], { showMask: true }),
       unindent`\
         > ab
         # -
@@ -1688,7 +1688,7 @@ describe('wrapping', () => {
   test('a mask and a repeat for each part', () => {
     const annotations = [mark(source, 'Read', 'a'), mark(source, 'every', 'b'), mark(source, 'string', 'c')];
     assert.equal(
-      caretText(source, annotations, { ...options, mask: true, annotationsPerSourceLine: 1 }),
+      caretText(source, annotations, { ...options, showMask: true, annotationsPerSourceLine: 1 }),
       unindent`\
         > Read every comment
         #            -------

@@ -130,13 +130,15 @@ export interface CaretTextOptions {
   annotationsPerSourceLine?: number | undefined;
 
   /**
-   * Show which text no annotation emits, as a row of `-` under each source line.
+   * Show the mask: a row of `-` under the source text that no annotation emits.
+   *
+   * That's text outside every annotation, and text that an annotation's `map` turns into nothing.
    *
    * A line with such text isn't collapsed.
    *
    * @default false
    */
-  mask?: boolean | undefined;
+  showMask?: boolean | undefined;
 
   /**
    * Split the lines that are too wide for `lineWrappingWidth`.

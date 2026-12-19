@@ -20,7 +20,7 @@ const continuationWidth = 2;
 export interface AnnotateSettings extends RenderSettings {
   /** The number of annotations under a source line before it's repeated, or 0 to never repeat it. */
   annotationsPerSourceLine: number;
-  mask: boolean;
+  showMask: boolean;
   /** The width that lines are wrapped at, with both margins, or 0 to never wrap. */
   lineWrappingWidth: number;
   /** The width of the margin for labels, on the right of the source lines. */
@@ -99,7 +99,7 @@ export function* annotateLines(
       nextAnnotation = annotationReader.next();
     }
 
-    const mask = settings.mask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
+    const mask = settings.showMask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
     const annotatedParts: AnnotatedPart[] = [];
     let hasMarks = false;
 

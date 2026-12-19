@@ -10,7 +10,7 @@ const settings = {
   tabWidth: 4,
   replacements: undefined,
   annotationsPerSourceLine: 0,
-  mask: false,
+  showMask: false,
   lineWrappingWidth: 0,
   labelMarginWidth: 0,
   lineNumberMarginWidthAt: () => 0,
