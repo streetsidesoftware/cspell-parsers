@@ -23,7 +23,7 @@
 #                  ^^^^^^^^^^^^^^^^^^^^ keyword.operator.marks.caret
 #                                       ^ keyword.operator.continuation.caret
 > =                 and say café
-# ^ punctuation.definition.changed-text.caret
+# ^ punctuation.definition.transformed-text.caret
 #                   ^^^^^^^^^^^^ markup.inserted.caret
 > > twice.
 # ^ punctuation.definition.source.caret
@@ -74,7 +74,7 @@
 #        ^^^^^ keyword.operator.marks.caret
 #              ^^^^^^^^ entity.name.tag.caret
 >      =  sum
-#      ^ punctuation.definition.changed-text.caret
+#      ^ punctuation.definition.transformed-text.caret
 #         ^^^ markup.inserted.caret
 > 12345 >
 # ^^^^^ constant.numeric.line-number.caret
