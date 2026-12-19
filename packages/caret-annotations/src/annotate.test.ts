@@ -19,13 +19,13 @@ const settings = {
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { parts: [{ text: '> a', rows: [] }], hasMarks: false },
-      { parts: [{ text: '>', rows: [] }], hasMarks: false },
-      { parts: [{ text: '> b', rows: [] }], hasMarks: false },
+      { lineSegments: [{ text: '> a', rows: [] }], hasMarks: false },
+      { lineSegments: [{ text: '>', rows: [] }], hasMarks: false },
+      { lineSegments: [{ text: '> b', rows: [] }], hasMarks: false },
     ]);
   });
 
-  test('gives each part of a wrapped line its own rows', () => {
+  test('gives each line segment of a wrapped line its own rows', () => {
     const annotations: Annotation[] = [
       { range: [0, 2], labels: ['x'] },
       { range: [3, 5], labels: ['y'] },
@@ -35,7 +35,7 @@ describe('annotateLines', () => {
       [...lines],
       [
         {
-          parts: [
+          lineSegments: [
             { text: '> ab', rows: ['# ^^ x'] },
             { text: '|  cd', rows: ['#  ^^ y'] },
           ],
@@ -189,7 +189,7 @@ function annotate(source: string, annotations: Annotation[]) {
 
 /** Returns the rows under each source line. */
 function rowsOf(source: string, annotations: Annotation[]): string[][] {
-  return annotate(source, annotations).map(({ parts }) => parts.flatMap(({ rows }) => rows));
+  return annotate(source, annotations).map(({ lineSegments }) => lineSegments.flatMap(({ rows }) => rows));
 }
 
 function* recordReads(annotations: Annotation[], read: string[]): Generator<Annotation> {

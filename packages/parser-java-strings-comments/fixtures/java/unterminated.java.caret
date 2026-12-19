@@ -1,0 +1,6 @@
+---
+source: unterminated.java
+parser: java-strings-comments
+---
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

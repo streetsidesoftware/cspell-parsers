@@ -1,4 +1,7 @@
-// module-specifiers.ts
+---
+source: module-specifiers.ts
+parser: typescript-strings-comments
+---
 > import x from './mod.js';
 #               -^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
 > import z from "./double-quoted.js";

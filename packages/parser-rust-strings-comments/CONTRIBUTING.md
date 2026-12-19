@@ -57,7 +57,7 @@ Every further `/*` increments `depth`; every `*/` decrements it; the comment onl
 to `0`. This applies uniformly to a plain block comment and both doc-comment forms (`/** ... */`,
 `/*! ... */`) - the doc-vs-plain classification runs afterward, against the already-bounded `rawText`, so it
 never interacts with the nesting logic. An unterminated comment (`depth` never reaches `0`) just runs to
-`content.length` like a non-nested one - see `fixtures/unterminated.rs`, an unterminated comment
+`content.length` like a non-nested one - see `fixtures/rust/unterminated.rs`, an unterminated comment
 _containing_ a fully-closed nested one, to prove depth doesn't accidentally land on `0`.
 
 Scanning starts right after the initial `/*`, so for a doc opener like `/**` the loop's first character seen
@@ -79,7 +79,7 @@ of a real string to `scanQuotedString`, which then scans past the literal's actu
 another `"` - potentially swallowing real code, including a genuine string, in between. Both shapes are
 unambiguous with one or two characters of lookahead (a lifetime never continues with `"` or `\`), so `scanTagged()`
 special-cases them: it consumes `'"'` as 3 characters and `'\"'` as 4, without reintroducing a general
-char-literal parser. `fixtures/lifetimes-vs-chars.rs`'s `quote_char_then_real_string` and
+char-literal parser. `fixtures/rust/lifetimes-vs-chars.rs`'s `quote_char_then_real_string` and
 `escaped_quote_char_then_real_string` functions, and their tests in `parsers.test.ts`, prove a real string
 right after either form is still recognized correctly. (An earlier version of this parser only handled the
 unescaped form, which mis-scanned the escaped one as a runaway string - the two tests above are the
@@ -99,7 +99,7 @@ to confirm that's still recognized normally.
   empty doc comment) or `/*! */` (inner) are doc comments, both tagged `comment.block.doc`. Classification
   runs against the already depth-correct `rawText` (see "Block comments nest" above), so a nested plain
   comment inside a doc block doesn't affect the _outer_ comment's classification - see
-  `fixtures/nested-comments.rs`'s `nested_doc` case.
+  `fixtures/rust/nested-comments.rs`'s `nested_doc` case.
 
 ### Stripping `/*!` without duplicating `stripCommentMarkers`
 
@@ -137,7 +137,7 @@ const closer = '"' + '#'.repeat(hashCount);
 const closeIndex = content.indexOf(closer, bodyStart);
 ```
 
-This is what makes `fixtures/raw-strings.rs`'s `double_hashed` case work: the body contains a `"#`
+This is what makes `fixtures/rust/raw-strings.rs`'s `double_hashed` case work: the body contains a `"#`
 (one-hash) partway through, but the exact-token search skips right past it and finds the real `"##` closer.
 
 ### The prefix's word-boundary guard
@@ -184,14 +184,14 @@ design.
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
+- `parsers.test.ts` reads fixtures out of `fixtures/rust/` (via `readFixture`/`parseFixture` helpers) rather than
   embedding source strings inline. `fixtures/` is excluded from `tsc`/ESLint/Prettier since a fixture's exact
   bytes are often what's being asserted on; don't let a formatter "fix" one.
-- `fixtures/nested-comments.rs` and `fixtures/unterminated.rs` exercise block-comment nesting depth,
+- `fixtures/rust/nested-comments.rs` and `fixtures/rust/unterminated.rs` exercise block-comment nesting depth,
   including through an unterminated comment.
-- `fixtures/lifetimes-vs-chars.rs` covers char literals and lifetimes never being emitted, including both the
+- `fixtures/rust/lifetimes-vs-chars.rs` covers char literals and lifetimes never being emitted, including both the
   `'"'` and `'\"'` special cases, proving a real string right after either is still recognized correctly.
-- `fixtures/raw-strings.rs` covers the `#`-count delimiter matching, including a body containing a shorter,
+- `fixtures/rust/raw-strings.rs` covers the `#`-count delimiter matching, including a body containing a shorter,
   non-matching `#`-run that must not close a longer-delimited raw string early, plus a `cr#"..."#` C raw
   string.
 - `samples/` is a real end-to-end check: actual cspell configs plus real source files, run by

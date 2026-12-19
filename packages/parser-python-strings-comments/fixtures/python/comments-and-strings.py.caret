@@ -1,0 +1,38 @@
+---
+source: comments-and-strings.py
+parser: python-strings-comments
+---
+> # running total
+# --^^^^^^^^^^^^^ comment comment.line
+> total = 0  # trailing note
+#            --^^^^^^^^^^^^^ comment comment.line
+>
+> # not a real string: 'still just a comment'
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pi = 3.14
+>
+> hashtag = "a # b"
+#           -^^^^^- string string.doubleQuote
+>
+>
+> def add(a, b):
+>     """Adds two numbers together."""
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^--- string string.tripleQuote
+>     return a + b
+>
+>
+> url = "see http://example.com"
+#       -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> initial = 'A'
+#           -^- string string.singleQuote
+> quote_inside = "she said \"hi\" then left"
+#                -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> block = """
+#         --- \
+> first line
+# ^^^^^^^^^^ \
+> second line
+# ^^^^^^^^^^^ \
+> """
+# --- string string.tripleQuote

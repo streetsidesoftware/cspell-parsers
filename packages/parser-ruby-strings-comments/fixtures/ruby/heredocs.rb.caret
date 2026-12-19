@@ -1,0 +1,46 @@
+---
+source: heredocs.rb
+parser: ruby-strings-comments
+---
+> squiggly = <<~SQL
+>   SELECT *
+# ^^^^^^^^^^ \
+>   FROM users
+# ^^^^^^^^^^^^ \
+>   WHERE name = 'Alice'
+# ^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> SQL
+>
+> dashed = <<-EOS
+>   Some dashed heredoc text.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>   # This looks like a comment but must not be scanned as code.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>   puts "should not be treated as a real string either"
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> EOS
+>
+> plain = <<PLAIN
+> Plain heredoc marker with no leading whitespace before the terminator.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> PLAIN
+>
+> plain_with_indented_lookalike = <<PLAIN2
+> Body text before the indented lookalike line.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>   PLAIN2
+# ^^^^^^^^ \
+> Body text after it - an indented occurrence of the marker is not the terminator for a plain heredoc.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> PLAIN2
+>
+> literal = <<~'RAW'
+>   No #{interpolation} happens in here - this is literal text, braces and all.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> RAW
+>
+> quoted_interp = <<~"QUOTED"
+>   Quoted double-quoted marker still interpolates: #{1 + 1}.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+#                                                           ^ string string.heredoc
+> QUOTED

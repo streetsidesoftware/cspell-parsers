@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, parsers } from './parsers.ts';
 import { tags } from './tags.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/rust');
 
 const [parser] = parsers;
 
@@ -17,7 +17,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/rust/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -27,9 +27,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('rust-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.rs');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.rs');
+    const result = parser.parse(content, 'fixtures/rust/comments-and-strings.rs');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.rs');
+    expect(result.filename).toBe('fixtures/rust/comments-and-strings.rs');
     expect(result.content).toBe(content);
   });
 

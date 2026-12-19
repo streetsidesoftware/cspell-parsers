@@ -168,7 +168,7 @@ delimiter and tag as parameters, and `scanCode` calls it once for `"` (`STRING_D
 `isOperandContext` gating at all - Ruby has no other use for a bare backtick, so there's no operator it could
 be confused with. Recognizing it closes the same class of bug as percent-literals and `?'`/`?"`/`?#`: an
 embedded quote or `#` inside an unrecognized `` `...` `` would otherwise reach the ordinary dispatch and run
-away - see `fixtures/char-literals-and-backticks.rb`.
+away - see `fixtures/ruby/char-literals-and-backticks.rb`.
 
 ### `canPrecedeString` (the fallback, for what `tryScanRegexLiteral` misses)
 
@@ -212,7 +212,7 @@ over-recognizing an indented terminator could only matter in an already-invalid 
 was wrong**: a plain heredoc's body can legitimately contain an _indented_ line that happens to equal the
 marker word - it's ordinary body content, not the terminator, precisely because it isn't at column 0 - and
 the old code would still close the heredoc there, silently dropping the rest of the (valid) body from spell
-checking. `fixtures/heredocs.rb`'s `plain_with_indented_lookalike` and its test in `parsers.test.ts`
+checking. `fixtures/ruby/heredocs.rb`'s `plain_with_indented_lookalike` and its test in `parsers.test.ts`
 reproduce this.
 
 Once the closing marker's position is known, the body is emitted:
@@ -243,9 +243,9 @@ never recognized in the first place.
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
-  embedding source strings inline for the "typical case" coverage - including `fixtures/percent-literals.rb`
-  (each percent-literal form plus nested-bracket depth tracking) and `fixtures/char-literals-and-backticks.rb`
+- `parsers.test.ts` reads fixtures out of `fixtures/ruby/` (via `readFixture`/`parseFixture` helpers) rather than
+  embedding source strings inline for the "typical case" coverage - including `fixtures/ruby/percent-literals.rb`
+  (each percent-literal form plus nested-bracket depth tracking) and `fixtures/ruby/char-literals-and-backticks.rb`
   (the `?'`/`?"`/`?#` special case, a plain char literal, a ternary both with and without a space, and backtick
   command strings with and without interpolation) - and uses inline `parse()` calls (mirroring
   `@cspell/parser-typescript-strings-comments`'s own convention) for narrower regression tests where the
