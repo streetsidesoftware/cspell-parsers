@@ -384,6 +384,7 @@ function makeString(node: SyntaxNode, isModuleSpecifier: boolean): ParsedText {
 
 /**
  * Walks a template literal's children.
+ *
  * Each run of text between substitutions becomes one `string.templateLiteral` segment.
  */
 function* walkTemplateString(
@@ -414,8 +415,8 @@ function isTemplateText(node: SyntaxNode): boolean {
 /**
  * Builds the segment of one run of a template literal's text, decoding its escapes unless `isRaw`.
  *
- * A raw run is taken straight from the source. `\u` and `\x` don't need hex digits there, but the grammar returns
- * `ERROR` nodes for them, which can leave gaps.
+ * A raw run is taken straight from the source, because its nodes can leave gaps.
+ * The grammar returns `ERROR` nodes for `\u` and `\x` without hex digits, which a raw template allows.
  */
 function makeTemplateRun(template: SyntaxNode, nodes: readonly SyntaxNode[], isRaw: boolean): ParsedText | undefined {
   const first = nodes[0];
