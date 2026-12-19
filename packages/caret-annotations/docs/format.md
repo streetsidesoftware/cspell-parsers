@@ -36,7 +36,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 How to read it:
 
 - The lines with `>` are the Markdown file itself.
-- The word `Run` and the space after it are labeled `text`, and `` `npm start` `` is labeled `code.inline`.
+- The word `Run` and the space after it are labeled `text`. The code `npm start`, without its backticks, is labeled
+  `code.inline`.
 - The text ` and say caf&eacute;` continues on the next line, so its row ends with `\`. Its label, `text`, is there.
 - The parser turned `caf&eacute;` into `café`. The line with `=` shows the result.
 - The code block has an attribute, `language`, with the value `typescript`.
