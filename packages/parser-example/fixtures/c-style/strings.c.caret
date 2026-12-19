@@ -1,4 +1,7 @@
-// strings.c
+---
+source: strings.c
+parser: c-style-comments
+---
 @@ 2 lines @@
 > const s = "a \" // still inside the string";
 > // a real comment

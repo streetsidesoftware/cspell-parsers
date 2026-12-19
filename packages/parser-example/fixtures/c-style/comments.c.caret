@@ -1,4 +1,7 @@
-// comments.c
+---
+source: comments.c
+parser: c-style-comments
+---
 > int total = 0; // running total
 #                ---^^^^^^^^^^^^^ comment comment.line
 > const pi = 3; /* approximate */
