@@ -324,6 +324,9 @@ This scanner isn't a full grammar, so in rare cases it can misjudge whether a `/
 is division - most commonly for a regex shaped like `/['"]/`, or one appearing right after an unusual keyword
 or a `}` - which can affect whether that spot gets spell checked as prose or skipped as code.
 
+It also can't tell a JSX attribute from an ordinary string. JSX has no backslash escapes, but a backslash in an
+attribute is still read as one: in `title="C:\new"`, the `\n` becomes a line break.
+
 ## Requirements
 
 <!--- @@inject: ../../static/requirements.md --->

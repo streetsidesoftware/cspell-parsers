@@ -52,6 +52,10 @@ the code it's guarding - read those before changing the heuristics.
 push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s "unterminated literals ending in a
 trailing lone backslash".
 
+The emitted text has its escapes decoded, with a `map` back to the source. `splitEscapes` finds the escapes, and
+`@internal/utils`'s `decodeStringParts` decodes them, so the result matches the tree-sitter parsers. A
+`String.raw` template is emitted as is.
+
 ## Testing
 
 - `parsers.test.ts` reads fixtures from `fixtures/` rather than inlining source strings. `fixtures/` is
