@@ -18,7 +18,7 @@ export interface Annotation {
    *
    * A `0, 0` pair says that the next pair isn't a copy of the source, even when its two lengths are equal.
    *
-   * The last pair can be left out when it copies the rest of the source.
+   * The last pair can be left out when it copies the rest of the range.
    *
    * Without a map, the whole range becomes the whole text.
    */

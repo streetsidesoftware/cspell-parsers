@@ -472,6 +472,10 @@ describe('start line and from line', () => {
   });
 });
 
+it('writes a marker for the lines before an empty source', () => {
+  expect(caretText('', [], { startLine: 5, fromLine: 1 })).toBe('@@ 4 lines @@\n');
+});
+
 describe('header', () => {
   it.each([
     { name: 'several lines', header: 'a.md\n\n  indented ', expected: '// a.md\n//\n//   indented\n> x\n' },
