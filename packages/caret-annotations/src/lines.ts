@@ -1,8 +1,7 @@
-/** The offsets of one line in a text. */
-export interface LineSpan {
-  start: number;
-  /** The end of the line's characters, before its line break. */
-  end: number;
+import type { Span } from './span.ts';
+
+/** One line of a text, without its line break. */
+export interface LineSpan extends Span {
   /** The start of the next line, after the line break. */
   next: number;
 }
