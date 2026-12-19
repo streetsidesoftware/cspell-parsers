@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/python');
 
 const [parser] = parsers;
 
@@ -17,7 +17,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/python/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -39,9 +39,9 @@ function fragmentsOnLine(parsedTexts: ParsedText[], content: string, needle: str
 describe('python-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.py');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.py');
+    const result = parser.parse(content, 'fixtures/python/comments-and-strings.py');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.py');
+    expect(result.filename).toBe('fixtures/python/comments-and-strings.py');
     expect(result.content).toBe(content);
   });
 
@@ -274,7 +274,9 @@ describe('python-strings-comments parser', () => {
   });
 
   it('tags the unhandled Python code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('comments-and-strings.py'), 'fixtures/comments-and-strings.py').parsedTexts];
+    const rawTexts = [
+      ...parse(readFixture('comments-and-strings.py'), 'fixtures/python/comments-and-strings.py').parsedTexts,
+    ];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -301,9 +303,9 @@ describe('python-strings-comments parser', () => {
       // would never be reachable via `customizePlugin`'s `tags` option, with no error to
       // catch the mistake.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/python/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

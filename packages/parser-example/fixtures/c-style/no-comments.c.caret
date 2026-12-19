@@ -1,0 +1,5 @@
+---
+source: no-comments.c
+parser: c-style-comments
+---
+> const x = 1;

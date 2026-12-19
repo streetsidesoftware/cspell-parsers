@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/java');
 
 const [parser] = parsers;
 
@@ -16,7 +16,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/java/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -26,9 +26,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('java-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.java');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.java');
+    const result = parser.parse(content, 'fixtures/java/comments-and-strings.java');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.java');
+    expect(result.filename).toBe('fixtures/java/comments-and-strings.java');
     expect(result.content).toBe(content);
   });
 
@@ -238,7 +238,7 @@ describe('java-strings-comments parser', () => {
 
   it('tags the unhandled Java code between segments (identifiers, keywords, punctuation) as code', () => {
     const rawTexts = [
-      ...parse(readFixture('comments-and-strings.java'), 'fixtures/comments-and-strings.java').parsedTexts,
+      ...parse(readFixture('comments-and-strings.java'), 'fixtures/java/comments-and-strings.java').parsedTexts,
     ];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
@@ -266,9 +266,9 @@ describe('java-strings-comments parser', () => {
       // would never be reachable via `customizePlugin`'s `tags` option, with no error to
       // catch the mistake.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/java/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

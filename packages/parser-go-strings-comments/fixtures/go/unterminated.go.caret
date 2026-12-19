@@ -1,0 +1,6 @@
+---
+source: unterminated.go
+parser: go-strings-comments
+---
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

@@ -1,0 +1,31 @@
+---
+source: comments-and-strings.java
+parser: java-strings-comments
+---
+> // running total
+# ---^^^^^^^^^^^^^ comment comment.line
+> public class Accumulator { // trailing note
+#                            ---^^^^^^^^^^^^^ comment comment.line
+>     /* approximate */
+#     ---^^^^^^^^^^^--- comment comment.block
+>     private static final double PI = 3.14;
+>
+>     /**
+#     --- \
+>      * Adds two numbers together.
+# -------^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>      */
+# ^^^^--- comment comment.block comment.block.doc
+>     static int add(int a, int b) {
+@@ 2 lines @@
+>
+>     private String url = "see http://example.com"; // not a real comment: "/* nope */"
+#                          -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+#                                                    ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     private char initial = 'A';
+#                            -^- string string.singleQuote
+>     private char escapedQuote = '\'';
+#                                 -^^- string string.singleQuote
+>     private String quoteInside = "she said \"hi\" then left";
+#                                  -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> }
