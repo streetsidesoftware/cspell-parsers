@@ -118,15 +118,43 @@ export interface CaretTextOptions {
    */
   contextLines?: number | undefined;
 
-  // TODO: the final names.
+  /**
+   * The number of annotations after which the source line is written again, when more of them follow on the line.
+   *
+   * A repeated line starts with `^`.
+   *
+   * By default, no line is repeated.
+   */
   repeatSourceAfter?: number | undefined;
 
+  /**
+   * Show which text no annotation emits, as a row of `-` under each source line.
+   *
+   * A line with such text isn't collapsed.
+   *
+   * @default false
+   */
   mask?: boolean | undefined;
 
+  /**
+   * Split the source lines, labels and transformed text that are too wide for `screenWidth`.
+   *
+   * @default false
+   */
   wrap?: boolean | undefined;
 
+  /**
+   * The number of columns that a row can take when wrapping, with its line number.
+   *
+   * @default 120
+   */
   screenWidth?: number | undefined;
 
+  /**
+   * The number of columns of `screenWidth` to keep free for labels.
+   *
+   * @default 40
+   */
   labelWidth?: number | undefined;
 
   /**
