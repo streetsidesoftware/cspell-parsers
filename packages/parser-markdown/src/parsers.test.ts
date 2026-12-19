@@ -30,8 +30,8 @@ function check(content: string): string[] {
   for (const [kind, text] of Object.entries(textOfTree(source, root))) {
     if (found[kind] !== text) problems.push(`${kind} differs: ${JSON.stringify([content, text, found[kind]])}`);
   }
-  const urls = pieces.filter((piece) => piece.kind === 'url').map((piece) => textOf(piece.units));
-  const missing = urlsOfTree(source, root).filter((url) => !urls.includes(url));
+  const urls = new Set(pieces.filter((piece) => piece.kind === 'url').map((piece) => textOf(piece.units)));
+  const missing = urlsOfTree(source, root).filter((url) => !urls.has(url));
   return problems.concat(missing.map((url) => `address not found: ${JSON.stringify([content, url])}`));
 }
 
@@ -43,7 +43,8 @@ function textOfTree(source: string, root: MarkdownNode): Record<string, string> 
     const isWrittenOut = node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[';
     if (node.value) addText(texts, kinds[node.type] ?? node.type, node.value);
     if (node.title) addText(texts, 'title', node.title);
-    if (!isWrittenOut) stack.push(...(node.children?.toReversed() ?? []));
+    if (isWrittenOut) continue;
+    for (const child of node.children?.toReversed() ?? []) stack.push(child);
   }
   return texts;
 }
@@ -55,7 +56,7 @@ function urlsOfTree(source: string, root: MarkdownNode): string[] {
   for (let node = stack.pop(); node; node = stack.pop()) {
     const isWrittenOut = node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[';
     if (node.url?.trim() && !isWrittenOut) urls.push(node.url);
-    stack.push(...(node.children ?? []));
+    for (const child of node.children ?? []) stack.push(child);
   }
   return urls;
 }
