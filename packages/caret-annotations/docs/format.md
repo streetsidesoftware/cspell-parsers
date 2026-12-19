@@ -65,6 +65,8 @@ An annotation has a row of marks under each source line that it covers, followed
 - `-` is under text that's part of the annotation, but that the tool dropped at the start or end of the line.
 - `\` in place of the labels means that the annotation continues on the next line.
 
+Spaces at the end of a source line aren't shown, so the marks can go past the end of the text.
+
 In this doc comment, the parser dropped the comment's delimiters and the `*` at the start of each line:
 
 ```text
@@ -97,8 +99,7 @@ line:
 
 ## Changed text
 
-A tool can turn the source into different text. A line with `=` shows that text, under the source it comes from. When
-there's no such line, the text is the same as the source, apart from what's marked with `-`.
+A tool can turn the source into different text. A line with `=` shows that text, under the source it comes from:
 
 ```text
 > let s = 'caf&eacute;';
@@ -106,7 +107,7 @@ there's no such line, the text is the same as the source, apart from what's mark
 =          café
 ```
 
-In an annotation of several lines, each changed line has its own `=` line:
+In an annotation of several lines, each changed line can have its own `=` line:
 
 ```text
 > Say caf&eacute;
@@ -114,6 +115,16 @@ In an annotation of several lines, each changed line has its own `=` line:
 =     café
 > twice.
 # ^^^^^^ text
+```
+
+When a tool joins lines, the whole text is under the first one:
+
+```text
+> Read this
+# ^^^^^^^^^ \
+= Read this guide twice.
+> guide twice.
+# ^^^^^^^^^^^^ text
 ```
 
 A line break that isn't in the source, such as one from an escape, is shown as `␊`:

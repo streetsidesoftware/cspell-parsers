@@ -209,12 +209,13 @@ What the library does for the options that have no code yet. Each part goes once
   toward the width.
 - It wraps at the last place that fits: before a space, or else after punctuation or a symbol, or else anywhere. It
   doesn't wrap at a no-break space, or between a letter and its accent.
-- Each part gets its own rows, and starts at the same column as a source line.
+- Each part has some text, not only whitespace. It gets its own rows, and starts at the same column as a source line.
+- An annotation that continues in the next part has `\` in place of its labels, as on separate lines.
 - If the labels don't all fit next to the marks, they all go below them, one per row, starting at the first mark.
 - A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`, and the rest is
   indented two more columns.
-- A transform row wraps the same way, with the whole screen width. Each continuation is another `=` row, starting in the
-  same column.
+- A transform row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
+  continuation is another `=` row, starting in the same column.
 
 ## Notes
 
