@@ -387,14 +387,16 @@ describe('replacements', () => {
 });
 
 describe('caret rows', () => {
+  const threeLines = unindent`\
+    ab
+
+    cd
+  `;
+
   testFor([
     {
       name: 'at the start',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 0,
       expected: unindent`\
         > ab
@@ -405,11 +407,7 @@ describe('caret rows', () => {
     },
     {
       name: 'inside a line',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 1,
       expected: unindent`\
         > ab
@@ -420,11 +418,7 @@ describe('caret rows', () => {
     },
     {
       name: 'at the end of a line',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 2,
       expected: unindent`\
         > ab
@@ -435,11 +429,7 @@ describe('caret rows', () => {
     },
     {
       name: 'on an empty line',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 3,
       expected: unindent`\
         > ab
@@ -450,11 +440,7 @@ describe('caret rows', () => {
     },
     {
       name: 'at the end of the last line',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 6,
       expected: unindent`\
         > ab
@@ -465,11 +451,7 @@ describe('caret rows', () => {
     },
     {
       name: 'after a trailing break',
-      source: unindent`\
-        ab
-
-        cd
-      `,
+      source: threeLines,
       at: 7,
       expected: unindent`\
         > ab
