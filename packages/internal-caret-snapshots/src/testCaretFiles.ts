@@ -10,7 +10,7 @@ import { CARET_EXTENSION, caretSnapshot } from './caretSnapshot.ts';
 /** The names of files that are never fixtures. */
 const alwaysSkipped = ['.DS_Store', 'README.md'];
 
-export interface CaretFilesOptions {
+interface CaretFilesOptions {
   /** The names of more files to skip, besides `README.md` and `.DS_Store`. */
   skip?: readonly string[];
 }
@@ -18,9 +18,11 @@ export interface CaretFilesOptions {
 /**
  * Adds a test for each source file in `fixturesFolder`.
  *
+ * `README.md`, `.DS_Store` and the files in `options.skip` don't get a test.
+ *
  * The test compares what `parser` emits for the file with its caret file.
  *
- * One more test fails when a caret file has no source file.
+ * One more test fails when a caret file has no source file, or its source file is skipped.
  */
 export function testCaretFiles(parser: IParser, fixturesFolder: URL, options: CaretFilesOptions = {}): void {
   const skipped = new Set([...alwaysSkipped, ...(options.skip ?? [])]);
@@ -36,7 +38,7 @@ export function testCaretFiles(parser: IParser, fixturesFolder: URL, options: Ca
       await expect(caretSnapshot(parser, content, name)).toMatchFileSnapshot(caretFile);
     });
 
-    test('every caret file has a source file', () => {
+    test('every caret file belongs to a tested file', () => {
       const expected = new Set(sources.map((name) => name + CARET_EXTENSION));
       const caretFiles = files.filter((name) => name.endsWith(CARET_EXTENSION));
       expect(caretFiles.filter((name) => !expected.has(name))).toEqual([]);
