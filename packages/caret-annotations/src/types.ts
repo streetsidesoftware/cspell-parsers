@@ -66,7 +66,7 @@ export interface CaretTextOptions {
   omittedLinesBefore?: number | undefined;
 
   /**
-   * Text to write before the snapshot, such as the path of the source.
+   * Text to write at the start of the segment, such as the path of the source.
    *
    * Each line of it becomes a `//` comment.
    */

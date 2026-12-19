@@ -59,7 +59,7 @@ describe('examples in format.md', () => {
     );
   });
 
-  test('two snapshots with a header', () => {
+  test('two segments with a header', () => {
     const intro = '# Totals\n';
     const links = 'See the [guide](install.md).\n';
     const file = [
