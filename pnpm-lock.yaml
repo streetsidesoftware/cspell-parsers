@@ -384,6 +384,9 @@ importers:
       '@cspell/cspell-types':
         specifier: 'catalog:'
         version: 10.7.0
+      '@internal/caret-snapshots':
+        specifier: workspace:*
+        version: link:../internal-caret-snapshots
       '@internal/utils':
         specifier: workspace:*
         version: link:../internal-utils
