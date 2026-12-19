@@ -21,7 +21,6 @@ source of truth.
 
 ## Settled along the way
 
-- A transform row wraps when wrapping is enabled, by the same break rules, with the whole screen width.
 - Wrapping doesn't look for the end of a sentence. Each source line wraps on its own, so an edit only changes how its
   own line wraps.
 - Two annotations that overlap and both run past the end of a line: the order of the rows says which `\` belongs to
@@ -30,8 +29,8 @@ source of truth.
 
 ## API
 
-The library's interface, options and defaults. [The caret file format](../format.md) says what a file can contain;
-this says what the library writes by default and what a caller can change.
+The library's interface, options and defaults. [The caret file format](../format.md) explains to a reader what a file
+means. This says what the library writes, and what a caller can change.
 
 ### Writing a snapshot
 
@@ -160,7 +159,7 @@ two line options above. The others have no name yet.
 | Room for labels, when wrapping | 40                |
 | Replacement map                | The standard ones |
 
-- **Character width:** one column per code point, as in the format, or per extended grapheme cluster (UAX #29), or per
+- **Character width:** one column per code point, or per extended grapheme cluster (UAX #29), or per
   UTF-16 code unit. Per grapheme cluster, each cluster is written as it is, in one column. A cluster that is a lone mark
   gets `◌` before it, a cluster that is a lone zero-width character becomes `⬚`, and a line never wraps inside a
   cluster.
@@ -168,7 +167,7 @@ two line options above. The others have no name yet.
   that needs more.
 - **Repeated source lines:** a number of annotations. The library repeats the source line after each group of that many,
   when more annotations follow on the line. With 1, every annotation has the source line above it.
-- **Tab width:** 4 in the format. Another width expands tabs to its own multiples.
+- **Tab width:** tabs expand to the next multiple of it.
 - **Replacement map:** anything with a `get` method, such as a `Map`. The library calls it for each character, as it
   measures one, and shows what it returns. When it returns `undefined`, the standard replacement is used. It doesn't
   change placeholders.
@@ -183,13 +182,44 @@ two line options above. The others have no name yet.
 - **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
   and empty lines around it.
 
+## Not built yet
+
+What the library does for the options that have no code yet. Each part goes once its code exists.
+
+### Line numbers
+
+- The margin is before the prefix: the number, then a space. A source line and the rows under it have margins of the
+  same width.
+- Rows, repeats, continuation lines and markers have a blank margin.
+
+### Repeated source lines
+
+- A repeat goes between the rows of two annotations, not between the rows of one.
+- When the line is wrapped, it repeats only the part above it.
+
+### Mask
+
+- A source line with text that no annotation emits gets one mask row, directly under it.
+- Whitespace gets a `-` only when the text on both sides of it has one. So indentation stays blank, and a dropped
+  sentence is one solid run.
+
+### Wrapping
+
+- A source line wraps when it's wider than the screen width minus the room for labels. The line number margin counts
+  toward the width.
+- It wraps at the last place that fits: before a space, or else after punctuation or a symbol, or else anywhere. It
+  doesn't wrap at a no-break space, or between a letter and its accent.
+- Each part gets its own rows, and starts at the same column as a source line.
+- If the labels don't all fit next to the marks, they all go below them, one per row, starting at the first mark.
+- A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`, and the rest is
+  indented two more columns.
+- A transform row wraps the same way, with the whole screen width. Each continuation is another `=` row, starting in the
+  same column.
+
 ## Notes
 
 ### Lines
 
-- A line with everything emitted gets no mask line. The mask line comes first under the source line, before the caret
-  rows.
-- With line numbers enabled, the `@@` marker keeps its count, and its margin is blank.
 - Transform rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a

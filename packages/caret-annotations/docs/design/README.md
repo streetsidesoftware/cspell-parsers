@@ -5,7 +5,7 @@
 The package `@streetsidesoftware/caret-annotations` is a file format and a library for visualizing the output of
 parsers, grammars, colorizers, etc. It has three parts:
 
-- **A file format,** `.caret`, defined in [The caret file format](../format.md).
+- **A file format,** `.caret`, described in [The caret file format](../format.md).
 - **A library** that takes a source and its annotations, and returns the text of a caret file.
 - **A TextMate grammar** that colors caret files.
 
