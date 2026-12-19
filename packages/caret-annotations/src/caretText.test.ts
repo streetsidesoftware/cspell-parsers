@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { testFor } from '@streetsidesoftware/test-each';
+import { unindent } from '@streetsidesoftware/unindent';
 
 import { caretText } from './caretText.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
@@ -10,16 +11,16 @@ type Details = Partial<Omit<Annotation, 'range'>>;
 
 describe('examples in format.md', () => {
   test('a Markdown file', () => {
-    const source = lines(
-      '# Totals',
-      '',
-      'Run `npm start` and say caf&eacute;',
-      'twice. See the [guide](install.md).',
-      '',
-      '```ts',
-      'let a = 1;',
-      '```',
-    );
+    const source = unindent`\
+      # Totals
+
+      Run \`npm start\` and say caf&eacute;
+      twice. See the [guide](install.md).
+
+      \`\`\`ts
+      let a = 1;
+      \`\`\`
+    `;
     const annotations = [
       mark(source, 'Totals', 'text.heading.h1'),
       mark(source, 'Run ', 'text'),
@@ -35,27 +36,27 @@ describe('examples in format.md', () => {
     ];
     assert.equal(
       caretText(source, annotations),
-      lines(
-        '> # Totals',
-        '#   ^^^^^^ text.heading.h1',
-        '>',
-        '> Run `npm start` and say caf&eacute;',
-        '# ^^^^ text',
-        '#      ^^^^^^^^^ code.inline',
-        '#                ^^^^^^^^^^^^^^^^^^^^ \\',
-        '=                 and say café',
-        '> twice. See the [guide](install.md).',
-        '# ^^^^^^^^^^^^^^^ text',
-        '#                 ^^^^^ text.link.text',
-        '#                        ^^^^^^^^^^ url',
-        '#                                   ^ text',
-        '>',
-        '> ```ts',
-        '> let a = 1;',
-        '# ^^^^^^^^^^ code.block.content.ts',
-        '#            language: typescript',
-        '> ```',
-      ),
+      unindent`\
+        > # Totals
+        #   ^^^^^^ text.heading.h1
+        >
+        > Run \`npm start\` and say caf&eacute;
+        # ^^^^ text
+        #      ^^^^^^^^^ code.inline
+        #                ^^^^^^^^^^^^^^^^^^^^ \\
+        =                 and say café
+        > twice. See the [guide](install.md).
+        # ^^^^^^^^^^^^^^^ text
+        #                 ^^^^^ text.link.text
+        #                        ^^^^^^^^^^ url
+        #                                   ^ text
+        >
+        > \`\`\`ts
+        > let a = 1;
+        # ^^^^^^^^^^ code.block.content.ts
+        #            language: typescript
+        > \`\`\`
+      `,
     );
   });
 
@@ -64,14 +65,14 @@ describe('examples in format.md', () => {
     const frontMatter = 'source: fixtures/markdown/intro.md\nfileType: markdown';
     assert.equal(
       caretText(source, [mark(source, 'Totals', 'text.heading.h1')], { frontMatter }),
-      lines(
-        '---',
-        'source: fixtures/markdown/intro.md',
-        'fileType: markdown',
-        '---',
-        '> # Totals',
-        '#   ^^^^^^ text.heading.h1',
-      ),
+      unindent`\
+        ---
+        source: fixtures/markdown/intro.md
+        fileType: markdown
+        ---
+        > # Totals
+        #   ^^^^^^ text.heading.h1
+      `,
     );
   });
 
@@ -84,15 +85,15 @@ describe('examples in format.md', () => {
     ].join('\n');
     assert.equal(
       file,
-      lines(
-        '// docs/intro.md',
-        '> # Totals',
-        '#   ^^^^^^ text.heading.h1',
-        '',
-        '// docs/links.md',
-        '> See the [guide](install.md).',
-        '#          ^^^^^ text.link.text',
-      ),
+      unindent`\
+        // docs/intro.md
+        > # Totals
+        #   ^^^^^^ text.heading.h1
+
+        // docs/links.md
+        > See the [guide](install.md).
+        #          ^^^^^ text.link.text
+      `,
     );
   });
 
@@ -114,28 +115,28 @@ describe('examples in format.md', () => {
     ].join('\n');
     assert.equal(
       file,
-      lines(
-        '---',
-        'source: docs/intro.md',
-        '---',
-        '// The title',
-        '> # Totals',
-        '#   ^^^^^^ text.heading.h1',
-        '',
-        '---',
-        'source: docs/intro.md',
-        '---',
-        '// The end of the file',
-        '@@ 40 lines @@',
-        '> Two files.',
-        '# ^^^^^^^^^^ text',
-        '',
-        '---',
-        'source: docs/links.md',
-        '---',
-        '> See the [guide](install.md).',
-        '#          ^^^^^ text.link.text',
-      ),
+      unindent`\
+        ---
+        source: docs/intro.md
+        ---
+        // The title
+        > # Totals
+        #   ^^^^^^ text.heading.h1
+
+        ---
+        source: docs/intro.md
+        ---
+        // The end of the file
+        @@ 40 lines @@
+        > Two files.
+        # ^^^^^^^^^^ text
+
+        ---
+        source: docs/links.md
+        ---
+        > See the [guide](install.md).
+        #          ^^^^^ text.link.text
+      `,
     );
   });
 
@@ -144,12 +145,21 @@ describe('examples in format.md', () => {
     const string = mark(source, "'caf&eacute;'", 'string', { text: 'café', map: [1, 0, 3, 3, 8, 1, 1, 0] });
     assert.equal(
       caretText(source, [string]),
-      lines("> let s = 'caf&eacute;';", '#         -^^^^^^^^^^^- string', '=          café'),
+      unindent`\
+        > let s = 'caf&eacute;';
+        #         -^^^^^^^^^^^- string
+        =          café
+      `,
     );
   });
 
   test('a doc comment', () => {
-    const source = lines('/**', ' * one', ' * two', ' */');
+    const source = unindent`\
+      /**
+       * one
+       * two
+       */
+    `;
     const comment: Annotation = {
       range: [0, source.length - 1],
       text: '\n one\n two\n',
@@ -157,16 +167,16 @@ describe('examples in format.md', () => {
       labels: ['comment.block.doc'],
     };
     const withoutDelimiters: Annotation = { ...comment, text: 'one\ntwo', map: [7, 0, 4, 4, 3, 0, 3, 3, 4, 0] };
-    const expected = lines(
-      '> /**',
-      '# --- \\',
-      '>  * one',
-      '# ---^^^ \\',
-      '>  * two',
-      '# ---^^^ \\',
-      '>  */',
-      '# --- comment.block.doc',
-    );
+    const expected = unindent`\
+      > /**
+      # --- \\
+      >  * one
+      # ---^^^ \\
+      >  * two
+      # ---^^^ \\
+      >  */
+      # --- comment.block.doc
+    `;
     assert.equal(caretText(source, [withoutDelimiters]), expected);
     assert.equal(caretText(source, [comment]), expected.replaceAll('---^^^', '--^^^^'));
   });
@@ -176,7 +186,11 @@ describe('examples in format.md', () => {
     const string = mark(source, "'one\\ntwo'", 'string', { text: 'one\ntwo', map: [1, 0, 3, 3, 2, 1, 3, 3, 1, 0] });
     assert.equal(
       caretText(source, [string]),
-      lines("> const s = 'one\\ntwo';", '#           -^^^^^^^^- string', '=            one\u240atwo'),
+      unindent`\
+        > const s = 'one\\ntwo';
+        #           -^^^^^^^^- string
+        =            one\u240atwo
+      `,
     );
   });
 
@@ -184,7 +198,11 @@ describe('examples in format.md', () => {
     const source = 'let total = 1;';
     assert.equal(
       caretText(source, [mark(source, 'let total', 'declaration'), mark(source, 'total = 1', 'assignment')]),
-      lines('> let total = 1;', '# ^^^^^^^^^ declaration', '#     ^^^^^^^^^ assignment'),
+      unindent`\
+        > let total = 1;
+        # ^^^^^^^^^ declaration
+        #     ^^^^^^^^^ assignment
+      `,
     );
   });
 
@@ -192,7 +210,11 @@ describe('examples in format.md', () => {
     const semicolon: Annotation = { range: [12, 12], text: ';', labels: ['semicolon.inserted'] };
     assert.equal(
       caretText('return total', [semicolon]),
-      lines('> return total', '#             ^ semicolon.inserted', '=             ;'),
+      unindent`\
+        > return total
+        #             ^ semicolon.inserted
+        =             ;
+      `,
     );
   });
 
@@ -202,7 +224,13 @@ describe('examples in format.md', () => {
     const text = mark(say, 'caf&eacute;\ntwice.', 'text', { text: 'café\ntwice.', map: [3, 3, 8, 1, 7, 7] });
     assert.equal(
       caretText(say, [text]),
-      lines('> Say caf&eacute;', '#     ^^^^^^^^^^^ \\', '=     café', '> twice.', '# ^^^^^^ text'),
+      unindent`\
+        > Say caf&eacute;
+        #     ^^^^^^^^^^^ \\
+        =     café
+        > twice.
+        # ^^^^^^ text
+      `,
     );
   });
 
@@ -210,7 +238,13 @@ describe('examples in format.md', () => {
     const text = mark(say, 'caf&eacute;\ntwice.', 'text', { text: 'cafétwice.', map: [3, 3, 8, 1, 1, 0, 6, 6] });
     assert.equal(
       caretText(say, [text]),
-      lines('> Say caf&eacute;', '#     ^^^^^^^^^^^ \\', '=     cafétwice.', '> twice.', '# ^^^^^^ text'),
+      unindent`\
+        > Say caf&eacute;
+        #     ^^^^^^^^^^^ \\
+        =     cafétwice.
+        > twice.
+        # ^^^^^^ text
+      `,
     );
   });
 
@@ -221,7 +255,11 @@ describe('examples in format.md', () => {
     const source = "caf\\'{e}";
     assert.equal(
       caretText(source, [mark(source, source, 'text', { text })]),
-      lines("> caf\\'{e}", '# ^^^^^^^^ text', `= ${shown}`),
+      unindent`\
+        > caf\\'{e}
+        # ^^^^^^^^ text
+        = ${shown}
+      `,
     );
   });
 });
@@ -240,14 +278,14 @@ test('the example in README.md', () => {
   ];
   assert.equal(
     caretText(source, annotations, { header: 'example.ts' }),
-    lines(
-      '// example.ts',
-      "> let s = 'caf&eacute;';",
-      '# ^^^ storage.type',
-      '#         -^^^^^^^^^^^- string',
-      '#                       quote: single',
-      '=          café',
-    ),
+    unindent`\
+      // example.ts
+      > let s = 'caf&eacute;';
+      # ^^^ storage.type
+      #         -^^^^^^^^^^^- string
+      #                       quote: single
+      =          café
+    `,
   );
 });
 
@@ -283,23 +321,45 @@ describe('columns', () => {
     const source = `${before}x`;
     assert.equal(
       caretText(source, [mark(source, 'x', 'label')], options),
-      lines(`> ${shown}x`, `# ${' '.repeat([...shown].length)}^ label`),
+      unindent`\
+        > ${shown}x
+        # ${' '.repeat([...shown].length)}^ label
+      `,
     );
   });
 
   test('gives a combining mark one column, its placeholder included', () => {
     const source = 'e\u0301x';
     const annotations = [mark(source, '\u0301', 'accent'), mark(source, 'x', 'letter')];
-    assert.equal(caretText(source, annotations), lines('> e\u25cc\u0301x', '#  ^ accent', '#   ^ letter'));
+    assert.equal(
+      caretText(source, annotations),
+      unindent`\
+        > e\u25cc\u0301x
+        #  ^ accent
+        #   ^ letter
+      `,
+    );
   });
 
   test('marks every column of an expanded tab, and one for a surrogate pair', () => {
     const source = '\t\u{1f600}';
-    assert.equal(caretText(source, [mark(source, source, 'all')]), lines('>     \u{1f600}', '# ^^^^^ all'));
+    assert.equal(
+      caretText(source, [mark(source, source, 'all')]),
+      unindent`\
+        >     \u{1f600}
+        # ^^^^^ all
+      `,
+    );
   });
 
   test('marks trailing whitespace that is trimmed from the source line', () => {
-    assert.equal(caretText('a  ', [{ range: [1, 3], labels: ['space'] }]), lines('> a', '#  ^^ space'));
+    assert.equal(
+      caretText('a  ', [{ range: [1, 3], labels: ['space'] }]),
+      unindent`\
+        > a
+        #  ^^ space
+      `,
+    );
   });
 });
 
@@ -313,7 +373,10 @@ describe('replacements', () => {
     const source = '\ta\u00a0b\u200b\u200dx';
     assert.equal(
       caretText(source, [mark(source, 'x', 'a\u00a0b')], { replacements }),
-      lines('> \u2192a\u237db<0>\u2b1ax', '#         ^ a\u237db'),
+      unindent`\
+        > \u2192a\u237db<0>\u2b1ax
+        #         ^ a\u237db
+      `,
     );
   });
 
@@ -324,17 +387,100 @@ describe('replacements', () => {
 });
 
 describe('caret rows', () => {
+  const threeLines = unindent`\
+    ab
+
+    cd
+  `;
+
   testFor([
-    { name: 'at the start', source: 'ab\n\ncd\n', at: 0, expected: ['> ab', '# ^ here', '>', '> cd'] },
-    { name: 'inside a line', source: 'ab\n\ncd\n', at: 1, expected: ['> ab', '#  ^ here', '>', '> cd'] },
-    { name: 'at the end of a line', source: 'ab\n\ncd\n', at: 2, expected: ['> ab', '#   ^ here', '>', '> cd'] },
-    { name: 'on an empty line', source: 'ab\n\ncd\n', at: 3, expected: ['> ab', '>', '# ^ here', '> cd'] },
-    { name: 'at the end of the last line', source: 'ab\n\ncd\n', at: 6, expected: ['> ab', '>', '> cd', '#   ^ here'] },
-    { name: 'after a trailing break', source: 'ab\n\ncd\n', at: 7, expected: ['> ab', '>', '> cd', '#   ^ here'] },
-    { name: 'before a CRLF', source: 'ab\r\ncd', at: 2, expected: ['> ab', '#   ^ here', '> cd'] },
-    { name: 'after trimmed whitespace', source: 'ab  ', at: 4, expected: ['> ab', '#     ^ here'] },
+    {
+      name: 'at the start',
+      source: threeLines,
+      at: 0,
+      expected: unindent`\
+        > ab
+        # ^ here
+        >
+        > cd
+      `,
+    },
+    {
+      name: 'inside a line',
+      source: threeLines,
+      at: 1,
+      expected: unindent`\
+        > ab
+        #  ^ here
+        >
+        > cd
+      `,
+    },
+    {
+      name: 'at the end of a line',
+      source: threeLines,
+      at: 2,
+      expected: unindent`\
+        > ab
+        #   ^ here
+        >
+        > cd
+      `,
+    },
+    {
+      name: 'on an empty line',
+      source: threeLines,
+      at: 3,
+      expected: unindent`\
+        > ab
+        >
+        # ^ here
+        > cd
+      `,
+    },
+    {
+      name: 'at the end of the last line',
+      source: threeLines,
+      at: 6,
+      expected: unindent`\
+        > ab
+        >
+        > cd
+        #   ^ here
+      `,
+    },
+    {
+      name: 'after a trailing break',
+      source: threeLines,
+      at: 7,
+      expected: unindent`\
+        > ab
+        >
+        > cd
+        #   ^ here
+      `,
+    },
+    {
+      name: 'before a CRLF',
+      source: 'ab\r\ncd',
+      at: 2,
+      expected: unindent`\
+        > ab
+        #   ^ here
+        > cd
+      `,
+    },
+    {
+      name: 'after trimmed whitespace',
+      source: 'ab  ',
+      at: 4,
+      expected: unindent`\
+        > ab
+        #     ^ here
+      `,
+    },
   ])('shows an empty range $name', ({ source, at, expected }) => {
-    assert.equal(caretText(source, [{ range: [at, at], labels: ['here'] }]), lines(...expected));
+    assert.equal(caretText(source, [{ range: [at, at], labels: ['here'] }]), expected);
   });
 
   test('shows nothing for an annotation on an empty source', () => {
@@ -344,36 +490,65 @@ describe('caret rows', () => {
   test('shows a range of only line breaks as an empty range', () => {
     assert.equal(
       caretText('ab\r\n\r\ncd', [{ range: [2, 6], labels: ['newline'] }]),
-      lines('> ab', '#   ^ newline', '>', '> cd'),
+      unindent`\
+        > ab
+        #   ^ newline
+        >
+        > cd
+      `,
     );
   });
 
-  testFor<{ name: string; annotation: Annotation; expected: string[] }>([
+  testFor<{ name: string; annotation: Annotation; expected: string }>([
     {
       name: 'a range of only the CR',
       annotation: { range: [2, 3], labels: ['x'] },
-      expected: ['> ab', '#   ^ x', '>', '> cd'],
+      expected: unindent`\
+        > ab
+        #   ^ x
+        >
+        > cd
+      `,
     },
     {
       name: 'a range that ends after the CR of an empty line',
       annotation: { range: [1, 5], labels: ['x'], attributes: { name: 'value' } },
-      expected: ['> ab', '#  ^ x', '#    name: value', '>', '> cd'],
+      expected: unindent`\
+        > ab
+        #  ^ x
+        #    name: value
+        >
+        > cd
+      `,
     },
   ])('ends before a CRLF that the range splits: $name', ({ annotation, expected }) => {
-    assert.equal(caretText('ab\r\n\r\ncd', [annotation]), lines(...expected));
+    assert.equal(caretText('ab\r\n\r\ncd', [annotation]), expected);
   });
 
   test('gives an empty line inside a range no row', () => {
     const source = 'ab\n\ncd\n';
     assert.equal(
       caretText(source, [mark(source, 'b\n\ncd\n', 'text')]),
-      lines('> ab', '#  ^ \\', '>', '> cd', '# ^^ text'),
+      unindent`\
+        > ab
+        #  ^ \\
+        >
+        > cd
+        # ^^ text
+      `,
     );
   });
 
   test('starts on the next line when the range starts with a line break', () => {
     const source = 'ab\ncd';
-    assert.equal(caretText(source, [mark(source, '\ncd', 'text')]), lines('> ab', '> cd', '# ^^ text'));
+    assert.equal(
+      caretText(source, [mark(source, '\ncd', 'text')]),
+      unindent`\
+        > ab
+        > cd
+        # ^^ text
+      `,
+    );
   });
 
   test('continues overlapping ranges in the order given', () => {
@@ -381,7 +556,17 @@ describe('caret rows', () => {
     const annotations = [mark(source, 'bc\ndef\ng', 'outer'), mark(source, 'c\nd', 'inner'), mark(source, 'e', 'e')];
     assert.equal(
       caretText(source, annotations),
-      lines('> abc', '#  ^^ \\', '#   ^ \\', '> def', '# ^^^ \\', '# ^ inner', '#  ^ e', '> ghi', '# ^ outer'),
+      unindent`\
+        > abc
+        #  ^^ \\
+        #   ^ \\
+        > def
+        # ^^^ \\
+        # ^ inner
+        #  ^ e
+        > ghi
+        # ^ outer
+      `,
     );
   });
 
@@ -390,33 +575,76 @@ describe('caret rows', () => {
       { range: [1, 2], labels: ['b'] },
       { range: [0, 1], labels: ['a'] },
     ] satisfies Annotation[];
-    assert.equal(caretText('ab', annotations), lines('> ab', '#  ^ b', '# ^ a'));
+    assert.equal(
+      caretText('ab', annotations),
+      unindent`\
+        > ab
+        #  ^ b
+        # ^ a
+      `,
+    );
   });
 
   test('marks lines of only skipped characters with dashes', () => {
     const source = '"""\nab\n"""';
     const string = mark(source, source, 'string', { text: 'ab', map: [4, 0, 2, 2, 4, 0] });
-    assert.equal(caretText(source, [string]), lines('> """', '# --- \\', '> ab', '# ^^ \\', '> """', '# --- string'));
+    assert.equal(
+      caretText(source, [string]),
+      unindent`\
+        > """
+        # --- \\
+        > ab
+        # ^^ \\
+        > """
+        # --- string
+      `,
+    );
   });
 
   test('does not count inserted text as an emitted character', () => {
     const annotation: Annotation = { range: [0, 3], text: 'xab', map: [0, 1, 1, 0, 2, 2], labels: ['text'] };
-    assert.equal(caretText('"ab', [annotation]), lines('> "ab', '# -^^ text', '=  xab'));
+    assert.equal(
+      caretText('"ab', [annotation]),
+      unindent`\
+        > "ab
+        # -^^ text
+        =  xab
+      `,
+    );
   });
 
   test('marks everything as skipped when nothing is emitted', () => {
-    assert.equal(caretText('abc', [{ range: [0, 3], text: '', labels: ['ignored'] }]), lines('> abc', '# --- ignored'));
+    assert.equal(
+      caretText('abc', [{ range: [0, 3], text: '', labels: ['ignored'] }]),
+      unindent`\
+        > abc
+        # --- ignored
+      `,
+    );
   });
 
   test('marks characters dropped in the middle with carets', () => {
     const annotation: Annotation = { range: [0, 3], text: 'ac', map: [1, 1, 1, 0, 1, 1], labels: ['text'] };
-    assert.equal(caretText('abc', [annotation]), lines('> abc', '# ^^^ text', '= ac'));
+    assert.equal(
+      caretText('abc', [annotation]),
+      unindent`\
+        > abc
+        # ^^^ text
+        = ac
+      `,
+    );
   });
 });
 
 describe('`=` rows', () => {
   test('writes no row for text that equals its source', () => {
-    const expected = lines('> ab', '# ^^ \\', '>', '> cd', '# ^^ text');
+    const expected = unindent`\
+      > ab
+      # ^^ \\
+      >
+      > cd
+      # ^^ text
+    `;
     const source = 'ab\n\ncd\n';
     assert.equal(caretText(source, [mark(source, source, 'text', { text: source })]), expected);
     assert.equal(caretText(source, [mark(source, source, 'text')]), expected);
@@ -425,14 +653,27 @@ describe('`=` rows', () => {
   test('writes a row for a pair of equal lengths that changes the text', () => {
     assert.equal(
       caretText('abc', [{ range: [0, 3], text: 'ABC', labels: ['text'] }]),
-      lines('> abc', '# ^^^ text', '= ABC'),
+      unindent`\
+        > abc
+        # ^^^ text
+        = ABC
+      `,
     );
   });
 
   test('copies the rest of the range when the map leaves out its last pair', () => {
     const source = '&amp;\nb&';
     const annotation = mark(source, source, 'text', { text: '&\nb&', map: [5, 1] });
-    assert.equal(caretText(source, [annotation]), lines('> &amp;', '# ^^^^^ \\', '= &', '> b&', '# ^^ text'));
+    assert.equal(
+      caretText(source, [annotation]),
+      unindent`\
+        > &amp;
+        # ^^^^^ \\
+        = &
+        > b&
+        # ^^ text
+      `,
+    );
   });
 
   test('does not split a pair marked as changed', () => {
@@ -440,198 +681,410 @@ describe('`=` rows', () => {
     const details = { text: 'AB\nCD', map: [5, 5] };
     const split = mark(source, source, 'text', details);
     const whole = mark(source, source, 'text', { ...details, map: [0, 0, 5, 5] });
-    assert.equal(caretText(source, [split]), lines('> ab', '# ^^ \\', '= AB', '> cd', '# ^^ text', '= CD'));
-    assert.equal(caretText(source, [whole]), lines('> ab', '# ^^ \\', '= AB\u240aCD', '> cd', '# ^^ text'));
+    assert.equal(
+      caretText(source, [split]),
+      unindent`\
+        > ab
+        # ^^ \\
+        = AB
+        > cd
+        # ^^ text
+        = CD
+      `,
+    );
+    assert.equal(
+      caretText(source, [whole]),
+      unindent`\
+        > ab
+        # ^^ \\
+        = AB\u240aCD
+        > cd
+        # ^^ text
+      `,
+    );
   });
 
   test('shows every line break of text from one source line', () => {
     const source = 'x = "a\\nb"';
     const string = mark(source, '"a\\nb"', 'string', { text: 'a\nB\n', map: [1, 0, 1, 1, 2, 1, 1, 2, 1, 0] });
-    assert.equal(caretText(source, [string]), lines('> x = "a\\nb"', '#     -^^^^- string', '=      a\u240aB\u240a'));
+    assert.equal(
+      caretText(source, [string]),
+      unindent`\
+        > x = "a\\nb"
+        #     -^^^^- string
+        =      a\u240aB\u240a
+      `,
+    );
   });
 
   test('follows the attribute rows', () => {
     const annotation: Annotation = { range: [0, 1], text: 'A', labels: ['x'], attributes: { name: 'value' } };
-    assert.equal(caretText('a', [annotation]), lines('> a', '# ^ x', '#   name: value', '= A'));
+    assert.equal(
+      caretText('a', [annotation]),
+      unindent`\
+        > a
+        # ^ x
+        #   name: value
+        = A
+      `,
+    );
   });
 
   test('renders its text like a source line', () => {
     const annotation: Annotation = { range: [1, 2], text: 'a\tb\u200b ', labels: ['text'] };
-    assert.equal(caretText('xy', [annotation]), lines('> xy', '#  ^ text', '=  a  b\u2b1a'));
+    assert.equal(
+      caretText('xy', [annotation]),
+      unindent`\
+        > xy
+        #  ^ text
+        =  a  b\u2b1a
+      `,
+    );
   });
 
   test('waits for a line with a caret when the text starts on skipped characters', () => {
     const source = 'x = "\nfoo"';
     const string = mark(source, '"\nfoo"', 'string', { text: ' foo', map: [1, 0, 1, 1, 3, 3, 1, 0] });
-    assert.equal(caretText(source, [string]), lines('> x = "', '#     - \\', '> foo"', '# ^^^- string', '=  foo'));
+    assert.equal(
+      caretText(source, [string]),
+      unindent`\
+        > x = "
+        #     - \\
+        > foo"
+        # ^^^- string
+        =  foo
+      `,
+    );
   });
 
   test('waits for a line with a caret when the range starts with a line break', () => {
     const source = 'ab\ncd';
     const text = mark(source, '\ncd', 'text', { text: ' cd', map: [1, 1, 2, 2] });
-    assert.equal(caretText(source, [text]), lines('> ab', '> cd', '# ^^ text', '=  cd'));
+    assert.equal(
+      caretText(source, [text]),
+      unindent`\
+        > ab
+        > cd
+        # ^^ text
+        =  cd
+      `,
+    );
   });
 
-  testFor<{ name: string; source: string; text: string; map?: number[]; expected: string[] }>([
+  testFor<{ name: string; source: string; text: string; map?: number[]; expected: string }>([
     {
       name: 'shows a decoded CRLF as two symbols',
       source: 'a\\r\\nb',
       text: 'a\r\nb',
       map: [1, 1, 4, 2, 1, 1],
-      expected: ['> a\\r\\nb', '# ^^^^^^ x', '= a\u240d\u240ab'],
+      expected: unindent`\
+        > a\\r\\nb
+        # ^^^^^^ x
+        = a\u240d\u240ab
+      `,
     },
     {
       name: 'does not split at a break that the source has no break for, before a continued line',
-      source: 'one\\n\\\ntwo',
+      source: unindent`\
+        one\\n\\
+        two`,
       text: 'one\ntwo',
       map: [3, 3, 2, 1, 2, 0, 3, 3],
-      expected: ['> one\\n\\', '# ^^^^^- \\', '= one\u240atwo', '> two', '# ^^^ x'],
+      expected: unindent`\
+        > one\\n\\
+        # ^^^^^- \\
+        = one\u240atwo
+        > two
+        # ^^^ x
+      `,
     },
     {
       name: 'does not split at a break that comes from the middle of a later line',
-      source: 'a\nb<br>c',
+      source: unindent`\
+        a
+        b<br>c`,
       text: 'a b\nc',
       map: [1, 1, 1, 1, 1, 1, 4, 1, 1, 1],
-      expected: ['> a', '# ^ \\', '= a b\u240ac', '> b<br>c', '# ^^^^^^ x'],
+      expected: unindent`\
+        > a
+        # ^ \\
+        = a b\u240ac
+        > b<br>c
+        # ^^^^^^ x
+      `,
     },
     {
       name: 'does not split at a break whose pair adds text after it',
-      source: 'ab\ncd',
+      source: unindent`\
+        ab
+        cd`,
       text: 'ab\n  cd',
       map: [2, 2, 1, 3, 2, 2],
-      expected: ['> ab', '# ^^ \\', '= ab\u240a  cd', '> cd', '# ^^ x'],
+      expected: unindent`\
+        > ab
+        # ^^ \\
+        = ab\u240a  cd
+        > cd
+        # ^^ x
+      `,
     },
     {
       name: 'does not show CRLF that becomes LF',
       source: 'a\r\nb\r\n',
       text: 'a\nb\n',
       map: [1, 1, 2, 1, 1, 1, 2, 1],
-      expected: ['> a', '# ^ \\', '> b', '# ^ x'],
+      expected: unindent`\
+        > a
+        # ^ \\
+        > b
+        # ^ x
+      `,
     },
     {
       name: 'does not show the final line break of text without a map',
-      source: 'a&amp;b\n',
+      source: unindent`\
+        a&amp;b
+      `,
       text: 'a&b\n',
-      expected: ['> a&amp;b', '# ^^^^^^^ x', '= a&b'],
+      expected: unindent`\
+        > a&amp;b
+        # ^^^^^^^ x
+        = a&b
+      `,
     },
     {
       name: 'shows a final line break that the source does not have',
       source: 'one',
       text: 'one\n',
       map: [3, 3, 0, 1],
-      expected: ['> one', '# ^^^ x', '= one\u240a'],
+      expected: unindent`\
+        > one
+        # ^^^ x
+        = one\u240a
+      `,
     },
     {
       name: 'does not show a backslash dropped together with the line break',
-      source: 'one\\\ntwo',
+      source: unindent`\
+        one\\
+        two`,
       text: 'one\ntwo',
       map: [3, 3, 2, 1, 3, 3],
-      expected: ['> one\\', '# ^^^^ \\', '> two', '# ^^^ x'],
+      expected: unindent`\
+        > one\\
+        # ^^^^ \\
+        > two
+        # ^^^ x
+      `,
     },
     {
       name: 'does not show a hard break without its trailing spaces',
       source: 'one  \ntwo',
       text: 'one\ntwo',
       map: [3, 3, 3, 1, 3, 3],
-      expected: ['> one', '# ^^^^^ \\', '> two', '# ^^^ x'],
+      expected: unindent`\
+        > one
+        # ^^^^^ \\
+        > two
+        # ^^^ x
+      `,
     },
     {
       name: 'does not show indentation dropped together with the line break',
-      source: 'a\n  b',
+      source: unindent`\
+        a
+          b`,
       text: 'a\nb',
       map: [1, 1, 3, 1, 1, 1],
-      expected: ['> a', '# ^ \\', '>   b', '# ^^^ x'],
+      expected: unindent`\
+        > a
+        # ^ \\
+        >   b
+        # ^^^ x
+      `,
     },
     {
       name: 'shows a trailing space added without a map',
-      source: 'a\n',
+      source: unindent`\
+        a
+      `,
       text: 'a \n',
-      expected: ['> a', '# ^ x', '= a'],
+      expected: unindent`\
+        > a
+        # ^ x
+        = a
+      `,
     },
     {
       name: 'marks text dropped before a CRLF that becomes LF as skipped',
       source: 'foo<!--c-->\r\n> bar',
       text: 'foo\nbar',
       map: [3, 3, 8, 0, 2, 1, 2, 0, 3, 3],
-      expected: ['> foo<!--c-->', '# ^^^-------- \\', '> > bar', '# --^^^ x'],
+      expected: unindent`\
+        > foo<!--c-->
+        # ^^^-------- \\
+        > > bar
+        # --^^^ x
+      `,
     },
     {
       name: 'shows a final line break when the source has one only in the middle',
-      source: 'a\nb',
+      source: unindent`\
+        a
+        b`,
       text: 'a\n',
-      expected: ['> a', '# ^ \\', '= a\u240a', '> b', '# ^ x'],
+      expected: unindent`\
+        > a
+        # ^ \\
+        = a\u240a
+        > b
+        # ^ x
+      `,
     },
     {
       name: 'shows trailing spaces dropped without a map',
       source: 'one  \n',
       text: 'one\n',
-      expected: ['> one', '# ^^^^^ x', '= one'],
+      expected: unindent`\
+        > one
+        # ^^^^^ x
+        = one
+      `,
     },
     {
       name: 'shows spaces dropped between words without a map',
-      source: 'a  b\n',
+      source: unindent`\
+        a  b
+      `,
       text: 'a b\n',
-      expected: ['> a  b', '# ^^^^ x', '= a b'],
+      expected: unindent`\
+        > a  b
+        # ^^^^ x
+        = a b
+      `,
     },
     {
       name: 'shows a line in a pair marked as changed, together with its line break',
       source: 'one  \n',
       text: 'one  \n',
       map: [0, 0, 6, 6],
-      expected: ['> one', '# ^^^^^ x', '= one'],
+      expected: unindent`\
+        > one
+        # ^^^^^ x
+        = one
+      `,
     },
     {
       name: 'shows text dropped before a pair that holds the end of the line',
-      source: 'a-b&\nc',
+      source: unindent`\
+        a-b&
+        c`,
       text: 'ab+\nc',
       map: [1, 1, 1, 0, 3, 3, 1, 1],
-      expected: ['> a-b&', '# ^^^^ \\', '= ab+', '> c', '# ^ x'],
+      expected: unindent`\
+        > a-b&
+        # ^^^^ \\
+        = ab+
+        > c
+        # ^ x
+      `,
     },
     {
       name: 'shows a dropped character before an unchanged pair marked as changed',
-      source: 'a-b\nc',
+      source: unindent`\
+        a-b
+        c`,
       text: 'ab\nc',
       map: [1, 1, 1, 0, 0, 0, 2, 2, 1, 1],
-      expected: ['> a-b', '# ^^^ \\', '= ab', '> c', '# ^ x'],
+      expected: unindent`\
+        > a-b
+        # ^^^ \\
+        = ab
+        > c
+        # ^ x
+      `,
     },
     {
       name: 'marks text dropped next to a line break as skipped',
-      source: 'foo<!--c-->\n> bar',
+      source: unindent`\
+        foo<!--c-->
+        > bar`,
       text: 'foo\nbar',
       map: [3, 3, 8, 0, 1, 1, 2, 0, 3, 3],
-      expected: ['> foo<!--c-->', '# ^^^-------- \\', '> > bar', '# --^^^ x'],
+      expected: unindent`\
+        > foo<!--c-->
+        # ^^^-------- \\
+        > > bar
+        # --^^^ x
+      `,
     },
   ])('$name', ({ source, text, map, expected }) => {
-    assert.equal(caretText(source, [mark(source, source, 'x', { text, map })]), lines(...expected));
+    assert.equal(caretText(source, [mark(source, source, 'x', { text, map })]), expected);
   });
 
   test('gives a line break that becomes a space a bare row', () => {
     assert.equal(
       caretText('ab\ncd', [mark('ab\ncd', '\n', 'x', { text: ' ' })]),
-      lines('> ab', '#   ^ x', '=', '> cd'),
+      unindent`\
+        > ab
+        #   ^ x
+        =
+        > cd
+      `,
     );
   });
 
   test('stands under the first mark when nothing in the range is emitted', () => {
     const annotation: Annotation = { range: [1, 3], text: ';', map: [0, 1, 2, 0], labels: ['text'] };
-    assert.equal(caretText('abc', [annotation]), lines('> abc', '#  -- text', '=  ;'));
+    assert.equal(
+      caretText('abc', [annotation]),
+      unindent`\
+        > abc
+        #  -- text
+        =  ;
+      `,
+    );
   });
 });
 
 describe('labels and attributes', () => {
   test('writes labels and attributes in the order given', () => {
     const annotation: Annotation = { range: [1, 2], labels: ['b', 'a'], attributes: { z: '1', a: '2' } };
-    assert.equal(caretText('xy', [annotation]), lines('> xy', '#  ^ b a', '#    z: 1', '#    a: 2'));
+    assert.equal(
+      caretText('xy', [annotation]),
+      unindent`\
+        > xy
+        #  ^ b a
+        #    z: 1
+        #    a: 2
+      `,
+    );
   });
 
   test('ends the row after the marks without labels', () => {
     const annotation: Annotation = { range: [0, 2], labels: [], attributes: { name: 'value' } };
-    assert.equal(caretText('ab', [annotation]), lines('> ab', '# ^^', '#    name: value'));
+    assert.equal(
+      caretText('ab', [annotation]),
+      unindent`\
+        > ab
+        # ^^
+        #    name: value
+      `,
+    );
   });
 
   test('writes labels and attributes only on the last line of a range', () => {
     const annotation: Annotation = { range: [0, 3], labels: ['x'], attributes: { name: 'value' } };
-    assert.equal(caretText('a\nb', [annotation]), lines('> a', '# ^ \\', '> b', '# ^ x', '#   name: value'));
+    assert.equal(
+      caretText('a\nb', [annotation]),
+      unindent`\
+        > a
+        # ^ \\
+        > b
+        # ^ x
+        #   name: value
+      `,
+    );
   });
 
   test('renders them like a source line, with line breaks replaced too', () => {
@@ -642,76 +1095,186 @@ describe('labels and attributes', () => {
     };
     assert.equal(
       caretText('x', [annotation]),
-      lines('> x', '# ^ a   b e\u25cc\u0301', '#   text: a\u240d\u240a b\u2b1a', '#   empty:'),
+      unindent`\
+        > x
+        # ^ a   b e\u25cc\u0301
+        #   text: a\u240d\u240a b\u2b1a
+        #   empty:
+      `,
     );
   });
 });
 
 describe('collapsing', () => {
-  const source = lines('1', '2', '3', '4', '5', '6', '7', '8', '9');
+  const source = unindent`\
+    1
+    2
+    3
+    4
+    5
+    6
+    7
+    8
+    9
+  `;
 
-  testFor<{ name: string; at: string[]; options?: CaretTextOptions; expected: string[] }>([
-    { name: 'a source without annotations', at: [], expected: ['@@ 9 lines @@'] },
+  testFor<{ name: string; at: string[]; options?: CaretTextOptions; expected: string }>([
+    {
+      name: 'a source without annotations',
+      at: [],
+      expected: unindent`\
+        @@ 9 lines @@
+      `,
+    },
     {
       name: 'the start and the end',
       at: ['5'],
-      expected: ['@@ 3 lines @@', '> 4', '> 5', '# ^ x', '> 6', '@@ 3 lines @@'],
+      expected: unindent`\
+        @@ 3 lines @@
+        > 4
+        > 5
+        # ^ x
+        > 6
+        @@ 3 lines @@
+      `,
     },
     {
       name: 'nothing for runs of one line',
       at: ['3', '7'],
-      expected: ['> 1', '> 2', '> 3', '# ^ x', '> 4', '> 5', '> 6', '> 7', '# ^ x', '> 8', '> 9'],
+      expected: unindent`\
+        > 1
+        > 2
+        > 3
+        # ^ x
+        > 4
+        > 5
+        > 6
+        > 7
+        # ^ x
+        > 8
+        > 9
+      `,
     },
     {
       name: 'a run of two lines between annotations',
       at: ['2', '7'],
-      expected: ['> 1', '> 2', '# ^ x', '> 3', '@@ 2 lines @@', '> 6', '> 7', '# ^ x', '> 8', '> 9'],
+      expected: unindent`\
+        > 1
+        > 2
+        # ^ x
+        > 3
+        @@ 2 lines @@
+        > 6
+        > 7
+        # ^ x
+        > 8
+        > 9
+      `,
     },
     {
       name: 'without context',
       at: ['3', '5'],
       options: { contextLines: 0 },
-      expected: ['@@ 2 lines @@', '> 3', '# ^ x', '> 4', '> 5', '# ^ x', '@@ 4 lines @@'],
+      expected: unindent`\
+        @@ 2 lines @@
+        > 3
+        # ^ x
+        > 4
+        > 5
+        # ^ x
+        @@ 4 lines @@
+      `,
     },
     {
       name: 'with more context',
       at: ['5'],
       options: { contextLines: 2 },
-      expected: ['@@ 2 lines @@', '> 3', '> 4', '> 5', '# ^ x', '> 6', '> 7', '@@ 2 lines @@'],
+      expected: unindent`\
+        @@ 2 lines @@
+        > 3
+        > 4
+        > 5
+        # ^ x
+        > 6
+        > 7
+        @@ 2 lines @@
+      `,
     },
     {
       name: 'nothing when disabled',
       at: ['5'],
       options: { collapse: false },
-      expected: ['> 1', '> 2', '> 3', '> 4', '> 5', '# ^ x', '> 6', '> 7', '> 8', '> 9'],
+      expected: unindent`\
+        > 1
+        > 2
+        > 3
+        > 4
+        > 5
+        # ^ x
+        > 6
+        > 7
+        > 8
+        > 9
+      `,
     },
   ])('omits $name', ({ at, options, expected }) => {
     const annotations = at.map((text) => mark(source, text, 'x'));
-    assert.equal(caretText(source, annotations, options), lines(...expected));
+    assert.equal(caretText(source, annotations, options), expected);
   });
 });
 
 describe('omitted lines before', () => {
-  testFor<{ name: string; options: CaretTextOptions; expected: string[] }>([
-    { name: 'nothing by default', options: {}, expected: ['> a', '> b', '# ^ x'] },
-    { name: 'a marker', options: { omittedLinesBefore: 19 }, expected: ['@@ 19 lines @@', '> a', '> b', '# ^ x'] },
+  testFor<{ name: string; options: CaretTextOptions; expected: string }>([
+    {
+      name: 'nothing by default',
+      options: {},
+      expected: unindent`\
+        > a
+        > b
+        # ^ x
+      `,
+    },
+    {
+      name: 'a marker',
+      options: { omittedLinesBefore: 19 },
+      expected: unindent`\
+        @@ 19 lines @@
+        > a
+        > b
+        # ^ x
+      `,
+    },
     {
       name: 'a marker for a single line',
       options: { omittedLinesBefore: 1 },
-      expected: ['@@ 1 line @@', '> a', '> b', '# ^ x'],
+      expected: unindent`\
+        @@ 1 line @@
+        > a
+        > b
+        # ^ x
+      `,
     },
     {
       name: 'a marker when collapsing is disabled',
       options: { omittedLinesBefore: 3, collapse: false },
-      expected: ['@@ 3 lines @@', '> a', '> b', '# ^ x'],
+      expected: unindent`\
+        @@ 3 lines @@
+        > a
+        > b
+        # ^ x
+      `,
     },
     {
       name: 'one marker with a collapsed line',
       options: { omittedLinesBefore: 3, contextLines: 0 },
-      expected: ['@@ 4 lines @@', '> b', '# ^ x'],
+      expected: unindent`\
+        @@ 4 lines @@
+        > b
+        # ^ x
+      `,
     },
   ])('writes $name', ({ options, expected }) => {
-    assert.equal(caretText('a\nb', [mark('a\nb', 'b', 'x')], options), lines(...expected));
+    assert.equal(caretText('a\nb', [mark('a\nb', 'b', 'x')], options), expected);
   });
 
   test('writes a marker before an empty source', () => {
@@ -732,7 +1295,14 @@ describe('front matter', () => {
   test('goes before the header and the marker for omitted lines', () => {
     assert.equal(
       caretText('x', [], { frontMatter: 'a: 1', header: 'a.md', omittedLinesBefore: 4, collapse: false }),
-      lines('---', 'a: 1', '---', '// a.md', '@@ 4 lines @@', '> x'),
+      unindent`\
+        ---
+        a: 1
+        ---
+        // a.md
+        @@ 4 lines @@
+        > x
+      `,
     );
   });
 });
@@ -746,10 +1316,6 @@ describe('header', () => {
     assert.equal(caretText('x', [], { header }), expected);
   });
 });
-
-function lines(...content: string[]): string {
-  return content.map((line) => line + '\n').join('');
-}
 
 /** An annotation on the first place `text` occurs in the source, from `after`. */
 function mark(source: string, text: string, label: string, details: Details = {}, after = 0): Annotation {
