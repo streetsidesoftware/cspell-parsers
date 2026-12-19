@@ -46,7 +46,10 @@ jobs:
       - name: Update
         run: pnpm -r up
 
+      # A failing build still gets a PR.
+      # CI on the PR shows the failure.
       - name: Build
+        continue-on-error: true
         run: pnpm run build
 
       # An updated formatter or linter can change files.
