@@ -365,7 +365,7 @@ describe('typescript parser', () => {
     it.each(plugin.parserNames())('keeps the backslashes with the %s parser', (fileType) => {
       const content = 'const dir = String.raw`C:\\new`;\n';
       expect(templateRuns(content, fileType)).toEqual([
-        { text: 'C:\\new', rawText: 'C:\\new', map: [2, 2, 2, 2, 2, 2], range: [23, 29], tags: templateTags },
+        { text: 'C:\\new', rawText: 'C:\\new', map: [6, 6], range: [23, 29], tags: templateTags },
       ]);
     });
 
@@ -384,6 +384,22 @@ describe('typescript parser', () => {
       const runs = templateRuns(content);
       expect(runs.map((run) => run.text)).toEqual(['C:\\new ', ' \\temp ', ' \\root']);
       expect(runs.map((run) => content.slice(...run.range))).toEqual(runs.map((run) => run.text));
+    });
+
+    describe.each(plugin.parserNames())('with the %s parser', (fileType) => {
+      it.each([
+        ['C:\\users\\name', ['C:\\users\\name']],
+        ['C:\\xampp\\name', ['C:\\xampp\\name']],
+        ['\\users', ['\\users']],
+        ['one \\u two ${b} three', ['one \\u two ', ' three']],
+        ['\\u{zz} then \\u12', ['\\u{zz} then \\u12']],
+        ['C:\\users // all\nnext', ['C:\\users // all\nnext']],
+      ])('keeps the text of an incomplete unicode or hex escape in %j', (source, texts) => {
+        const content = `const dir = String.raw\`${source}\`;\n`;
+        const runs = templateRuns(content, fileType);
+        expect(runs.map((run) => run.text)).toEqual(texts);
+        expect(runs.map((run) => content.slice(...run.range))).toEqual(texts);
+      });
     });
 
     it('still decodes a template or string nested in a substitution', () => {

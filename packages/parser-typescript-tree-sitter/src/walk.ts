@@ -351,12 +351,49 @@ function makeString(node: SyntaxNode, isModuleSpecifier: boolean): ParsedText {
   return { text, rawText, map, range: [node.startIndex, node.endIndex], tags: quoteTag(rawText, isModuleSpecifier) };
 }
 
-/** Builds one decoded run of a template literal's `string_fragment`/`escape_sequence` children (see `walk`). */
-function makeTemplateRun(parts: StringPart[], start: number, end: number): ParsedText | undefined {
-  if (parts.length === 0) return undefined;
-  const rawText = parts.map((part) => part.text).join('');
+/**
+ * Walks a template literal's children.
+ * Each run of text between substitutions becomes one `string.templateLiteral` segment.
+ */
+function* walkTemplateString(
+  node: SyntaxNode,
+  bindingScope: BindingScope | undefined,
+  imports: ImportBindings,
+): Generator<ParsedText> {
+  const isRaw = isStringRawTemplate(node);
+  let run: SyntaxNode[] = [];
+  for (const child of node.namedChildren) {
+    if (child.type !== 'template_substitution') {
+      if (isRaw || isTemplateText(child)) run.push(child);
+      continue;
+    }
+    const text = makeTemplateRun(node, run, isRaw);
+    if (text) yield text;
+    run = [];
+    yield* walk(child, bindingScope, imports);
+  }
+  const text = makeTemplateRun(node, run, isRaw);
+  if (text) yield text;
+}
+
+function isTemplateText(node: SyntaxNode): boolean {
+  return node.type === 'string_fragment' || node.type === 'escape_sequence';
+}
+
+/**
+ * Builds the segment of one run of a template literal's text, decoding its escapes unless `isRaw`.
+ *
+ * A raw run is taken straight from the source. `\u` and `\x` don't need hex digits there, but the grammar returns
+ * `ERROR` nodes for them, which can leave gaps.
+ */
+function makeTemplateRun(template: SyntaxNode, nodes: readonly SyntaxNode[], isRaw: boolean): ParsedText | undefined {
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (!first || !last) return undefined;
+  const rawText = template.text.slice(first.startIndex - template.startIndex, last.endIndex - template.startIndex);
+  const parts = isRaw ? [{ text: rawText, isEscape: false }] : childrenToStringParts(nodes);
   const { text, map } = decodeStringParts(parts);
-  return { text, rawText, map, range: [start, end], tags: TAGS.STRING_TEMPLATE_LITERAL };
+  return { text, rawText, map, range: [first.startIndex, last.endIndex], tags: TAGS.STRING_TEMPLATE_LITERAL };
 }
 
 /** True when `node` is a `String.raw` template literal, where a backslash is plain text. */
@@ -428,27 +465,9 @@ function* walk(
       yield makeString(node, isModuleSpecifier);
       return;
     }
-    case 'template_string': {
-      const isRaw = isStringRawTemplate(node);
-      let runParts: StringPart[] = [];
-      let runStart = 0;
-      let runEnd = 0;
-      for (const child of node.namedChildren) {
-        if (child.type === 'string_fragment' || child.type === 'escape_sequence') {
-          if (runParts.length === 0) runStart = child.startIndex;
-          runEnd = child.endIndex;
-          runParts.push({ text: child.text, isEscape: !isRaw && child.type === 'escape_sequence' });
-        } else if (child.type === 'template_substitution') {
-          const run = makeTemplateRun(runParts, runStart, runEnd);
-          if (run) yield run;
-          runParts = [];
-          yield* walk(child, bindingScope, imports);
-        }
-      }
-      const run = makeTemplateRun(runParts, runStart, runEnd);
-      if (run) yield run;
+    case 'template_string':
+      yield* walkTemplateString(node, bindingScope, imports);
       return;
-    }
     case 'jsx_element':
       yield* walkJsxElement(node, bindingScope, imports);
       return;
