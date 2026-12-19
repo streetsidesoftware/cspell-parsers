@@ -7,6 +7,14 @@ import { describe, expect, test } from 'vitest';
 
 import { CARET_EXTENSION, caretSnapshot } from './caretSnapshot.ts';
 
+/** The names of files that are never fixtures. */
+const alwaysSkipped = ['.DS_Store', 'README.md'];
+
+export interface CaretFilesOptions {
+  /** The names of more files to skip, besides `README.md` and `.DS_Store`. */
+  skip?: readonly string[];
+}
+
 /**
  * Adds a test for each source file in `fixturesFolder`.
  *
@@ -14,11 +22,12 @@ import { CARET_EXTENSION, caretSnapshot } from './caretSnapshot.ts';
  *
  * One more test fails when a caret file has no source file.
  */
-export function testCaretFiles(parser: IParser, fixturesFolder: URL): void {
+export function testCaretFiles(parser: IParser, fixturesFolder: URL, options: CaretFilesOptions = {}): void {
+  const skipped = new Set([...alwaysSkipped, ...(options.skip ?? [])]);
   const fixturesPath = fileURLToPath(fixturesFolder);
   const entries = fs.readdirSync(fixturesPath, { withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
-  const sources = files.filter((name) => !name.endsWith(CARET_EXTENSION));
+  const sources = files.filter((name) => !name.endsWith(CARET_EXTENSION) && !skipped.has(name));
 
   describe(`caret files of ${parser.name}`, () => {
     test.each(sources)('%s', async (name) => {
