@@ -141,6 +141,7 @@ function hasLineBreak(source: string, span: MappedSpan): boolean {
   return source.slice(...span.source).includes('\n');
 }
 
-function lengthOf([start, end]: TextRange): number {
+function lengthOf(range: TextRange): number {
+  const [start, end] = range;
   return end - start;
 }
