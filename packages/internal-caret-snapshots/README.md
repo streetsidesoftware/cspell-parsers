@@ -5,13 +5,8 @@ Writes what a parser emits for a source file as a
 and lets a test check that the stored file still matches. Check the files in, and a pull request's diff shows what a
 parser change did.
 
-This package is private. Parser packages use it as a dev dependency, and only in tests:
-
-```json
-"devDependencies": {
-  "@internal/caret-snapshots": "workspace:*"
-}
-```
+This package is private, and only used in tests. It's a dev dependency of the repo root, so a parser package uses it
+without adding it to its own `package.json`.
 
 ## Write the files
 
