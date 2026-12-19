@@ -137,7 +137,7 @@ An annotation gets one caret row on each source line its range covers at least o
 - **Order:** caret rows under a line are in the order of the annotations, normally by where each one starts.
 - **Overlap:** ranges can overlap, and one can start in the middle of another. Each annotation still gets its own rows.
 - **Empty range:** a range that covers no characters, such as the place where a parser inserts text, gets one `^` at its
-  position. At the end of a line, that's the column after the last character. A position after the source's last line
+  position. At the end of a line, that's the column after the last character. A position after a trailing line
   break is shown at the end of the last line.
 
 ```text
