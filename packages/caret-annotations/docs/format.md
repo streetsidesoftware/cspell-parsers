@@ -7,6 +7,8 @@ annotated, and what each part is.
 It's meant for people to read, and to work well in a diff. As a snapshot, it shows how a change to a tool or grammar
 impacts the output.
 
+A caret file is plain text, encoded as UTF-8.
+
 ## Example
 
 A Markdown file, with labels such as a Markdown parser could give:
