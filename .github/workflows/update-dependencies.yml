@@ -55,7 +55,8 @@ jobs:
 
       # An updated formatter or linter can change files.
       # CI on the PR reports anything lint can't fix.
-      # Lint generates files from the built packages, so it needs a complete build.
+      # Lint generates files from the built packages.
+      # An incomplete build would make those files wrong.
       - name: Lint
         if: steps.build.outcome == 'success'
         continue-on-error: true
