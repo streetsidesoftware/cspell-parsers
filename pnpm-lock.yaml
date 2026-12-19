@@ -238,8 +238,6 @@ importers:
 
   packages/caret-annotations: {}
 
-  packages/caret-annotations: {}
-
   packages/internal-utils:
     devDependencies:
       '@cspell/cspell-types':
