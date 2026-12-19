@@ -390,7 +390,11 @@ describe('caret rows', () => {
   testFor([
     {
       name: 'at the start',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 0,
       expected: unindent`\
         > ab
@@ -401,7 +405,11 @@ describe('caret rows', () => {
     },
     {
       name: 'inside a line',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 1,
       expected: unindent`\
         > ab
@@ -412,7 +420,11 @@ describe('caret rows', () => {
     },
     {
       name: 'at the end of a line',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 2,
       expected: unindent`\
         > ab
@@ -423,7 +435,11 @@ describe('caret rows', () => {
     },
     {
       name: 'on an empty line',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 3,
       expected: unindent`\
         > ab
@@ -434,7 +450,11 @@ describe('caret rows', () => {
     },
     {
       name: 'at the end of the last line',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 6,
       expected: unindent`\
         > ab
@@ -445,7 +465,11 @@ describe('caret rows', () => {
     },
     {
       name: 'after a trailing break',
-      source: 'ab\n\ncd\n',
+      source: unindent`\
+        ab
+
+        cd
+      `,
       at: 7,
       expected: unindent`\
         > ab
@@ -779,7 +803,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not split at a break that the source has no break for, before a continued line',
-      source: 'one\\n\\\ntwo',
+      source: unindent`\
+        one\\n\\
+        two`,
       text: 'one\ntwo',
       map: [3, 3, 2, 1, 2, 0, 3, 3],
       expected: unindent`\
@@ -792,7 +818,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not split at a break that comes from the middle of a later line',
-      source: 'a\nb<br>c',
+      source: unindent`\
+        a
+        b<br>c`,
       text: 'a b\nc',
       map: [1, 1, 1, 1, 1, 1, 4, 1, 1, 1],
       expected: unindent`\
@@ -805,7 +833,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not split at a break whose pair adds text after it',
-      source: 'ab\ncd',
+      source: unindent`\
+        ab
+        cd`,
       text: 'ab\n  cd',
       map: [2, 2, 1, 3, 2, 2],
       expected: unindent`\
@@ -830,7 +860,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not show the final line break of text without a map',
-      source: 'a&amp;b\n',
+      source: unindent`\
+        a&amp;b
+      `,
       text: 'a&b\n',
       expected: unindent`\
         > a&amp;b
@@ -851,7 +883,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not show a backslash dropped together with the line break',
-      source: 'one\\\ntwo',
+      source: unindent`\
+        one\\
+        two`,
       text: 'one\ntwo',
       map: [3, 3, 2, 1, 3, 3],
       expected: unindent`\
@@ -875,7 +909,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'does not show indentation dropped together with the line break',
-      source: 'a\n  b',
+      source: unindent`\
+        a
+          b`,
       text: 'a\nb',
       map: [1, 1, 3, 1, 1, 1],
       expected: unindent`\
@@ -887,7 +923,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'shows a trailing space added without a map',
-      source: 'a\n',
+      source: unindent`\
+        a
+      `,
       text: 'a \n',
       expected: unindent`\
         > a
@@ -909,7 +947,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'shows a final line break when the source has one only in the middle',
-      source: 'a\nb',
+      source: unindent`\
+        a
+        b`,
       text: 'a\n',
       expected: unindent`\
         > a
@@ -931,7 +971,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'shows spaces dropped between words without a map',
-      source: 'a  b\n',
+      source: unindent`\
+        a  b
+      `,
       text: 'a b\n',
       expected: unindent`\
         > a  b
@@ -952,7 +994,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'shows text dropped before a pair that holds the end of the line',
-      source: 'a-b&\nc',
+      source: unindent`\
+        a-b&
+        c`,
       text: 'ab+\nc',
       map: [1, 1, 1, 0, 3, 3, 1, 1],
       expected: unindent`\
@@ -965,7 +1009,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'shows a dropped character before an unchanged pair marked as changed',
-      source: 'a-b\nc',
+      source: unindent`\
+        a-b
+        c`,
       text: 'ab\nc',
       map: [1, 1, 1, 0, 0, 0, 2, 2, 1, 1],
       expected: unindent`\
@@ -978,7 +1024,9 @@ describe('`=` rows', () => {
     },
     {
       name: 'marks text dropped next to a line break as skipped',
-      source: 'foo<!--c-->\n> bar',
+      source: unindent`\
+        foo<!--c-->
+        > bar`,
       text: 'foo\nbar',
       map: [3, 3, 8, 0, 1, 1, 2, 0, 3, 3],
       expected: unindent`\
