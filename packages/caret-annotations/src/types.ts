@@ -1,11 +1,12 @@
+/**
+ * The start and end offsets of the text range in UTF-16 code units. The end is exclusive.
+ */
 export type TextRange = readonly [start: number, end: number];
 
 /** A piece of the source text, and what to show for it. */
 export interface Annotation {
   /**
    * Where the annotation is in the source.
-   *
-   * The values are `[start, end]` offsets in UTF-16 code units. The end is exclusive.
    */
   readonly range: TextRange;
 
