@@ -76,9 +76,9 @@ Sort the annotations by where they start. The rows under a line are in the order
 | `contextLines`          | `1`     | The number of lines to keep around each line with marks when collapsing.               |
 | `repeatSourceAfter`     | `0`     | Write the source line again after this many annotations, when more follow. `0` is off. |
 | `mask`                  | `false` | Show which text no annotation emits, as a row of `-` under the source line.            |
-| `wrap`                  | `false` | Split the rows that are too wide for `screenWidth`.                                    |
+| `useLineWrapping`       | `false` | Split the rows that are too wide for `screenWidth`.                                    |
 | `screenWidth`           | `120`   | The number of columns that a row can take when wrapping, with its line number.         |
-| `labelWidth`            | `40`    | The columns of `screenWidth` that source lines leave free for labels when wrapping.    |
+| `labelMarginWidth`      | `40`    | The columns of `screenWidth` to leave free for labels, on the right of source lines.   |
 | `tabWidth`              | `4`     | The number of columns between tab stops.                                               |
 | `replacements`          |         | A `Map` from a character to what to show for it, in place of the standard one.         |
 

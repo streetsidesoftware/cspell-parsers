@@ -1590,7 +1590,7 @@ describe('mask', () => {
 });
 
 describe('wrapping', () => {
-  const options = { wrap: true, screenWidth: 30, labelWidth: 10 };
+  const options = { useLineWrapping: true, screenWidth: 30, labelMarginWidth: 10 };
   const source = 'Read every comment and string in it.';
 
   test('a long line, with labels below the marks', () => {
@@ -1717,7 +1717,11 @@ describe('wrapping', () => {
   test('room for the continuation of an annotation without room for labels', () => {
     const text = 'abcdefghij abcdefgh abcdefghij';
     assert.equal(
-      caretText(text, [{ range: [0, text.length], labels: ['x'] }], { wrap: true, screenWidth: 23, labelWidth: 0 }),
+      caretText(text, [{ range: [0, text.length], labels: ['x'] }], {
+        useLineWrapping: true,
+        screenWidth: 23,
+        labelMarginWidth: 0,
+      }),
       unindent`\
         > abcdefghij abcdefgh
         # ^^^^^^^^^^^^^^^^^^^ \\

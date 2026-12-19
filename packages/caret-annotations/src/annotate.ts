@@ -23,20 +23,24 @@ export interface AnnotateSettings extends RenderSettings {
   mask: boolean;
   /** The number of columns that a row may take, or 0 to never wrap. */
   screenWidth: number;
-  /** The number of columns of `screenWidth` that a source line leaves free for labels. */
-  labelWidth: number;
+  /** The width of the margin for labels, on the right of the source lines. */
+  labelMarginWidth: number;
   /** Returns the width of the margin that a line's rows will get. */
   marginWidth: (lineIndex: number) => number;
 }
 
 /** A source line and the rows under it, as they're written. */
 export interface AnnotatedLine {
-  /** The source line, or its first part when it's wrapped. */
-  sourceLine: string;
-  /** What's written under `sourceLine`. When the line is wrapped, its other parts are among the rows. */
-  rows: string[];
+  /** The parts the line is split into. A line that isn't wrapped is a single part. */
+  parts: AnnotatedPart[];
   /** Whether there are any marks, for an annotation or the mask. */
   hasMarks: boolean;
+}
+
+/** A part of a source line, with its prefix, and the rows under it. */
+interface AnnotatedPart {
+  text: string;
+  rows: string[];
 }
 
 /** An annotation that still has rows to write. */
@@ -89,20 +93,18 @@ export function* annotateLines(
     }
 
     const mask = settings.mask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
-    const parts = [...lineParts(source, line, rowWidth, settings)];
-    const rows: string[] = [];
+    const parts: AnnotatedPart[] = [];
     let hasMarks = false;
 
-    for (const part of parts) {
-      if (part !== parts[0]) rows.push(formatRow('|', 0, part.text));
-      const rowCount = rows.length;
-      for (const row of maskRow(mask, line, part)) rows.push(row);
-      for (const row of rowsUnder(openAnnotations, part, rowWidth, settings)) rows.push(row);
-      hasMarks ||= rows.length > rowCount;
+    for (const part of lineParts(source, line, rowWidth, settings)) {
+      const text = formatRow(parts.length ? '|' : '>', 0, part.text);
+      const rows = [...maskRow(mask, line, part), ...rowsUnder(openAnnotations, part, rowWidth, settings)];
+      parts.push({ text, rows });
+      hasMarks ||= rows.length > 0;
       openAnnotations = openAnnotations.filter((opened) => startsAfter(opened, part) || !endsOnLine(opened, part));
     }
 
-    yield { sourceLine: formatRow('>', 0, parts[0].text), rows, hasMarks };
+    yield { parts, hasMarks };
   }
 }
 
@@ -139,7 +141,7 @@ function* lineParts(
 
   const lineStart = line.range[0];
   const sourceText = source.slice(...line.range);
-  const parts = wrapText(sourceText, line, rowWidth - Math.max(settings.labelWidth, continuationWidth));
+  const parts = wrapText(sourceText, line, rowWidth - Math.max(settings.labelMarginWidth, continuationWidth));
   if (parts.length === 1) {
     yield line;
     return;

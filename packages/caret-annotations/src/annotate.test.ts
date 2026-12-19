@@ -12,17 +12,37 @@ const settings = {
   repeatAfter: 0,
   mask: false,
   screenWidth: 0,
-  labelWidth: 0,
+  labelMarginWidth: 0,
   marginWidth: () => 0,
 };
 
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { sourceLine: '> a', rows: [], hasMarks: false },
-      { sourceLine: '>', rows: [], hasMarks: false },
-      { sourceLine: '> b', rows: [], hasMarks: false },
+      { parts: [{ text: '> a', rows: [] }], hasMarks: false },
+      { parts: [{ text: '>', rows: [] }], hasMarks: false },
+      { parts: [{ text: '> b', rows: [] }], hasMarks: false },
     ]);
+  });
+
+  test('gives each part of a wrapped line its own rows', () => {
+    const annotations: Annotation[] = [
+      { range: [0, 2], labels: ['x'] },
+      { range: [3, 5], labels: ['y'] },
+    ];
+    const lines = annotateLines('ab cd', annotations, { ...settings, screenWidth: 7, labelMarginWidth: 2 });
+    assert.deepEqual(
+      [...lines],
+      [
+        {
+          parts: [
+            { text: '> ab', rows: ['# ^^ x'] },
+            { text: '|  cd', rows: ['#  ^^ y'] },
+          ],
+          hasMarks: true,
+        },
+      ],
+    );
   });
 
   test('gives nothing for an empty source', () => {
@@ -169,7 +189,7 @@ function annotate(source: string, annotations: Annotation[]) {
 
 /** Returns the rows under each source line. */
 function rowsOf(source: string, annotations: Annotation[]): string[][] {
-  return annotate(source, annotations).map(({ rows }) => rows);
+  return annotate(source, annotations).map(({ parts }) => parts.flatMap(({ rows }) => rows));
 }
 
 function* recordReads(annotations: Annotation[], read: string[]): Generator<Annotation> {

@@ -109,6 +109,23 @@ describe('collapseLines', () => {
     assert.equal(rows.map((row) => `${row.lineIndex}${row.hasLineNumber ? '>' : ''}`).join(','), expected);
   });
 
+  test('numbers only the first part of a wrapped line', () => {
+    const parts = [
+      { text: 'a', rows: ['# a'] },
+      { text: 'b', rows: ['# b'] },
+    ];
+    const rows = [...collapseLines([{ parts, hasMarks: true }], defaults)];
+    assert.deepEqual(
+      rows.map(({ text, hasLineNumber }) => [text, hasLineNumber]),
+      [
+        ['a', true],
+        ['# a', false],
+        ['b', false],
+        ['# b', false],
+      ],
+    );
+  });
+
   test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
     const written = collapseLines(recordReads(annotatedLines('aBcdE'), read), defaults);
@@ -123,13 +140,13 @@ describe('collapseLines', () => {
 function annotatedLines(letters: string): AnnotatedLine[] {
   return [...letters].map((letter) => {
     const hasMarks = /[A-Z]/.test(letter);
-    return { sourceLine: letter, rows: hasMarks ? [`# ${letter}`] : [], hasMarks };
+    return { parts: [{ text: letter, rows: hasMarks ? [`# ${letter}`] : [] }], hasMarks };
   });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.sourceLine);
+    read.push(line.parts[0].text);
     yield line;
   }
 }

@@ -16,7 +16,7 @@ export interface SegmentRow {
    * A marker belongs to the last line it omits. That's -1 when it only stands for lines before the source.
    */
   lineIndex: number;
-  /** Only a source line has a line number, not the rows under it. */
+  /** Only the first part of a source line has a line number. */
   hasLineNumber: boolean;
 }
 
@@ -55,10 +55,10 @@ export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: Collaps
 }
 
 function toSegmentRows(line: AnnotatedLine, lineIndex: number): SegmentRow[] {
-  return [
-    { text: line.sourceLine, lineIndex, hasLineNumber: true },
-    ...line.rows.map((text) => ({ text, lineIndex, hasLineNumber: false })),
-  ];
+  return line.parts.flatMap((part, partIndex) => [
+    { text: part.text, lineIndex, hasLineNumber: partIndex === 0 },
+    ...part.rows.map((text) => ({ text, lineIndex, hasLineNumber: false })),
+  ]);
 }
 
 /**
