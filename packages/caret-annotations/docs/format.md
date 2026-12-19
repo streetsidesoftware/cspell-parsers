@@ -190,7 +190,8 @@ An empty range at the end of a line, where a parser inserts a semicolon:
   to the last, including non-emitted characters in between. So a line whose only change is skipped characters gets no
   row.
 - The line break that a line ends at isn't part of the line, so it isn't compared. A pair that doesn't map character by
-  character can't be split: when any of the line's text comes from it, its whole source is compared.
+  character can't be split: when any of the line's text comes from it, its whole source is compared, line breaks
+  included.
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from. If the annotation has no `^` there, the row goes under its next source line
   that has one. If there is none, it goes under the annotation's last line, in the column of its first mark.
