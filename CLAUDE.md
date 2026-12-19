@@ -218,5 +218,5 @@ dependencies are grouped into separate PRs, as are GitHub Actions version bumps.
 `cspell-*` (including transitive ones such as dictionaries) within their current major version.
 
 The `.github/workflows/update-dependencies.yml` workflow runs weekly, and after a `package.json` or the lockfile changes on
-`main`. It runs `pnpm -r up` and opens an `update-dependencies-main` PR. This also cleans up what Dependabot leaves in the
-lockfile.
+`main`. It runs `pnpm -r up` and opens an `update-dependencies-main` PR. The update also removes outdated duplicate
+versions that Dependabot leaves in the lockfile.
