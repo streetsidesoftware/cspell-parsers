@@ -1,0 +1,15 @@
+---
+source: words.txt
+parser: words
+---
+> salt &amp; pepper
+# ^^^^ word
+#      ^^^^^ entity
+=      &
+#            ^^^^^^ word
+>
+@@ 3 lines @@
+>
+> LOUD quiet 42
+# ^^^^ word word.upper
+#      ^^^^^ word

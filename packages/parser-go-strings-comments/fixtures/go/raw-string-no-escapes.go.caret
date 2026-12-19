@@ -1,0 +1,14 @@
+---
+source: raw-string-no-escapes.go
+parser: go-strings-comments
+---
+> package main
+>
+> // A raw string containing backslash sequences that would be escapes in an interpreted string - none of
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> // them are processed as escapes inside a backtick-delimited raw string literal.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> var pattern = `C:\new\test\path and a lone backslash at the end \`
+#               -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.raw
+> var after = "ok"
+#             -^^- string string.doubleQuote

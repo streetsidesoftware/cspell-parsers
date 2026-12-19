@@ -1,9 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 
-import { packageName } from './index.ts';
+import * as api from './index.ts';
 
 describe('index', () => {
-  it('exports the package name', () => {
-    expect(packageName).toBe('@streetsidesoftware/caret-annotations');
+  test('exports only caret', () => {
+    assert.deepEqual(Object.keys(api), ['caret']);
+  });
+
+  test('exports a working caret', () => {
+    const annotation: api.Annotation = { range: [0, 1], labels: ['letter'] };
+    const replacements: api.ReplacementMap = new Map([['a', 'b']]);
+    const options: api.CaretOptions = { replacements };
+    assert.equal(api.caret('a', [annotation], options), '> b\n# ^ letter\n');
   });
 });

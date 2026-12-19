@@ -1,0 +1,6 @@
+---
+source: unterminated.ts
+parser: typescript-strings-comments
+---
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

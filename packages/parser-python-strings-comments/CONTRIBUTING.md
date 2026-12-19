@@ -43,7 +43,7 @@ backslash still "protects" the character after it from ending the string while t
 closing quote. That's why `r'\''` is an unterminated-string error in real Python, while `r'\\'` is valid and
 contains one literal backslash - `isRaw` only ever changes which _tag_ a string gets, never the algorithm
 that finds where it ends. Regression coverage: `parsers.test.ts`'s "still boundary-skips a backslash-quote in
-a raw string" test, against `fixtures/raw-strings.py`'s `r"a\"b"`.
+a raw string" test, against `fixtures/python/raw-strings.py`'s `r"a\"b"`.
 
 ### Triple-quote detection
 
@@ -94,7 +94,7 @@ tag regardless of position - see `parsers.test.ts`'s docstring test and `README.
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures from `fixtures/` rather than embedding source inline for most cases - real
+- `parsers.test.ts` reads fixtures from `fixtures/python/` rather than embedding source inline for most cases - real
   Python source is easier to read than an escaped string literal. `fixtures/` is excluded from
   `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) since a fixture's exact bytes (quote style, spacing, a missing
   closing delimiter) are often what's being asserted on. Two EOF-specific edge cases (an unterminated

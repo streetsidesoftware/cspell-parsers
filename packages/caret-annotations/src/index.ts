@@ -1,2 +1,2 @@
-// Placeholder export until the real API lands.
-export const packageName = '@streetsidesoftware/caret-annotations';
+export { caret } from './caret.ts';
+export type { Annotation, CaretOptions, ReplacementMap, TextRange } from './types.ts';

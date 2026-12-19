@@ -18,19 +18,28 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./caret.tmLanguage.json": "./caret.tmLanguage.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
+    "caret.tmLanguage.json",
     "dist",
     "!dist/**/*.map"
   ],
   "scripts": {
     "build": "tsdown",
     "clean": "shx rm -rf dist coverage",
-    "test": "vitest run",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:update": "node --test --test-update-snapshots \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@streetsidesoftware/test-each": "^1.2.0",
+    "@streetsidesoftware/unindent": "^1.0.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
   },
   "engines": {
     "node": ">=22.18.0"

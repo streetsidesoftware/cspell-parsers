@@ -1,22 +1,13 @@
 # The caret file format
 
-The caret format is a visual representation of annotated text. The annotations can come from a parser, a TextMate
-grammar, a colorizer or a compiler's tokenizer. It doesn't aim to be exact. It aims to be good enough to read, and to
-work well in a diff. As a snapshot format, it shows how changes to a tool or grammar can impact the output.
+A caret file is a visual representation of annotated text. The annotations can come from a parser, a TextMate grammar, a
+colorizer or a compiler's tokenizer. The file shows each line of the source text, with marks under the parts that are
+annotated, and what each part is.
 
-## Terms
+It's meant for people to read, and to work well in a diff. As a snapshot, it shows how a change to a tool or grammar
+impacts the output.
 
-- **Source:** the text that's annotated.
-- **Annotation:** a range of the source, with labels, attributes, and optionally the text it is transformed into.
-- **Label:** a name for what an annotation is, such as a tag or a TextMate scope.
-- **Attribute:** a `name: value` pair attached to an annotation.
-- **Transformed text:** the text an annotation produces, when it differs from its range of the source.
-- **Map:** pairs of span lengths, as in cspell's source map: a span of the source, then the span of text it becomes.
-  An annotation with transformed text and no map is one pair over its whole range. An annotation with no transformed
-  text is copied unchanged.
-- **Emitted:** a source character is emitted when its pair's text span isn't empty.
-- **Skipped:** the characters of a range before its first emitted character, and after its last. If nothing in
-  the range is emitted, every character is skipped. Nothing but the map decides this.
+A caret file is plain text, encoded as UTF-8.
 
 ## Example
 
@@ -44,112 +35,57 @@ A Markdown file, with labels such as a Markdown parser could give:
 > ```
 ````
 
-## The file
+How to read it:
 
-- Holds one or more snapshots, one after another. A snapshot is the output for one source. Nothing in the format marks
-  where one ends; comments and empty lines are how the file's creator separates them.
-- A file with one snapshot is usually named after its source file, with `.caret` appended: `example.ts.caret`.
-- UTF-8. Every line ends with `\n`.
-- An empty line has no meaning. It can be used anywhere to separate parts of the file, and a reader can ignore it.
-- Every line other than an empty line or a comment starts with a prefix that gives its kind, followed by one space as a
-  separator. A line with nothing after the separator ends at the prefix, so an empty source line is `>`. In a snapshot
-  with line numbers, the line number margin comes first.
-- No line ends with White_Space characters. A source line is trimmed after the replacements and placeholders in Columns.
-  Carets can extend past the trimmed end.
+- The lines with `>` are the Markdown file itself.
+- The word `Run` and the space after it are labeled `text`. The code `npm start`, without its backticks, is labeled
+  `code.inline`.
+- The text ` and say caf&eacute;` continues on the next line, so its row ends with `\`. Its label, `text`, is there.
+- The parser turned `caf&eacute;` into `café`. The line with `=` shows the result.
+- The code block has an attribute, `language`, with the value `typescript`.
 
 ## Line kinds
 
-| Prefix | Line                                        | Position                                      |
-| ------ | ------------------------------------------- | --------------------------------------------- |
-| `>`    | Source line                                 | In source order                               |
-| `\|`   | Continuation of a wrapped source line       | After the previous part and its rows          |
-| `#`    | Mask row                                    | Directly under its source line                |
-| `#`    | Caret row                                   | Under its source line, after the mask row     |
-| `#`    | Label row, when labels wrap                 | Directly under its caret row                  |
-| `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
-| `=`    | Transform row                               | After its annotation's other rows on the line |
-| `^`    | Repeat of the source line                   | Between the rows of two annotations           |
-| `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
-| `//`   | Comment                                     | Anywhere                                      |
+The start of each line tells what it is.
 
-## Comments
+| Prefix | What the line shows                                     |
+| ------ | ------------------------------------------------------- |
+| `>`    | A line of the source                                    |
+| `\|`   | The rest of a source line that was too long             |
+| `#`    | Marks under the source line, and what the text is       |
+| `=`    | The text an annotation becomes, when it's different     |
+| `^`    | The source line above, repeated                         |
+| `@@`   | Source lines that were left out, as in `@@ 12 lines @@` |
+| `//`   | A comment                                               |
+| `---`  | The start or end of [front matter](#front-matter)       |
 
-- A line that starts with `//`, after any White_Space, is a comment. Everything after the `//` is its text, so `/////`
-  is a comment too. No space is needed after the `//`.
-- A comment has no meaning in the format. Whoever creates the file can add comments anywhere, such as the path of a
-  snapshot's source above it.
-- A comment doesn't depend on line numbers. It can start at column 0, or be indented with any White_Space, such as to
-  line up with the prefixes below it. No other line kind starts with `//` after White_Space, so it can't be mistaken for
-  one.
+Empty lines have no meaning.
 
-```text
-// fixtures/markdown/intro.md
-> # Totals
-#   ^^^^^^ text.heading.h1
+## Marks and labels
 
-// fixtures/markdown/links.md
-> See the [guide](install.md).
-#          ^^^^^ text.link.text
-```
+Most annotations cover part of one line. An annotation has a row of marks under each source line that it covers,
+followed by its labels:
 
-## Source lines
+- `^` is under the annotated text.
+- `-` is under text that's part of the annotation, but that the tool dropped at the start or end of the line.
+- `\` in place of the labels means that the annotation continues on the next line.
 
-- The source is split at `\n` and `\r\n`. The line break isn't part of the line.
-- A trailing line break doesn't produce an empty last line.
-- An empty source produces an empty snapshot, with no lines.
+Spaces at the end of a source line aren't shown, so the marks can go past the end of the text.
 
-## Columns
-
-- Columns are counted from the prefix, which is column 0. Column 1 is the separator. Source column `c` is at column
-  `c + 2` of every row under the line. In a wrapped line, each part counts from its own first character at column 2.
-  In a snapshot with line numbers, the margin comes before column 0.
-- **Character width:** each code point takes one column.
-- **Tab (U+0009):** expands with spaces to the next multiple of 4, counted from source column 0.
-
-### Replacements
-
-These characters are shown as another character, in their own column.
-
-- **C0 controls and DEL:** U+0000–U+001F, other than U+0009 and the line breaks, and U+007F are replaced by their
-  Control Pictures character, such as `␛` for U+001B. A lone U+000D inside a line is replaced too.
-- **C1 controls and line separators:** NEL (U+0085), U+2028 and U+2029 are replaced by `␤` (U+2424). The other C1
-  controls, U+0080–U+009F, are replaced by `�` (U+FFFD).
-- **Zero-width characters:** a code point with the Default_Ignorable_Code_Point property, other than U+00AD, such as
-  U+200B, U+200D or U+FE0F, is replaced by `⬚` (U+2B1A). An emoji sequence is split by this.
-- **U+00AD SOFT HYPHEN:** shown as `‧` (U+2027 HYPHENATION POINT), so it isn't mistaken for a hyphen.
-
-### Placeholders
-
-A placeholder is inserted before a character. It replaces nothing.
-
-- **Combining marks:** a code point of General_Category Mark (Mn, Mc, Me) that isn't a zero-width character is written
-  after `◌` (U+25CC), so it's drawn on its own in its one column: `e` followed by U+0301 is written `e◌́`.
-
-## Caret rows
-
-An annotation gets one caret row on each source line its range covers at least one character of.
-
-- **Marks** cover the annotation's range on that line, one per column: `-` under skipped characters, `^` under the
-  rest. A line that holds only skipped characters gets only `-`.
-- **Labels** follow the marks after one space, separated by spaces, in the given order. With no labels, the row ends
-  after the marks.
-- **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of a wrapped line
-  counts as a line.
-- **Order:** caret rows under a line are in the order of the annotations, normally by where each one starts.
-- **Overlap:** ranges can overlap, and one can start in the middle of another. Each annotation still gets its own rows.
-- **Empty range:** a range that covers no characters, such as the place where a parser inserts text, gets one `^` at its
-  position. At the end of a line, that's the column after the last character. A position after a trailing line
-  break is shown at the end of the last line.
+In this doc comment, the parser dropped the comment's delimiters and the `*` at the start of each line:
 
 ```text
-> let s = 'caf&eacute;';
-#         -^^^^^^^^^^^- string
-=          café
+> /**
+# --- \
+>  * one
+# ---^^^ \
+>  * two
+# ---^^^ \
+>  */
+# --- comment.block.doc
 ```
 
-The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is one pair that becomes `é`.
-
-Two ranges that overlap:
+Annotations can overlap. Each has its own row:
 
 ```text
 > let total = 1;
@@ -157,7 +93,8 @@ Two ranges that overlap:
 #     ^^^^^^^^^ assignment
 ```
 
-An empty range at the end of a line, where a parser inserts a semicolon:
+An annotation that covers no text has a single `^` where it is. Here, a parser inserts a semicolon at the end of the
+line:
 
 ```text
 > return total
@@ -165,22 +102,17 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 =             ;
 ```
 
-## Transform rows
+## Changed text
 
-- The transformed text is split at its own line breaks. Each resulting line goes under the source line where it
-  starts.
-- A line gets a row only when it differs from its source: the source from the first emitted character it comes from
-  to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
-  ends gets no row.
-- A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
-  it stands under the source it comes from.
-- With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
-- When lines are wrapped, a row wider than the screen width wraps by the same break rules as a source line, with the
-  whole screen width, since a transform row has no labels. Each continuation is another `=` row, with its text starting
-  in the same column. Like a part of a source line, it starts with the White_Space it wrapped before.
-- The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
-  written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
-- A line break at the end of the transformed text produces no row.
+A tool can turn the source into different text. A line with `=` shows that text, under the source it comes from:
+
+```text
+> let s = 'caf&eacute;';
+#         -^^^^^^^^^^^- string
+=          café
+```
+
+In an annotation of several lines, each changed line can have its own `=` line:
 
 ```text
 > Say caf&eacute;
@@ -190,11 +122,52 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 # ^^^^^^ text
 ```
 
-The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
-`=     cafétwice.`, and no row under the second line.
+An annotation over several lines can also become a single line of text. That text is shown under the first source line:
 
-The code points of the transformed text show, in their order. A LaTeX accent comes before its letter, and the
-Unicode combining accent after it:
+```text
+> Read this
+# ^^^^^^^^^ \
+= Read this guide twice.
+> guide twice.
+# ^^^^^^^^^^^^ text
+```
+
+A line break that isn't in the source, such as one from an escape, is shown as `␊`:
+
+```text
+> const s = 'one\ntwo';
+#           -^^^^^^^^- string
+=            one␊two
+```
+
+## Attributes
+
+An attribute gives more information about an annotation, as a name and a value. It's on a line below the labels:
+
+```text
+> let a = 1;
+# ^^^^^^^^^^ code.block.content.ts
+#            language: typescript
+```
+
+## Special characters
+
+Some characters can't be seen, or would move the marks away from the text they belong to. They're shown as a symbol:
+
+| Shown as | Stands for                                                               |
+| -------- | ------------------------------------------------------------------------ |
+| `␛`, `␀` | A control character. Each has its own symbol                             |
+| `␊`      | A line break inside a text, label or value                               |
+| `␤`      | A less common line separator, such as U+2028                             |
+| `⬚`      | A character with no width, such as a zero-width space or an emoji joiner |
+| `‧`      | A soft hyphen                                                            |
+| `�`      | Another control character, one that has no symbol of its own             |
+| `◌`      | Not a character of the text. It's drawn with the accent or mark after it |
+
+Tabs are shown as spaces.
+
+A letter and an accent that are separate characters are shown apart, so it's visible which comes first. Here, the parser
+put the accent after the `e`:
 
 ```text
 > caf\'{e}
@@ -202,21 +175,24 @@ Unicode combining accent after it:
 = cafe◌́
 ```
 
-A parser that produces a precomposed `é` (U+00E9) shows `= café` instead.
+With a single `é` character, the last line is `= café`.
 
-## Attribute rows
+## Lines left out
 
-- One row per attribute, `name: value`, after the row with the annotation's labels.
-- Starts in the column of the labels.
-- In the given order.
+A line such as `@@ 12 lines @@` stands for source lines that aren't shown. Usually they have no annotations.
+
+```text
+> # Totals
+#   ^^^^^^ text.heading.h1
+@@ 12 lines @@
+> Two files.
+# ^^^^^^^^^^ text
+```
 
 ## Repeated source lines
 
-A source line can be repeated between its rows, so that the marks of a long list stay close to the text they point at.
-
-- A repeat has the prefix `^` and the same text as the source line above it. It adds nothing new.
-- It comes between the rows of two annotations, never between the rows of one.
-- When the line is wrapped, a repeat shows only the part above it.
+When a line has many annotations, the source line can be repeated between them, to keep the marks close to the text.
+The repeat starts with `^`:
 
 ```text
 > export const total = price * count;
@@ -231,38 +207,9 @@ A source line can be repeated between its rows, so that the marks of a long list
 #                              ^^^^^ variable.read
 ```
 
-## Labels and attribute values
-
-- Labels, attribute names and attribute values are written as given, rendered like a source line: tabs expanded,
-  controls replaced, marks and zero-width characters shown as in Columns. Line breaks are replaced by their Control
-  Pictures character too, such as `␊` for U+000A, so every value stays on its row.
-- Tabs expand from the start of the label, name or value.
-- Trailing White_Space is trimmed, so an empty value writes `name:`.
-- A label that contains a space reads as two labels. Keeping labels free of spaces is up to the caller.
-
-## Collapsing
-
-A snapshot may be collapsed. Then:
-
-- Source lines with no caret row and no mask row are omitted, except for context: the same number of lines before and
-  after each line that has rows, throughout the snapshot.
-- Each run of 2 or more consecutive omitted lines becomes one marker, `@@ <n> lines @@`, such as `@@ 12 lines @@`.
-  This applies at the start and end of the source too.
-- A run of 1 line isn't omitted. It's shown like a context line, since a marker wouldn't make the output shorter.
-
-A snapshot can also leave out lines because whoever wrote it didn't have them, such as the lines between two parts of a
-file. These are omitted lines too, whether or not the snapshot is collapsed. They join any omitted lines next to them in
-one marker. If that's a single line, the marker is `@@ 1 line @@`, since there's no line to show instead.
-
 ## Line numbers
 
-A snapshot may have line numbers. Then:
-
-- A margin before the prefix holds the line's number in its source, counted from 1, followed by a space. The number is
-  usually padded with spaces on the left, so the prefixes line up.
-- Rows, repeats, continuation lines and markers have a blank margin of spaces. Comments and empty lines have none.
-- A source line and the rows under it have margins of the same width, so the carets stay under the characters they mark.
-- When lines are wrapped, the margin counts toward the screen width. Nothing else changes.
+A file can have the source's line numbers on the left:
 
 ```text
      @@ 4 lines @@
@@ -273,41 +220,20 @@ A snapshot may have line numbers. Then:
      @@ 12 lines @@
 ```
 
-## Mask
+## Text that isn't used
 
-A snapshot may have mask rows. A mask row shows which characters of a source line no annotation emits. Then:
-
-- A source line with any non-emitted character gets one mask row.
-- `-` marks each non-emitted character.
-- White_Space characters get a `-` only when the nearest non-White_Space character on each side is non-emitted too.
-  Otherwise they're blank. So indentation stays blank, and a non-emitted run is one unbroken line of dashes.
+A file can show which text no annotation uses. The first row under the source line then has a `-` under that text, and
+no label:
 
 ```text
 > Two [guide](install.md)s say café.
 #     -     --          -  ---------
 ```
 
-## Wrapping
+## Long lines
 
-A snapshot may wrap long lines. Wrapping uses two widths, the same throughout the snapshot: the screen width and the
-room for labels. Both count columns from the start of the output line, the line number margin included. Then:
-
-- A source line wider than the screen width minus the room for labels wraps at the last break that fits and leaves the
-  part at least one character that isn't White_Space, of the first kind in this list that has one:
-  1. Before a White_Space character, other than the no-break spaces U+00A0, U+2007 and U+202F.
-  2. After a code point that isn't White_Space, a letter (L), a mark (M) or a digit (N), such as `.`, `/`, `(` or `,`.
-  3. Between any two code points.
-- A break never falls before a mark, so a mark stays on the line of the letter it belongs to.
-- The continuation starts with `|`, and each part gets its own rows. A part starts at column 2, like a source line,
-  so the White_Space it wrapped before is its first character.
-- Where a line wraps depends only on the source and the settings, never on the annotations.
-- If the labels don't all fit on the caret row, they all move to label rows, one label per row, starting in the
-  column of the first mark.
-- A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`. The rest goes on
-  the next row, indented two more columns.
-
-With a screen width of 50 and room for labels of 20, each part of a source line fits in 30 columns. The annotation on
-`comment` has one label, too long for its caret row and for one label row:
+A long source line can be split into parts. Each part after the first starts with `|`, and has its own marks. Labels
+that don't fit next to the marks are below them, and a long label is split with a `\`:
 
 ```text
 > Spell checking reads every
@@ -318,4 +244,61 @@ With a screen width of 50 and room for labels of 20, each part of a source line 
 |  file.
 ```
 
-<!-- cspell:ignore cafétwice precomposed -->
+## Front matter
+
+A [segment](#segments) of the file can start with front matter: facts about the whole segment, between two `---` lines.
+They can be in any notation, such as YAML:
+
+```text
+---
+source: fixtures/markdown/intro.md
+fileType: markdown
+---
+> # Totals
+#   ^^^^^^ text.heading.h1
+```
+
+## Segments
+
+A caret file has one or more segments. Each segment shows one source, or a part of one, and can have its own front
+matter and comments. Front matter, a comment or an empty line usually shows where the next one starts. In this file, the
+first two segments come from the same source:
+
+```text
+---
+source: docs/intro.md
+---
+// The title
+> # Totals
+#   ^^^^^^ text.heading.h1
+
+---
+source: docs/intro.md
+---
+// The end of the file
+@@ 40 lines @@
+> Two files.
+# ^^^^^^^^^^ text
+
+---
+source: docs/links.md
+---
+> See the [guide](install.md).
+#          ^^^^^ text.link.text
+```
+
+Front matter is optional. In this file, a comment says where each source comes from:
+
+```text
+// docs/intro.md
+> # Totals
+#   ^^^^^^ text.heading.h1
+
+// docs/links.md
+> See the [guide](install.md).
+#          ^^^^^ text.link.text
+```
+
+Line numbers are those of the segment's own source, so they can start again in each segment.
+
+A file with one segment is usually named after its source, with `.caret` added: `example.ts.caret`.
