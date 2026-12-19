@@ -127,6 +127,9 @@ interface Annotation {
 }
 ```
 
+- The caller sorts the annotations by where they start. The library doesn't sort them. It writes the rows under a
+  line in the order it's given.
+- Ranges can overlap, and one can start in the middle of another. It isn't common, but the library handles it.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
   the text is the whole file, a caller can pass cspell's values as they are. For a later piece, it subtracts the piece's
   offset in the file from `range`.

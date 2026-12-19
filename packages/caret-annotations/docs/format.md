@@ -134,8 +134,8 @@ An annotation gets one caret row on each source line its range covers at least o
   after the marks.
 - **Multi-line:** on every line of the range but the last, `\` replaces the labels. Each part of a wrapped line
   counts as a line.
-- **Order:** caret rows under a line are sorted by their first mark's column. Ties keep the order the annotations
-  were given in.
+- **Order:** caret rows under a line are in the order of the annotations, normally by where each one starts.
+- **Overlap:** ranges can overlap, and one can start in the middle of another. Each annotation still gets its own rows.
 
 ```text
 > let s = 'caf&eacute;';
@@ -144,6 +144,14 @@ An annotation gets one caret row on each source line its range covers at least o
 ```
 
 The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is one pair that becomes `é`.
+
+Two ranges that overlap:
+
+```text
+> let total = 1;
+# ^^^^^^^^^ declaration
+#     ^^^^^^^^^ assignment
+```
 
 ## Transform rows
 
