@@ -79,17 +79,60 @@ describe('examples in format.md', () => {
     const intro = '# Totals\n';
     const links = 'See the [guide](install.md).\n';
     const file = [
-      caretText(intro, [mark(intro, 'Totals', 'text.heading.h1')], { header: 'fixtures/markdown/intro.md' }),
-      caretText(links, [mark(links, 'guide', 'text.link.text')], { header: 'fixtures/markdown/links.md' }),
+      caretText(intro, [mark(intro, 'Totals', 'text.heading.h1')], { header: 'docs/intro.md' }),
+      caretText(links, [mark(links, 'guide', 'text.link.text')], { header: 'docs/links.md' }),
     ].join('\n');
     assert.equal(
       file,
       lines(
-        '// fixtures/markdown/intro.md',
+        '// docs/intro.md',
         '> # Totals',
         '#   ^^^^^^ text.heading.h1',
         '',
-        '// fixtures/markdown/links.md',
+        '// docs/links.md',
+        '> See the [guide](install.md).',
+        '#          ^^^^^ text.link.text',
+      ),
+    );
+  });
+
+  test('three segments with front matter', () => {
+    const intro = '# Totals\n';
+    const end = 'Two files.\n';
+    const links = 'See the [guide](install.md).\n';
+    const file = [
+      caretText(intro, [mark(intro, 'Totals', 'text.heading.h1')], {
+        frontMatter: 'source: docs/intro.md',
+        header: 'The title',
+      }),
+      caretText(end, [mark(end, 'Two files.', 'text')], {
+        frontMatter: 'source: docs/intro.md',
+        header: 'The end of the file',
+        omittedLinesBefore: 40,
+      }),
+      caretText(links, [mark(links, 'guide', 'text.link.text')], { frontMatter: 'source: docs/links.md' }),
+    ].join('\n');
+    assert.equal(
+      file,
+      lines(
+        '---',
+        'source: docs/intro.md',
+        '---',
+        '// The title',
+        '> # Totals',
+        '#   ^^^^^^ text.heading.h1',
+        '',
+        '---',
+        'source: docs/intro.md',
+        '---',
+        '// The end of the file',
+        '@@ 40 lines @@',
+        '> Two files.',
+        '# ^^^^^^^^^^ text',
+        '',
+        '---',
+        'source: docs/links.md',
+        '---',
         '> See the [guide](install.md).',
         '#          ^^^^^ text.link.text',
       ),
@@ -681,7 +724,7 @@ describe('front matter', () => {
     { name: 'a trailing line break', frontMatter: 'a: 1\n', expected: '---\na: 1\n---\n> x\n' },
     { name: 'a trailing `\\r\\n`', frontMatter: 'a: 1\r\n', expected: '---\na: 1\r\n---\n> x\n' },
     { name: 'text as it is', frontMatter: '\n\ta:  1 \n\n', expected: '---\n\n\ta:  1 \n\n---\n> x\n' },
-    { name: 'an empty text', frontMatter: '', expected: '> x\n' },
+    { name: 'nothing for an empty text', frontMatter: '', expected: '> x\n' },
   ])('writes $name', ({ frontMatter, expected }) => {
     assert.equal(caretText('x', [], { frontMatter }), expected);
   });
@@ -698,7 +741,7 @@ describe('header', () => {
   testFor([
     { name: 'several lines', header: 'a.md\n\n  indented ', expected: '// a.md\n//\n//   indented\n> x\n' },
     { name: 'a trailing line break', header: 'a.md\n', expected: '// a.md\n> x\n' },
-    { name: 'an empty header', header: '', expected: '> x\n' },
+    { name: 'nothing for an empty header', header: '', expected: '> x\n' },
   ])('writes $name', ({ header, expected }) => {
     assert.equal(caretText('x', [], { header }), expected);
   });

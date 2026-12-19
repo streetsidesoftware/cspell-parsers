@@ -68,7 +68,11 @@ export interface CaretTextOptions {
   /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *
-   * The text can be in any notation, such as YAML. It's written as it is. An empty text writes nothing.
+   * The text can be in any notation, such as YAML.
+   *
+   * It's written as it is, with a line break added when it doesn't end with one.
+   *
+   * Nothing is written for an empty text.
    */
   frontMatter?: string | undefined;
 

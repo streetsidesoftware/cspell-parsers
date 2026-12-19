@@ -24,7 +24,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   return segment;
 }
 
-/** Returns the text between `---` lines, or nothing for an empty text. */
+/** Puts a `---` line before and after the text. Returns an empty string for an empty text. */
 function frontMatterBlock(text: string): string {
   if (!text) return '';
   const lineBreak = text.endsWith('\n') ? '' : '\n';
