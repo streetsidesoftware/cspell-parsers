@@ -78,7 +78,7 @@ non-trivial:
 3. **Exact closer matching, not just "next quote".** The closing sequence is `)delim"` as one exact string -
    found via `content.indexOf(closer, ...)`, not by scanning for the next stray `)` or `"`. This matters
    because the raw string's whole point is to contain characters (including `)`, `"`, and even a _shorter_
-   near-match of the delimiter) that would otherwise need escaping. `fixtures/raw-strings.cpp`'s
+   near-match of the delimiter) that would otherwise need escaping. `fixtures/c-cpp/raw-strings.cpp`'s
    `uR"DELIM(has a ) paren and even )DEL which isn't quite the closer)DELIM"` fixture exists specifically to
    catch a regression here: a naive scan for `)` followed by any identifier characters and a `"` would stop at
    `)DEL` (missing the "IM" suffix) instead of the real `)DELIM"` closer three characters later - `indexOf`
@@ -96,18 +96,18 @@ continues the number and the token before it starts with a digit (or `.` and a d
 encoding prefix (`u8'a'`, `L'a'`) starts with a letter, so it's still read as a char literal.
 The walk back to the start of the token stops at the nearest `'`, and reuses the decision made there, so a long
 run of separators is checked in linear time. When that `'` closes a char literal, the token starts after it, so
-in `'a'1'2` the `1'2` is a number. `fixtures/digit-separators.cpp` and the inline tests next to it
+in `'a'1'2` the `1'2` is a number. `fixtures/c-cpp/digit-separators.cpp` and the inline tests next to it
 cover these cases.
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
+- `parsers.test.ts` reads fixtures out of `fixtures/c-cpp/` (via `readFixture`/`parseFixture` helpers) rather than
   embedding source strings inline - a fixture is real, syntactically valid content in its own extension
   (`.c`, `.cpp`, `.hpp`), which both exercises real file content and makes intent easier to read than an
   escaped string literal. `fixtures/` is excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a
   fixture's exact bytes - quote style, spacing, an unterminated literal's missing closing delimiter - are
   frequently what's being asserted on; don't let a formatter "fix" one.
-- `fixtures/raw-strings.cpp` and `fixtures/unterminated-raw-string.cpp` specifically exercise
+- `fixtures/c-cpp/raw-strings.cpp` and `fixtures/c-cpp/unterminated-raw-string.cpp` specifically exercise
   `tryScanCppRawString`'s delimiter-matching, including the near-miss-closer case described above and an
   unterminated raw string that never finds its closer at all (falls back to running to EOF, the same as an
   unterminated block comment or quoted string).

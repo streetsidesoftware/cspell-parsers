@@ -1,0 +1,6 @@
+---
+source: unterminated.c
+parser: c-cpp-strings-comments
+---
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block
