@@ -29,7 +29,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
 /** Returns the line number of a source line, or a blank of the same width for another row. */
 function margin(row: WrittenRow, firstLineNumber: number): string {
   const lineNumber = String(firstLineNumber + row.lineIndex);
-  const width = Math.max(lineNumber.length, 4);
+  const width = Math.max(lineNumber.length, 3);
   return (row.isSourceLine ? lineNumber : '').padStart(width) + ' ';
 }
 

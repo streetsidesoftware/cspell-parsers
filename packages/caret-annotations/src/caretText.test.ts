@@ -1296,12 +1296,12 @@ describe('line numbers', () => {
       caretText(source, annotations, { header: 'total.ts', lineNumbers: true, omittedLinesBefore: 4 }),
       unindent`\
         // total.ts
-             @@ 4 lines @@
-           5 > function total(values) {
-           6 >   // running total
-             #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
-           7 >   let sum = 0;
-             @@ 12 lines @@
+            @@ 4 lines @@
+          5 > function total(values) {
+          6 >   // running total
+            #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
+          7 >   let sum = 0;
+            @@ 12 lines @@
       `,
     );
   });
@@ -1312,9 +1312,9 @@ describe('line numbers', () => {
       options: {},
       expected: unindent`\
         // a.md
-           1 > a
-           2 > b
-             # ^ x
+          1 > a
+          2 > b
+            # ^ x
       `,
     },
     {
@@ -1322,9 +1322,9 @@ describe('line numbers', () => {
       options: { startLineNumberingAt: 40 },
       expected: unindent`\
         // a.md
-          40 > a
-          41 > b
-             # ^ x
+         40 > a
+         41 > b
+            # ^ x
       `,
     },
     {
@@ -1332,10 +1332,10 @@ describe('line numbers', () => {
       options: { omittedLinesBefore: 19 },
       expected: unindent`\
         // a.md
-             @@ 19 lines @@
-          20 > a
-          21 > b
-             # ^ x
+            @@ 19 lines @@
+         20 > a
+         21 > b
+            # ^ x
       `,
     },
     {
@@ -1343,31 +1343,31 @@ describe('line numbers', () => {
       options: { omittedLinesBefore: 19, startLineNumberingAt: 40 },
       expected: unindent`\
         // a.md
-             @@ 19 lines @@
-          40 > a
-          41 > b
-             # ^ x
+            @@ 19 lines @@
+         40 > a
+         41 > b
+            # ^ x
       `,
     },
     {
       name: 'in a margin that widens for the first number that needs it',
-      options: { startLineNumberingAt: 9999 },
+      options: { startLineNumberingAt: 999 },
       expected: unindent`\
         // a.md
-        9999 > a
-        10000 > b
-              # ^ x
+        999 > a
+        1000 > b
+             # ^ x
       `,
     },
     {
       name: 'with the margin of the lines left out on their marker',
-      options: { omittedLinesBefore: 12_344 },
+      options: { omittedLinesBefore: 1233 },
       expected: unindent`\
         // a.md
-              @@ 12344 lines @@
-        12345 > a
-        12346 > b
-              # ^ x
+             @@ 1233 lines @@
+        1234 > a
+        1235 > b
+             # ^ x
       `,
     },
     {
@@ -1378,9 +1378,9 @@ describe('line numbers', () => {
         a: 1
         ---
         // a.md
-           1 > a
-           2 > b
-             # ^ x
+          1 > a
+          2 > b
+            # ^ x
       `,
     },
   ])('counts $name', ({ options, expected }) => {
