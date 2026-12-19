@@ -1,0 +1,75 @@
+name: '🔗 Update Dependencies'
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+  workflow_dispatch:
+  schedule:
+    - cron: '0 12 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  NEW_BRANCH: update-dependencies-main
+  REF_BRANCH: main
+
+jobs:
+  update-dependencies:
+    if: github.repository_owner == 'streetsidesoftware'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF_BRANCH }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: pnpm
+
+      # An unfrozen install rebuilds a broken lockfile.
+      # The update below can't read one.
+      - run: pnpm install --no-frozen-lockfile
+
+      # Stays within the ranges in each package.json.
+      # Dependabot handles major versions.
+      - name: Update
+        run: pnpm -r up
+
+      - name: Build
+        run: pnpm run build
+
+      # An updated formatter or linter can change files.
+      # CI on the PR reports anything lint can't fix.
+      - name: Lint
+        continue-on-error: true
+        run: pnpm run lint
+
+      - name: PR Body
+        id: body
+        uses: streetsidesoftware/actions/public/pr-body@v1
+        with:
+          title: Update Dependencies
+          # The `:/` prefix makes git, not bash, match every package.json.
+          path: 'pnpm-workspace.yaml :/*package.json'
+
+      - name: PR
+        uses: streetsidesoftware/actions/.github/actions/pr@v1
+        with:
+          commit-message: 'ci: Workflow Bot -- Update ALL Dependencies'
+          branch: ${{ env.NEW_BRANCH }}
+          base: ${{ env.REF_BRANCH }}
+          title: 'ci: Workflow Bot -- Update ALL Dependencies (${{ env.REF_BRANCH }})'
+          body: ${{ steps.body.outputs.body }}
+          app_id: ${{ secrets.AUTOMATION_APP_ID }}
+          app_private_key: ${{ secrets.AUTOMATION_PRIVATE_KEY }}
