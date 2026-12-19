@@ -38,63 +38,66 @@ this says what the library writes by default and what a caller can change.
 There are two ways in.
 
 - **One piece of text:** a function takes the text, its annotations and the options, and returns the snapshot as a
-  string. An option gives the number of the text's first line in its source, 1 by default. Another gives a header,
-  such as the source's path, written before the snapshot as `// ` comment lines. An empty line of it is written `//`. A
-  caller can call it for each piece and join the results into one `.caret` file.
+  string. An option gives a header, such as the source's path, written before the snapshot as `// ` comment lines. An
+  empty line of it is written `//`. A caller can call it for each piece and join the results into one `.caret` file.
 - **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
   of lines. Each line ends with `\n`, so a caller can write it straight to a file. The function reads only as much input
   as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of time.
 
 For the stream:
 
-- A chunk is a piece of the source: its text, the number its first line has in the source, and the annotations on it.
-  Offsets in the annotations are relative to the chunk's text, so the caller doesn't need the rest of the document.
+- A chunk is a piece of a larger source: its text, the annotations on it, and where it is in that source. Offsets in the
+  annotations are relative to the chunk's text, so the caller doesn't need the rest of the document.
 - A caller that has the whole document can pass it as a single chunk.
 - Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
   chunk.
 - Lines between two chunks show as `@@ <n> lines @@`, or `@@ 1 line @@` for one. They're omitted lines, so they join
   any lines collapsing omits next to them into one marker.
 
-For both, two line numbers say where the text is in its source:
+A piece of text can be part of a larger source. Two options say where it is, in `caretText` and on each chunk. Neither
+skips any of the text.
 
-- **Start line:** the number of the text's first line, such as 40.
-- **From line:** the first line the snapshot covers, such as 21 when the previous piece ended at line 20. The lines from
-  there up to the start line show as a marker before the text, `@@ 19 lines @@`. They're omitted lines, like the lines
-  between two chunks. Without a from line, nothing is written before the text.
-- In a stream, the from line applies to the first chunk. Each later chunk follows from the one before it.
+- **`startLineNumberingAt`:** the number of the text's first line, such as 40. It doesn't turn line numbers on, which is
+  an option of its own.
+- **`omittedLinesBefore`:** how many lines were left out before the text, such as 19. They show as a marker before it,
+  `@@ 19 lines @@`. They're omitted lines, so they join any lines that collapsing omits next to them.
+
+In a stream, a chunk usually has one or the other:
+
+- With `omittedLinesBefore`, the lines left out are counted too: after 20 lines and 19 left out, the next is line 40.
+- With `startLineNumberingAt`, the lines between the end of the previous chunk and this one are the lines left out. The
+  first chunk has no previous one, so it gets no marker.
+- With both, `omittedLinesBefore` gives the marker and `startLineNumberingAt` gives the number.
+- With neither, the chunk follows directly on the previous one. The first chunk starts at 1.
 
 Names are placeholders:
 
 ```ts
+interface Placement {
+  /** The number of the source's first line. By default, counting goes on from the previous chunk, or starts at 1. */
+  startLineNumberingAt?: number;
+  /** How many lines were left out before the source. They show as a marker. */
+  omittedLinesBefore?: number;
+}
+
 /** Returns the snapshot of one piece of source text. */
 function caretText(
-  text: string,
+  source: string,
   annotations: Iterable<Annotation>,
-  options?: Options & {
-    /** The number of the text's first line in its source. Default 1. */
-    startLine?: number;
-    /** The first line the snapshot covers. Lines from here to `startLine` show as omitted. Default `startLine`. */
-    fromLine?: number;
-    /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
-    header?: string;
-  },
+  options?: Options &
+    Placement & {
+      /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
+      header?: string;
+    },
 ): string;
 
-interface Chunk {
-  text: string;
-  /** The number of the chunk's first line in its source. */
-  startLine: number;
+interface Chunk extends Placement {
+  source: string;
   annotations: Iterable<Annotation>;
 }
 
 /** Returns the snapshot of a stream of chunks, line by line. Each line ends with `\n`. */
-function caretLines(
-  chunks: Iterable<Chunk>,
-  options?: Options & {
-    /** The first line the snapshot covers. Default: the first chunk's `startLine`. */
-    fromLine?: number;
-  },
-): Iterable<string>;
+function caretLines(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
 ```
 
 ### Annotation
