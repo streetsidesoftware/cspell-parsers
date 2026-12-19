@@ -13,14 +13,14 @@ const parser = plugin.getParser('typescript');
 const parse = parser._parse;
 
 /** Reads `fixtures/<parser name>/<file>`. */
-function readFixture(name: string): string {
-  return readFileSync(join(fixturesDir, name), 'utf8');
+function readFixture(fixturePath: string): string {
+  return readFileSync(join(fixturesDir, fixturePath), 'utf8');
 }
 
 /** Parses the fixture with the parser its folder is named after. */
-function parseFixture(name: string): ParsedText[] {
-  const content = readFixture(name);
-  return [...plugin.getParser(dirname(name)).parse(content, `fixtures/${name}`).parsedTexts];
+function parseFixture(fixturePath: string): ParsedText[] {
+  const content = readFixture(fixturePath);
+  return [...plugin.getParser(dirname(fixturePath)).parse(content, `fixtures/${fixturePath}`).parsedTexts];
 }
 
 function parseWith(fileType: string, content: string, filename: string): ParsedText[] {
