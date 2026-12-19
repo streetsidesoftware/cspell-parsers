@@ -61,7 +61,7 @@ What each combination gives:
 So `omittedLinesBefore: 19` alone makes the first line number 20.
 
 ```ts
-/** Returns the snapshot of a source text and its annotations. */
+/** Returns one segment: a source text and its annotations, in the caret format. */
 function caretText(source: string, annotations: Iterable<Annotation>, options?: CaretTextOptions): string;
 ```
 

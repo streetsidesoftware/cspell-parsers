@@ -9,7 +9,7 @@ parsers, grammars, colorizers, etc. It has three parts:
 - **A library** that takes a source and its annotations, and returns the text of a caret file.
 - **A TextMate grammar** that colors caret files.
 
-A caret file is a visual snapshot of annotated text. Each source line is followed by marks under the text each
+A caret file is a visual representation of annotated text. Each source line is followed by marks under the text each
 annotation covers, its labels, and the text it becomes when that differs:
 
 ```text
