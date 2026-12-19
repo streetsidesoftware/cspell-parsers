@@ -246,8 +246,8 @@ that don't fit next to the marks are below them, and a long label is split with 
 
 ## Front matter
 
-A snapshot can start with front matter: facts about the whole snapshot, between two `---` lines. They can be in any
-notation, such as YAML:
+A [segment](#segments) of the file can start with front matter: facts about the whole segment, between two `---` lines.
+They can be in any notation, such as YAML:
 
 ```text
 ---
@@ -258,19 +258,46 @@ fileType: markdown
 #   ^^^^^^ text.heading.h1
 ```
 
-## Comments and several snapshots
+## Segments
 
-A file can hold the snapshots of several sources. Comments and empty lines separate them. A comment can say where a
-source comes from:
+A caret file has one or more segments. Each segment shows one source, or a part of one, and can have its own front
+matter and comments. In this file, the first two segments come from the same source:
 
 ```text
-// fixtures/markdown/intro.md
+---
+source: docs/intro.md
+---
+// The title
 > # Totals
 #   ^^^^^^ text.heading.h1
 
-// fixtures/markdown/links.md
+---
+source: docs/intro.md
+---
+// The end of the file
+@@ 40 lines @@
+> Two files.
+# ^^^^^^^^^^ text
+
+---
+source: docs/links.md
+---
 > See the [guide](install.md).
 #          ^^^^^ text.link.text
 ```
 
-A file with one snapshot is usually named after its source, with `.caret` added: `example.ts.caret`.
+Segments don't need front matter. Often, a comment with the source's path is enough:
+
+```text
+// docs/intro.md
+> # Totals
+#   ^^^^^^ text.heading.h1
+
+// docs/links.md
+> See the [guide](install.md).
+#          ^^^^^ text.link.text
+```
+
+When a file has line numbers, they can start again in each segment.
+
+A file with one segment is usually named after its source, with `.caret` added: `example.ts.caret`.
