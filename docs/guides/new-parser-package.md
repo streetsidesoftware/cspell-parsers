@@ -4,6 +4,9 @@ For plugin authors adding a parser for a new language or file type to this repo.
 [plugin author guide](./plugin-author-guide.md) first. It covers cspell's rules for plugins and parsers, what
 users do with a plugin, and what that means for how you write one.
 
+Start with a [design](../feature-design.md) when there's more than one reasonable answer, such as for the tags or the
+backend. The [design questions](../design-questions.md#a-parser) list what to settle.
+
 With Claude Code, the `new-parser-plugin` skill runs these steps for you, after designing the package with you
 first.
 

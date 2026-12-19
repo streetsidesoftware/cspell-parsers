@@ -3,8 +3,7 @@
 This is a contributor-facing walkthrough of how the parsers in `src/parsers.ts` and `src/walk.ts` work.
 `README.md` is written for someone using the plugin; this file is for someone changing it. See the repo root
 `CONTRIBUTING.md` for the general package shape (`plugin.ts`/`index.ts`/`recommended.ts`, `fixtures/`,
-`samples/`). This package has no `./parser` subpath: the plugin is its only entry point
-(`docs/ADRs/typescript-parser-split/0005-plugin-only-entry-point.md`).
+`samples/`). This package has no `./parser` subpath: the plugin is its only entry point.
 
 ## WASM initialization
 
@@ -19,11 +18,10 @@ rather than `===`.
 ## Shape of the parser
 
 The plugin has one parser per file type, each named after it (`src/parsers.ts`). Each parser always uses the
-same [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar, whatever the filename: JavaScript for
-`javascript` and `javascriptreact`, TypeScript for `typescript`, and TSX for `typescriptreact`
-(`docs/ADRs/typescript-parser-split/0003-grammars.md`). `collectParsedTexts(grammar, content, filename)` parses
-`content` with that grammar, then makes a single pass over the whole AST (`walk`), emitting one `ParsedText`
-per spell-checkable leaf. A "leaf" is:
+same [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar, whatever the filename: JavaScript
+for `javascript` and `javascriptreact`, TypeScript for `typescript`, and TSX for `typescriptreact`. The
+function `collectParsedTexts(grammar, content, filename)` parses `content` with that grammar, then makes a
+single pass over the whole AST (`walk`), emitting one `ParsedText` per spell-checkable leaf. A "leaf" is:
 
 - an identifier of some kind (variable/property/type/label/...),
 - a string or template literal fragment,
