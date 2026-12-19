@@ -24,6 +24,7 @@
   "devDependencies": {
     "@cspell/cspell-json-reporter": "^10.7.0",
     "@eslint/js": "^10.0.1",
+    "@internal/caret-snapshots": "workspace:*",
     "@internal/scripts": "workspace:*",
     "@lerna-lite/cli": "^5.9.2",
     "@lerna-lite/publish": "^5.9.2",
