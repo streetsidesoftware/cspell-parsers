@@ -1,0 +1,4 @@
+// unterminated.c
+> const x = 1;
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

@@ -115,7 +115,7 @@ describe('c-style-comments parser', () => {
     it('declares every tag the Scanner actually emits, across every fixture', () => {
       // A tag emitted but missing from `parser.tags` can't be filtered via `customizePlugin`.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         for (const p of parse(readFixture(fixture), `fixtures/${fixture}`).parsedTexts) {
           for (const tag in p.tags) emittedTags.add(tag);
         }

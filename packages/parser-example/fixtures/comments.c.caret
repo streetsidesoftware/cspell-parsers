@@ -1,0 +1,18 @@
+// comments.c
+> int total = 0; // running total
+#                ---^^^^^^^^^^^^^ comment comment.line
+> const pi = 3; /* approximate */
+#               ---^^^^^^^^^^^--- comment comment.block
+>
+> /*
+# -- \
+>  * Adds two numbers together.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block
+> function add(a, b) { return a + b; }
+>
+> // first
+# ---^^^^^ comment comment.line
+> const x = 1; // second
+#              ---^^^^^^ comment comment.line
