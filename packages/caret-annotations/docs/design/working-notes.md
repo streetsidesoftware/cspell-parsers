@@ -38,7 +38,8 @@ There are two ways in.
 
 - **One piece of text:** a function takes the source, its annotations and the options, and returns the snapshot as a
   string. An option gives a header, such as the source's path, written before the snapshot as `// ` comment lines. An
-  empty line of it is written `//`. A caller can call it for each piece and join the results into one `.caret` file.
+  empty line of it is written `//`. Another gives front matter: a string, written as it is between two `---` lines,
+  before the header. A caller can call it for each piece and join the results into one `.caret` file.
 - **A stream of chunks:** a function takes a document as an iterable of chunks and returns the snapshot as an iterable
   of lines. Each line ends with `\n`, so a caller can write it straight to a file. The function reads only as much input
   as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of time.
@@ -91,6 +92,8 @@ interface Placement {
 }
 
 interface CaretTextOptions extends Options, Placement {
+  /** Written before the header, as it is, between two `---` lines. */
+  frontMatter?: string;
   /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
   header?: string;
 }
@@ -143,7 +146,7 @@ interface Annotation {
 ### Options
 
 The options of the first version are `tabWidth`, `collapse`, `contextLines` and `replacements`, next to `header` and the
-two line options above. The others have no name yet.
+two line options above. The option `frontMatter` has a name but no code yet. The others have no name yet.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
@@ -185,6 +188,11 @@ two line options above. The others have no name yet.
 ## Not built yet
 
 What the library will do for the options that have no code yet. Each part goes once its code exists.
+
+### Front matter
+
+- The library adds the `---` lines, and a line break after the text when it doesn't end with one.
+- With line numbers, front matter has no margin.
 
 ### Line numbers
 

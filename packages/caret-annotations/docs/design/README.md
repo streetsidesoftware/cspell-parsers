@@ -151,6 +151,16 @@ mask row shows it, with a `-` under each character that isn't emitted. Whitespac
 `-` too, so a dropped sentence is one solid run. The mask is disabled by default, because a code parser skips most of a
 file on purpose, and the mask would be noise there.
 
+## Front matter
+
+Attributes belong to one annotation. Front matter holds the facts about a whole snapshot, such as its source's path, the
+file type, or the parser's settings. When a changed setting changes the annotations, the diff shows both.
+
+- **It goes between `---` lines,** as in Markdown files. People recognize it, and no other line in the format starts
+  with `---`.
+- **The caller writes what's in it,** as YAML, TOML or anything else. The library puts the text between the `---` lines
+  as it is. It doesn't choose a notation, format anything or check it.
+
 ## Comments and several snapshots
 
 - **Comments belong to whoever creates the file,** not to the library. One file can then hold several snapshots, each

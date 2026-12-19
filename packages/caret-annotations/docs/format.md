@@ -57,6 +57,7 @@ The start of each line tells what it is.
 | `^`    | The source line above, repeated                         |
 | `@@`   | Source lines that were left out, as in `@@ 12 lines @@` |
 | `//`   | A comment                                               |
+| `---`  | The start or end of [front matter](#front-matter)       |
 
 Empty lines have no meaning.
 
@@ -241,6 +242,20 @@ that don't fit next to the marks are below them, and a long label is split with 
 #  text.paragraph.list.item.blockquote.emphasis.\
 #    strong
 |  file.
+```
+
+## Front matter
+
+A snapshot can start with front matter: facts about the whole snapshot, between two `---` lines. They can be in any
+notation, such as YAML:
+
+```text
+---
+source: fixtures/markdown/intro.md
+fileType: markdown
+---
+> # Totals
+#   ^^^^^^ text.heading.h1
 ```
 
 ## Comments and several snapshots
