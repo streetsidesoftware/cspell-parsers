@@ -1,0 +1,3 @@
+// unterminated.cs
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

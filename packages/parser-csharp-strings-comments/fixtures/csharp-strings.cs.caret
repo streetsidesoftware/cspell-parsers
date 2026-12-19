@@ -1,0 +1,39 @@
+// csharp-strings.cs
+> /// <summary>
+# ----^^^^^^^^^ comment comment.line comment.line.doc
+> /// Formats a greeting for display.
+# ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line comment.line.doc
+> /// </summary>
+# ----^^^^^^^^^^ comment comment.line comment.line.doc
+> public class Greeting
+> {
+>     // the person being greeted
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     private string name = "world";
+#                           -^^^^^- string string.doubleQuote
+>
+>     /* Combines the parts into one line. */
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- comment comment.block
+>     public string Format()
+>     {
+>         var path = @"C:\Users\name\file.txt";
+#                    --^^^^^^^^^^^^^^^^^^^^^^- string string.verbatim
+>         var quoted = @"she said ""hello"" softly";
+#                      --^^^^^^^^^^^^^^^^^^^^^^^^^- string string.verbatim
+>         var message = $"Hello, {name}! Today is {DateTime.Now:yyyy-MM-dd}.";
+#                         ^^^^^^^ string string.interpolated
+#                                      ^^^^^^^^^^^ string string.interpolated
+#                                                                          ^ string string.interpolated
+>         var both = $@"Path is {path} and it has a "" quote";
+#                       ^^^^^^^^ string string.verbatim string.interpolated
+#                                     ^^^^^^^^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+>         var raw = """
+#                   --- \
+>             A raw string literal
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>             with an embedded "quoted" word.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>             """;
+# ^^^^^^^^^^^^--- string string.raw
+>         return message;
+@@ 2 lines @@

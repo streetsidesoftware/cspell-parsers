@@ -1,0 +1,17 @@
+// verbatim-interpolated.cs
+> public class Paths
+> {
+>     // Both prefix orderings are legal C# and must be recognized identically: doubled "" for a literal
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     // quote, no backslash escapes, and {...} holes still split out for interpolation.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     public string DollarAt(string root, string name) => $@"Root is {root} and file is ""{name}""";
+#                                                            ^^^^^^^^ string string.verbatim string.interpolated
+#                                                                          ^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+#                                                                                               ^^ string string.verbatim string.interpolated
+>
+>     public string AtDollar(string root, string name) => @$"Root is {root} and file is ""{name}""";
+#                                                            ^^^^^^^^ string string.verbatim string.interpolated
+#                                                                          ^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+#                                                                                               ^^ string string.verbatim string.interpolated
+> }

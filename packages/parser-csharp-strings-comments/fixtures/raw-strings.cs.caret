@@ -1,0 +1,34 @@
+// raw-strings.cs
+> public class RawStrings
+> {
+>     // A plain (non-interpolated) raw string literal - three double quotes open and close it.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     public string Plain = """
+#                           --- \
+>         The word "quoted" appears without any escaping needed.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>         """;
+# ^^^^^^^^--- string string.raw
+>
+>     // A raw string literal whose delimiter is a longer run of quotes, so a triple-quote sequence can
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     // appear unescaped inside the body without ending the literal early.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     public string LongerDelimiter = """"
+#                                     ---- \
+>         This body may contain """ three double quotes """ safely.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>         """";
+# ^^^^^^^^---- string string.raw
+>
+>     // An interpolated raw string literal - the "{count}" hole is kept as part of the emitted text rather
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     // than being split out into its own scan, per this parser's documented raw-string simplification.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     public string Interpolated = $"""
+#                                  ---- \
+>         There are {count} raw widgets in stock.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>         """;
+# ^^^^^^^^--- string string.raw string.interpolated
+> }
