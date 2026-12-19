@@ -16,7 +16,7 @@ export interface SegmentRow {
    * A marker belongs to the last line it omits. That's -1 when it only stands for lines before the source.
    */
   lineIndex: number;
-  /** Only the first row of a source line gets its line number. */
+  /** Only a source line has a line number, not the rows under it. */
   hasLineNumber: boolean;
 }
 
@@ -25,16 +25,17 @@ export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: Collaps
   const { collapse, contextLines, omittedLinesBefore } = settings;
   /** The number of omitted lines that no marker stands for yet. */
   let omittedCount = omittedLinesBefore;
-  /** The rows of the last lines without marks, which are context if a line with marks follows. */
+  /** What to write for the last lines without marks, which are context if a line with marks follows. */
   let possibleContext: SegmentRow[][] = [];
   let contextLinesLeft = 0;
   let lineIndex = -1;
 
-  for (const { rows, hasMarks } of lines) {
+  for (const line of lines) {
+    const { hasMarks } = line;
     ++lineIndex;
-    const lineRows = rowsOfLine(rows, lineIndex);
+    const segmentRows = toSegmentRows(line, lineIndex);
     if (collapse && !hasMarks && contextLinesLeft === 0) {
-      possibleContext.push(lineRows);
+      possibleContext.push(segmentRows);
       // One more than the context is kept, since a run of one line is shown.
       if (possibleContext.length > contextLines + 1) {
         possibleContext.shift();
@@ -46,15 +47,18 @@ export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: Collaps
     yield* writeUnannotatedLines(omittedCount, possibleContext, contextLines, lineIndex);
     omittedCount = 0;
     possibleContext = [];
-    yield* lineRows;
+    yield* segmentRows;
     contextLinesLeft = hasMarks ? contextLines : contextLinesLeft - 1;
   }
 
   yield* writeUnannotatedLines(omittedCount, possibleContext, 0, lineIndex + 1);
 }
 
-function rowsOfLine(rows: string[], lineIndex: number): SegmentRow[] {
-  return rows.map((text, index) => ({ text, lineIndex, hasLineNumber: index === 0 }));
+function toSegmentRows(line: AnnotatedLine, lineIndex: number): SegmentRow[] {
+  return [
+    { text: line.sourceLine, lineIndex, hasLineNumber: true },
+    ...line.rows.map((text) => ({ text, lineIndex, hasLineNumber: false })),
+  ];
 }
 
 /**

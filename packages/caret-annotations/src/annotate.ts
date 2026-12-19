@@ -29,11 +29,13 @@ export interface AnnotateSettings extends RenderSettings {
   marginWidth: (lineIndex: number) => number;
 }
 
-/** A source line as it's written. */
+/** A source line and the rows under it, as they're written. */
 export interface AnnotatedLine {
-  /** The source line, then the rows under it. When the line is wrapped, its other parts are among them. */
+  /** The source line, or its first part when it's wrapped. */
+  sourceLine: string;
+  /** What's written under `sourceLine`. When the line is wrapped, its other parts are among the rows. */
   rows: string[];
-  /** Whether any row has marks, for an annotation or the mask. */
+  /** Whether there are any marks, for an annotation or the mask. */
   hasMarks: boolean;
 }
 
@@ -62,7 +64,7 @@ interface RenderedLine extends Line {
 }
 
 /**
- * Writes the rows of each source line.
+ * Writes each source line and the rows under it.
  *
  * Reads the annotations as it goes, one past those that start on the line it returns.
  */
@@ -87,11 +89,12 @@ export function* annotateLines(
     }
 
     const mask = settings.mask ? maskLine(source.slice(...line.range), emittedOnLine(openAnnotations, line)) : [];
+    const parts = [...lineParts(source, line, rowWidth, settings)];
     const rows: string[] = [];
     let hasMarks = false;
 
-    for (const part of lineParts(source, line, rowWidth, settings)) {
-      rows.push(formatRow(rows.length ? '|' : '>', 0, part.text));
+    for (const part of parts) {
+      if (part !== parts[0]) rows.push(formatRow('|', 0, part.text));
       const rowCount = rows.length;
       for (const row of maskRow(mask, line, part)) rows.push(row);
       for (const row of rowsUnder(openAnnotations, part, rowWidth, settings)) rows.push(row);
@@ -99,7 +102,7 @@ export function* annotateLines(
       openAnnotations = openAnnotations.filter((opened) => startsAfter(opened, part) || !endsOnLine(opened, part));
     }
 
-    yield { rows, hasMarks };
+    yield { sourceLine: formatRow('>', 0, parts[0].text), rows, hasMarks };
   }
 }
 

@@ -123,13 +123,13 @@ describe('collapseLines', () => {
 function annotatedLines(letters: string): AnnotatedLine[] {
   return [...letters].map((letter) => {
     const hasMarks = /[A-Z]/.test(letter);
-    return { rows: hasMarks ? [letter, `# ${letter}`] : [letter], hasMarks };
+    return { sourceLine: letter, rows: hasMarks ? [`# ${letter}`] : [], hasMarks };
   });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.rows[0]);
+    read.push(line.sourceLine);
     yield line;
   }
 }

@@ -19,9 +19,9 @@ const settings = {
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { rows: ['> a'], hasMarks: false },
-      { rows: ['>'], hasMarks: false },
-      { rows: ['> b'], hasMarks: false },
+      { sourceLine: '> a', rows: [], hasMarks: false },
+      { sourceLine: '>', rows: [], hasMarks: false },
+      { sourceLine: '> b', rows: [], hasMarks: false },
     ]);
   });
 
@@ -169,7 +169,7 @@ function annotate(source: string, annotations: Annotation[]) {
 
 /** Returns the rows under each source line. */
 function rowsOf(source: string, annotations: Annotation[]): string[][] {
-  return annotate(source, annotations).map(({ rows }) => rows.slice(1));
+  return annotate(source, annotations).map(({ rows }) => rows);
 }
 
 function* recordReads(annotations: Annotation[], read: string[]): Generator<Annotation> {
