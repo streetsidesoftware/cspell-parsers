@@ -119,7 +119,7 @@ export interface CaretTextOptions {
   contextLines?: number | undefined;
 
   /**
-   * The number of annotations after which the source line is written again, when more of them follow on the line.
+   * The number of annotations to write under a source line before the line is repeated for the next ones.
    *
    * A repeated line starts with `^`.
    *
@@ -127,7 +127,7 @@ export interface CaretTextOptions {
    *
    * @default 0
    */
-  repeatSourceAfter?: number | undefined;
+  annotationsPerSourceLine?: number | undefined;
 
   /**
    * Show which text no annotation emits, as a row of `-` under each source line.

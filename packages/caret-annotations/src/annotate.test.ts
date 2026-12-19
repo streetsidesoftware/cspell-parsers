@@ -9,7 +9,7 @@ import type { Annotation } from './types.ts';
 const settings = {
   tabWidth: 4,
   replacements: undefined,
-  repeatAfter: 0,
+  annotationsPerSourceLine: 0,
   mask: false,
   lineWrappingWidth: 0,
   labelMarginWidth: 0,

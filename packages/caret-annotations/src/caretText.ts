@@ -17,14 +17,14 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   const { omittedLinesBefore = 0, startLineNumberingAt = omittedLinesBefore + 1 } = options;
   const { showLineNumbers = false, lineNumberMarginWidth = 3 } = options;
   const { collapse = true, contextLines = 1 } = options;
-  const { repeatSourceAfter = 0, mask = false } = options;
+  const { annotationsPerSourceLine = 0, mask = false } = options;
   const { useLineWrapping = false, lineWrappingWidth = 120, labelMarginWidth = 40 } = options;
   const { tabWidth = 4, replacements } = options;
 
   const lines = annotateLines(source, annotations, {
     tabWidth,
     replacements,
-    repeatAfter: repeatSourceAfter,
+    annotationsPerSourceLine,
     mask,
     lineWrappingWidth: useLineWrapping ? lineWrappingWidth : 0,
     labelMarginWidth,

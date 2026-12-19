@@ -1445,7 +1445,7 @@ describe('repeated source lines', () => {
       mark(code, 'count', 'variable.read'),
     ];
     assert.equal(
-      caretText(code, tokens, { repeatSourceAfter: 3 }),
+      caretText(code, tokens, { annotationsPerSourceLine: 3 }),
       unindent`\
         > export const total = price * count;
         # ^^^^^^ keyword.export
@@ -1463,7 +1463,7 @@ describe('repeated source lines', () => {
 
   test('writes no repeat after the last annotation', () => {
     assert.equal(
-      caretText(source, annotations, { repeatSourceAfter: 2 }),
+      caretText(source, annotations, { annotationsPerSourceLine: 2 }),
       unindent`\
         > abcd
         # ^ a
@@ -1478,7 +1478,7 @@ describe('repeated source lines', () => {
   test('keeps the rows of an annotation together', () => {
     const transformed = { ...annotations[0], text: 'A', attributes: { name: 'value' } };
     assert.equal(
-      caretText(source, [transformed, annotations[1]], { repeatSourceAfter: 1 }),
+      caretText(source, [transformed, annotations[1]], { annotationsPerSourceLine: 1 }),
       unindent`\
         > abcd
         # ^ a
@@ -1491,7 +1491,7 @@ describe('repeated source lines', () => {
   });
 
   test('gives a repeat no line number', () => {
-    const options = { header: 'a.md', showLineNumbers: true, repeatSourceAfter: 1 };
+    const options = { header: 'a.md', showLineNumbers: true, annotationsPerSourceLine: 1 };
     assert.equal(
       caretText(source, annotations.slice(0, 2), options),
       unindent`\
@@ -1688,7 +1688,7 @@ describe('wrapping', () => {
   test('a mask and a repeat for each part', () => {
     const annotations = [mark(source, 'Read', 'a'), mark(source, 'every', 'b'), mark(source, 'string', 'c')];
     assert.equal(
-      caretText(source, annotations, { ...options, mask: true, repeatSourceAfter: 1 }),
+      caretText(source, annotations, { ...options, mask: true, annotationsPerSourceLine: 1 }),
       unindent`\
         > Read every comment
         #            -------

@@ -18,8 +18,8 @@ const labelIndent = 2;
 const continuationWidth = 2;
 
 export interface AnnotateSettings extends RenderSettings {
-  /** The number of annotations after which the source line is repeated, or 0 for never. */
-  repeatAfter: number;
+  /** The number of annotations under a source line before it's repeated, or 0 to never repeat it. */
+  annotationsPerSourceLine: number;
   mask: boolean;
   /** The width that lines are wrapped at, with both margins, or 0 to never wrap. */
   lineWrappingWidth: number;
@@ -173,13 +173,14 @@ function* rowsUnder(
   rowWidth: number,
   settings: AnnotateSettings,
 ): Generator<string> {
-  const { repeatAfter } = settings;
+  const { annotationsPerSourceLine } = settings;
   let annotationCount = 0;
   for (const openAnnotation of openAnnotations) {
     if (startsAfter(openAnnotation, part)) continue;
     const rows = [...annotationRows(openAnnotation, part, rowWidth, settings)];
     if (!rows.length) continue;
-    const isRepeatDue = repeatAfter > 0 && annotationCount > 0 && annotationCount % repeatAfter === 0;
+    const isRepeatDue =
+      annotationsPerSourceLine > 0 && annotationCount > 0 && annotationCount % annotationsPerSourceLine === 0;
     if (isRepeatDue) yield formatRow('^', 0, part.text);
     yield* rows;
     ++annotationCount;

@@ -64,23 +64,23 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 ### Options
 
-| Option                  | Default | Meaning                                                                                |
-| ----------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `frontMatter`           |         | Text, such as YAML, to write between two `---` lines at the start of the segment.      |
-| `header`                |         | Text to write as `//` comments, after any front matter.                                |
-| `omittedLinesBefore`    | `0`     | How many lines were left out before the source. They show as a marker.                 |
-| `startLineNumberingAt`  |         | The line number of the first line. By default, one more than `omittedLinesBefore`.     |
-| `showLineNumbers`       | `false` | Show the line number of each source line.                                              |
-| `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.             |
-| `collapse`              | `true`  | Omit the source lines that have no marks under them.                                   |
-| `contextLines`          | `1`     | The number of lines to keep around each line with marks when collapsing.               |
-| `repeatSourceAfter`     | `0`     | Write the source line again after this many annotations, when more follow. `0` is off. |
-| `mask`                  | `false` | Show which text no annotation emits, as a row of `-` under the source line.            |
-| `useLineWrapping`       | `false` | Split the lines that are too wide for `lineWrappingWidth`.                             |
-| `lineWrappingWidth`     | `120`   | The number of columns to wrap lines at, with the margins for line numbers and labels.  |
-| `labelMarginWidth`      | `40`    | The columns of `lineWrappingWidth` to leave free for labels, on the right.             |
-| `tabWidth`              | `4`     | The number of columns between tab stops.                                               |
-| `replacements`          |         | A `Map` from a character to what to show for it, in place of the standard one.         |
+| Option                     | Default | Meaning                                                                               |
+| -------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `frontMatter`              |         | Text, such as YAML, to write between two `---` lines at the start of the segment.     |
+| `header`                   |         | Text to write as `//` comments, after any front matter.                               |
+| `omittedLinesBefore`       | `0`     | How many lines were left out before the source. They show as a marker.                |
+| `startLineNumberingAt`     |         | The line number of the first line. By default, one more than `omittedLinesBefore`.    |
+| `showLineNumbers`          | `false` | Show the line number of each source line.                                             |
+| `lineNumberMarginWidth`    | `3`     | The number of digits to leave room for. A longer number widens the margin.            |
+| `collapse`                 | `true`  | Omit the source lines that have no marks under them.                                  |
+| `contextLines`             | `1`     | The number of lines to keep around each line with marks when collapsing.              |
+| `annotationsPerSourceLine` | `0`     | How many annotations to write under a source line before repeating it. `0` is off.    |
+| `mask`                     | `false` | Show which text no annotation emits, as a row of `-` under the source line.           |
+| `useLineWrapping`          | `false` | Split the lines that are too wide for `lineWrappingWidth`.                            |
+| `lineWrappingWidth`        | `120`   | The number of columns to wrap lines at, with the margins for line numbers and labels. |
+| `labelMarginWidth`         | `40`    | The columns of `lineWrappingWidth` to leave free for labels, on the right.            |
+| `tabWidth`                 | `4`     | The number of columns between tab stops.                                              |
+| `replacements`             |         | A `Map` from a character to what to show for it, in place of the standard one.        |
 
 ## The format
 
