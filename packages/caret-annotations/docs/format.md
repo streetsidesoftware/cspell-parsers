@@ -261,7 +261,8 @@ fileType: markdown
 ## Segments
 
 A caret file has one or more segments. Each segment shows one source, or a part of one, and can have its own front
-matter and comments. In this file, the first two segments come from the same source:
+matter and comments. Front matter, a comment or an empty line usually shows where the next one starts. In this file, the
+first two segments come from the same source:
 
 ```text
 ---
@@ -286,7 +287,7 @@ source: docs/links.md
 #          ^^^^^ text.link.text
 ```
 
-Segments don't need front matter. Often, a comment with the source's path is enough:
+Front matter is optional. In this file, a comment says where each source comes from:
 
 ```text
 // docs/intro.md
@@ -298,6 +299,6 @@ Segments don't need front matter. Often, a comment with the source's path is eno
 #          ^^^^^ text.link.text
 ```
 
-When a file has line numbers, they can start again in each segment.
+Line numbers are those of the segment's own source, so they can start again in each segment.
 
 A file with one segment is usually named after its source, with `.caret` added: `example.ts.caret`.
