@@ -7,7 +7,7 @@ source of truth.
 
 ## To do
 
-- [ ] Build [what's left of the library](#not-built-yet), and the grammar.
+- [ ] Build [what's left of the library](#not-built-yet).
 - [ ] Use it in the Markdown parser's tests.
 
 ## Later
@@ -77,11 +77,10 @@ Not built for now. The function and its types have no names yet.
 - An annotation stays within its segment.
 - A segment is done before the next one is read. So lines left out at its end have their own marker, and those before
   the next segment show at the start of that one.
-
-Open:
-
-- Two segments can come from the same file. Either the caller gives the second one's first line number, or the numbers
-  continue by themselves. To continue, the function has to know that it's the same file.
+- Line numbers never continue from one segment to the next. When two segments come from the same file, the caller gives
+  the second one's first line number.
+- The caller also decides what `omittedLinesBefore` counts in a second segment: the lines since the previous segment, or
+  since the start of the file. When it's since the previous one, the first line number has to be given too.
 
 ### Annotation
 
