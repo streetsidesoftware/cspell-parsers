@@ -159,7 +159,9 @@ function isModuleSpecifierContext(content: string, quoteIndex: number): boolean 
 /** `true` if the template literal starting at `backtickIndex` is tagged `String.raw`, where a backslash is plain text. */
 function isStringRawTag(content: string, backtickIndex: number): boolean {
   const tag = 'String.raw';
-  return content.endsWith(tag, backtickIndex) && !isIdentChar(content[backtickIndex - tag.length - 1]);
+  let end = backtickIndex;
+  while (end > 0 && /\s/.test(content[end - 1])) end--;
+  return content.endsWith(tag, end) && !isIdentChar(content[end - tag.length - 1]);
 }
 
 /**

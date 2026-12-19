@@ -376,6 +376,7 @@ describe('typescript-strings-comments parser', () => {
       [String.raw`\uD83D\uDE00 smile`, '\u{1F600} smile', 'smile'],
       [String.raw`back\\slash`, 'back\\slash', 'slash'],
       [String.raw`\0word`, '\0word', 'word'],
+      [String.raw`\033[0m word`, '033[0m word', 'word'],
       ['when\\\never', 'whenever', 'ever'],
       ['when\\\r\never', 'whenever', 'ever'],
     ];
@@ -424,6 +425,23 @@ describe('typescript-strings-comments parser', () => {
       const content = 'const s = String.raw`C:\\new ${x} \\temp`;\n';
       const fragments = [...parse(content, 'file.ts').parsedTexts].filter((p) => p.tags?.string);
       expect(fragments.map((f) => f.text)).toEqual(['C:\\new ', ' \\temp']);
+    });
+
+    it.each([
+      ['a space', 'const s = String.raw `C:\\new`;\n', [22, 28]],
+      ['a line break', 'const s = String.raw\n  `C:\\new`;\n', [24, 30]],
+    ])('keeps the backslashes of a String.raw template after %s', (_, content, range) => {
+      const str = parseString(content);
+      expect(str.text).toBe('C:\\new');
+      expect(str.map).toEqual([6, 6]);
+      expect(str.range).toEqual(range);
+    });
+
+    it('reads a backslash in a JSX attribute as an escape', () => {
+      const str = parseString('const a = <a title="C:\\new folder"/>;\n');
+      expect(str.text).toBe('C:\new folder');
+      expect(str.map).toEqual([1, 0, 2, 2, 2, 1, 9, 9, 1, 0]);
+      expect(str.range).toEqual([19, 34]);
     });
 
     it('decodes the escapes when the tag only ends in "String.raw"', () => {

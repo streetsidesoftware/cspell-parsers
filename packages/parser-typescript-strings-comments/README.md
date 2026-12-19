@@ -327,6 +327,8 @@ or a `}` - which can affect whether that spot gets spell checked as prose or ski
 It also can't tell a JSX attribute from an ordinary string. JSX has no backslash escapes, but a backslash in an
 attribute is still read as one: in `title="C:\new"`, the `\n` becomes a line break.
 
+<!--- Tested by src/parsers.test.ts: "reads a backslash in a JSX attribute as an escape" --->
+
 ## Requirements
 
 <!--- @@inject: ../../static/requirements.md --->
