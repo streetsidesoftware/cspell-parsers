@@ -9,7 +9,7 @@ export interface TransformedLine {
   text: string;
 }
 
-/** A span of the source that isn't empty. */
+/** A span of the source. */
 export interface SourceSpan {
   sourceStart: number;
   sourceEnd: number;
@@ -37,6 +37,8 @@ interface TextLine {
   /** The span of the line break that the line ends at. */
   lineBreakSpan: MappedSpan | undefined;
 }
+
+const regExpTrailingBlanks = /(?<![\t\p{Space_Separator}])[\t\p{Space_Separator}]+$/u;
 
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
@@ -127,12 +129,13 @@ function isChanged(source: string, text: string, line: TextLine, lineSpans: Mapp
   const ownStart = Math.min(Math.max(textStart, start), end);
   const ownText = text.slice(ownStart, end);
   const ownSource = source.slice(sourceStart, sourceEnd);
-  // White_Space dropped next to the line break isn't a change.
-  if (ownText !== trimEndSpace(ownSource) && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
+  // A difference in the White_Space next to the line break isn't a change, but an added line break is.
+  const shownText = ownText.replace(regExpTrailingBlanks, '');
+  if (shownText !== trimEndSpace(ownSource) && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
 
   const spansBefore = lineSpans.filter((span) => span !== lineBreakSpan);
   const sourceBefore = sourceOfLine(source, spansBefore, start, ownStart);
-  const isPartDropped = ownText !== '' && (spansBefore.findLast(hasSource)?.sourceEnd ?? sourceStart) < sourceStart;
+  const isPartDropped = shownText !== '' && (spansBefore.findLast(hasSource)?.sourceEnd ?? sourceStart) < sourceStart;
   return isPartDropped || text.slice(start, ownStart) !== sourceBefore;
 }
 
