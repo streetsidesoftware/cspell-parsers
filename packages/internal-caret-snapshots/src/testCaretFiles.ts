@@ -18,9 +18,9 @@ interface CaretFilesOptions {
 /**
  * Adds a test for each source file in `fixturesFolder`.
  *
- * `README.md`, `.DS_Store` and the files in `options.skip` don't get a test.
- *
  * The test compares what `parser` emits for the file with its caret file.
+ *
+ * `README.md`, `.DS_Store` and the files in `options.skip` don't get a test.
  *
  * One more test fails when a caret file has no source file, or its source file is skipped.
  */
