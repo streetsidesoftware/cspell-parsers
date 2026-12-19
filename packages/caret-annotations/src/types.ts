@@ -57,47 +57,6 @@ export interface ReplacementMap {
 /** The options of `caretText`. */
 export interface CaretTextOptions {
   /**
-   * The number of lines that were left out before the source.
-   *
-   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
-   *
-   * @default 0
-   */
-  omittedLinesBefore?: number | undefined;
-
-  /**
-   * Show the line number of each source line.
-   *
-   * @default false
-   */
-  lineNumbers?: boolean | undefined;
-
-  /**
-   * The line number of the source's first line.
-   *
-   * By default, it's one more than `omittedLinesBefore`.
-   *
-   * It only has an effect when `lineNumbers` is enabled.
-   */
-  startLineNumberingAt?: number | undefined;
-
-  /**
-   * The number of digits that the margin for line numbers has room for.
-   *
-   * A longer number widens the margin from its line on.
-   *
-   * @default 3
-   */
-  lineNumberMarginWidth?: number | undefined;
-
-  // TODO: the final names.
-  repeatSourceAfter?: number | undefined;
-  mask?: boolean | undefined;
-  wrap?: boolean | undefined;
-  screenWidth?: number | undefined;
-  labelWidth?: number | undefined;
-
-  /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *
    * The text can be in any notation, such as YAML.
@@ -112,11 +71,38 @@ export interface CaretTextOptions {
   header?: string | undefined;
 
   /**
-   * The number of columns between tab stops.
+   * The number of lines that were left out before the source.
    *
-   * @default 4
+   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
+   *
+   * @default 0
    */
-  tabWidth?: number | undefined;
+  omittedLinesBefore?: number | undefined;
+
+  /**
+   * The line number of the source's first line.
+   *
+   * By default, it's one more than `omittedLinesBefore`.
+   *
+   * It only has an effect when `showLineNumbers` is enabled.
+   */
+  startLineNumberingAt?: number | undefined;
+
+  /**
+   * Show the line number of each source line.
+   *
+   * @default false
+   */
+  showLineNumbers?: boolean | undefined;
+
+  /**
+   * The number of digits that the margin for line numbers has room for.
+   *
+   * A longer number widens the margin from its line on.
+   *
+   * @default 3
+   */
+  lineNumberMarginWidth?: number | undefined;
 
   /**
    * Omit the source lines that have no annotations.
@@ -131,6 +117,24 @@ export interface CaretTextOptions {
    * @default 1
    */
   contextLines?: number | undefined;
+
+  // TODO: the final names.
+  repeatSourceAfter?: number | undefined;
+
+  mask?: boolean | undefined;
+
+  wrap?: boolean | undefined;
+
+  screenWidth?: number | undefined;
+
+  labelWidth?: number | undefined;
+
+  /**
+   * The number of columns between tab stops.
+   *
+   * @default 4
+   */
+  tabWidth?: number | undefined;
 
   /** Characters to show differently from the standard, such as a no-break space to make visible. */
   replacements?: ReplacementMap | undefined;

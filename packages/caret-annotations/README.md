@@ -66,15 +66,15 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 | Option                  | Default | Meaning                                                                           |
 | ----------------------- | ------- | --------------------------------------------------------------------------------- |
-| `omittedLinesBefore`    | `0`     | How many lines were left out before the source. They show as a marker.            |
-| `lineNumbers`           | `false` | Show the line number of each source line.                                         |
-| `startLineNumberingAt`  |         | The number of the first line. By default, one more than `omittedLinesBefore`.     |
-| `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.        |
 | `frontMatter`           |         | Text, such as YAML, to write between two `---` lines at the start of the segment. |
 | `header`                |         | Text to write as `//` comments, after any front matter.                           |
-| `tabWidth`              | `4`     | The number of columns between tab stops.                                          |
+| `omittedLinesBefore`    | `0`     | How many lines were left out before the source. They show as a marker.            |
+| `startLineNumberingAt`  |         | The number of the first line. By default, one more than `omittedLinesBefore`.     |
+| `showLineNumbers`       | `false` | Show the line number of each source line.                                         |
+| `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.        |
 | `collapse`              | `true`  | Omit the source lines that have no annotations.                                   |
 | `contextLines`          | `1`     | The number of lines to keep around each annotated line when collapsing.           |
+| `tabWidth`              | `4`     | The number of columns between tab stops.                                          |
 | `replacements`          |         | A `Map` from a character to what to show for it, in place of the standard one.    |
 
 ## The format

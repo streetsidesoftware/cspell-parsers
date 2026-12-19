@@ -1293,7 +1293,7 @@ describe('line numbers', () => {
     const source = code + '\n'.repeat(12);
     const annotations = [mark(source, '// running total', 'comment.line.double-slash.ts')];
     assert.equal(
-      caretText(source, annotations, { header: 'total.ts', lineNumbers: true, omittedLinesBefore: 4 }),
+      caretText(source, annotations, { header: 'total.ts', showLineNumbers: true, omittedLinesBefore: 4 }),
       unindent`\
         // total.ts
             @@ 4 lines @@
@@ -1416,7 +1416,7 @@ describe('line numbers', () => {
     },
   ])('counts $name', ({ options, expected }) => {
     const annotations = [mark('a\nb', 'b', 'x')];
-    assert.equal(caretText('a\nb', annotations, { header: 'a.md', lineNumbers: true, ...options }), expected);
+    assert.equal(caretText('a\nb', annotations, { header: 'a.md', showLineNumbers: true, ...options }), expected);
   });
 
   test('shows none when only the first number is given', () => {
@@ -1486,7 +1486,7 @@ describe('repeated source lines', () => {
   });
 
   test('gives a repeat no line number', () => {
-    const options = { header: 'a.md', lineNumbers: true, repeatSourceAfter: 1 };
+    const options = { header: 'a.md', showLineNumbers: true, repeatSourceAfter: 1 };
     assert.equal(
       caretText(source, annotations.slice(0, 2), options),
       unindent`\
@@ -1669,7 +1669,7 @@ describe('wrapping', () => {
 
   test('the line number margin as part of the width', () => {
     assert.equal(
-      caretText(source, [mark(source, 'every', 'x')], { ...options, header: 'a.md', lineNumbers: true }),
+      caretText(source, [mark(source, 'every', 'x')], { ...options, header: 'a.md', showLineNumbers: true }),
       unindent`\
         // a.md
           1 > Read every

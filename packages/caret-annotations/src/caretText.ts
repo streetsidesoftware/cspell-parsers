@@ -13,11 +13,13 @@ import type { Annotation, CaretTextOptions } from './types.ts';
  * Every line of the segment ends with a line break, so segments can be joined into one `.caret` file.
  */
 export function caretText(source: string, annotations: Iterable<Annotation>, options: CaretTextOptions = {}): string {
-  const { frontMatter = '', header = '', omittedLinesBefore = 0, tabWidth = 4, replacements } = options;
+  const { frontMatter = '', header = '' } = options;
+  const { omittedLinesBefore = 0, startLineNumberingAt = omittedLinesBefore + 1 } = options;
+  const { showLineNumbers = false, lineNumberMarginWidth = 3 } = options;
   const { collapse = true, contextLines = 1 } = options;
-  const { lineNumbers = false, startLineNumberingAt = omittedLinesBefore + 1, lineNumberMarginWidth = 3 } = options;
-
-  const { repeatSourceAfter = Infinity, mask = false, wrap = false, screenWidth = 120, labelWidth = 40 } = options;
+  const { repeatSourceAfter = Infinity, mask = false } = options;
+  const { wrap = false, screenWidth = 120, labelWidth = 40 } = options;
+  const { tabWidth = 4, replacements } = options;
 
   const lines = annotateLines(source, annotations, {
     tabWidth,
@@ -26,14 +28,14 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
     mask,
     screenWidth: wrap ? screenWidth : Infinity,
     labelWidth,
-    marginWidth: (lineIndex) => (lineNumbers ? digitsAt(lineIndex) + 1 : 0),
+    marginWidth: (lineIndex) => (showLineNumbers ? digitsAt(lineIndex) + 1 : 0),
   });
   const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
 
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';
   for (const row of written) {
-    if (lineNumbers) segment += margin(row);
+    if (showLineNumbers) segment += margin(row);
     segment += row.text + '\n';
   }
   return segment;
