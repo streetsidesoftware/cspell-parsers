@@ -71,7 +71,7 @@ annotation that runs over several lines, or long lines.
 - **Marks cover an annotation's whole range.** Everything inside the range gets the label, so the row shows where the
   annotation starts and ends.
 - **Dashes show what the map skips at either end of a line.** A string's range includes its quotes, but its text
-  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without a transform row
+  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without a `=` row
   under every string. The same goes for each line of a longer annotation, such as the `*` in a doc comment or the `>` of
   a quote. Only the map decides this, never the characters themselves, so a parser that changes what it skips changes
   the row.
@@ -93,7 +93,7 @@ annotation that runs over several lines, or long lines.
   from a decoded escape, is shown as `␊`, like any other control character.
 - **Each transformed line goes under the source line where it starts,** and only where it differs. Text that
   covers several source lines but has no line breaks of its own shows once, under the first of them. When wrapping is
-  enabled, a long transform row wraps too.
+  enabled, a long `=` row wraps too.
 - **Each annotation gets its own row,** so a change stays next to the annotation it belongs to, and overlapping
   annotations need no extra rule.
 

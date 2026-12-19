@@ -190,7 +190,7 @@ What the library does for the options that have no code yet. Each part goes once
 
 - The margin is before the prefix: the number, then a space. A source line and the rows under it have margins of the
   same width.
-- Rows, repeats, continuation lines and markers have a blank margin.
+- Rows, repeats, continuation lines and markers have a blank margin. The lines of the `header` have none.
 
 ### Repeated source lines
 
@@ -200,6 +200,7 @@ What the library does for the options that have no code yet. Each part goes once
 ### Mask
 
 - A source line with text that no annotation emits gets one mask row, directly under it.
+- Collapsing keeps a line that has a mask row, even when it has no annotations.
 - Whitespace gets a `-` only when the text on both sides of it has one. So indentation stays blank, and a dropped
   sentence is one solid run.
 
@@ -214,14 +215,14 @@ What the library does for the options that have no code yet. Each part goes once
 - If the labels don't all fit next to the marks, they all go below them, one per row, starting at the first mark.
 - A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`, and the rest is
   indented two more columns.
-- A transform row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
+- A `=` row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
   continuation is another `=` row, starting in the same column.
 
 ## Notes
 
 ### Lines
 
-- Transform rows follow the same rules as source lines, so they need no quotes or escapes.
+- The `=` rows follow the same rules as source lines, so they need no quotes or escapes.
 - A literal `␛` in the source looks the same as an escape character. That's accepted.
 - Line endings: a file with `\r\n` gets nothing at the end of each line. A carriage return in the middle of a line is a
   control character, shown as its picture.
