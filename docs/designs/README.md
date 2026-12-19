@@ -1,7 +1,7 @@
 # Feature designs
 
-Each design here says what a feature is for, why it's needed, and which decisions were made. The code and the docs are
-the source of truth for how a feature behaves.
+Each design here says what we want to accomplish, why, and which decisions were made. The code is the source of truth
+for how a feature behaves.
 
 To write one, see:
 

@@ -114,7 +114,11 @@ Working notes for [the design](./README.md). The code is the source of truth.
 
 ## How to design
 
-Work from the whole to the details. A detail settled while the whole is still moving often has to be settled again.
+Work from the outline to the details. The outline is what the feature is, its parts, and the decisions it rests on. A
+detail settled while the outline is still moving often has to be settled again.
+
+No answer is final until the whole design is agreed. A later part can change an earlier answer, and people answer more
+freely when they know they can come back to it.
 
 ### 1. Say what and why
 
@@ -132,14 +136,14 @@ compare them.
 
 - **Show what people would write or see** for each approach, such as a cspell config. That's easier to judge than a
   description.
-- **Show each approach at its best,** including one in the middle. Two extremes hide the answer that's often best, and
-  an option described only by its drawbacks isn't a real choice.
+- **Show each approach at its best.** An approach described only by its drawbacks isn't a real choice.
+- **Include one in the middle.** The best answer often lies between two extremes.
 - **Check the facts first.** Try out how cspell or a library behaves when an option depends on it.
 
-### 3. Agree on the whole
+### 3. Agree on the outline
 
 Choose an approach, and write the What, the Why, and the Decisions. Read them as one piece with whoever reviews the
-design. Start on the details once you agree on what the feature is, its parts, and the decisions it rests on.
+design. Start on the details once you agree on them.
 
 ### 4. Work through the parts
 
@@ -150,18 +154,16 @@ Take one part at a time, exploring before deciding.
 - **Settle how something works before its default.** A default is hard to judge when it isn't clear yet what it's a
   default for.
 - **Offer a default and an option** when no choice is right for everyone.
-- **Keep to the feature itself.** How its users organize their own files, for example, is up to them.
+- **Design only the feature itself.** What people do with it in their own projects, such as where they keep the files it
+  makes, is up to them.
 
-When a detail shows that the whole is wrong, go back to step 2 or 3, and then look again at the details that depend on
+When a detail shows that the outline is wrong, go back to step 2 or 3, and then look again at the details that depend on
 it.
 
 ### 5. Read it as a whole
 
-Every answer is "for now" until the whole design is agreed. A later part can change an earlier answer, and people answer
-more freely when they know they can come back to it.
-
-At the end, read the design from start to finish. Better still, ask someone who's new to the feature to read it. They
-should be able to say what was decided, why, and how it fits together.
+Read the design from start to finish. Better still, ask someone who's new to the feature to read it. They should be able
+to say what was decided, why, and how it fits together.
 
 ### Examples while designing
 
@@ -210,7 +212,7 @@ An edge case or a small default rarely changes a decision. It goes in the code a
   breaking and which docs change.
 - Settle or drop each open question. Open an issue for a real problem that someone would act on.
 - Move anything in the working notes that's still worth knowing to the design, a code comment, or a doc. Then delete the
-  notes.
+  notes. Nobody keeps them current anymore, and old notes are easily mistaken for how the code works.
 
 After that, update the design only when a decision or its reason changes, not each time the code does. Rewrite the
 decision in place. For a larger change, start new working notes.
