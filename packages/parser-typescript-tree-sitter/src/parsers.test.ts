@@ -389,7 +389,7 @@ describe('typescript parser', () => {
     describe.each(plugin.parserNames())('with the %s parser', (fileType) => {
       it.each([
         ['C:\\users\\name', ['C:\\users\\name']],
-        ['C:\\xampp\\name', ['C:\\xampp\\name']],
+        ['C:\\xml\\name', ['C:\\xml\\name']],
         ['\\users', ['\\users']],
         ['one \\u two ${b} three', ['one \\u two ', ' three']],
         ['\\u{zz} then \\u12', ['\\u{zz} then \\u12']],
