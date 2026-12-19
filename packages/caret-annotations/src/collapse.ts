@@ -25,7 +25,7 @@ export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSe
   /** Omitted so far, and not written yet. */
   let omitted = omittedLinesBefore;
   /** The rows of the last lines without annotations, which are context if an annotated line follows. */
-  let waiting: WrittenRow[][] = [];
+  let possibleContext: WrittenRow[][] = [];
   let contextLeft = 0;
   let lineIndex = -1;
 
@@ -33,23 +33,23 @@ export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSe
     ++lineIndex;
     const written = writtenRows(sourceLine, rows, lineIndex);
     if (collapse && !isAnnotated && contextLeft === 0) {
-      waiting.push(written);
+      possibleContext.push(written);
       // One more than the context is kept, since a run of one line is shown.
-      if (waiting.length > contextLines + 1) {
-        waiting.shift();
+      if (possibleContext.length > contextLines + 1) {
+        possibleContext.shift();
         ++omitted;
       }
       continue;
     }
 
-    yield* writeWaiting(omitted, waiting, contextLines, lineIndex);
+    yield* writeUnannotatedLines(omitted, possibleContext, contextLines, lineIndex);
     omitted = 0;
-    waiting = [];
+    possibleContext = [];
     yield* written;
     contextLeft = isAnnotated ? contextLines : contextLeft - 1;
   }
 
-  yield* writeWaiting(omitted, waiting, 0, lineIndex + 1);
+  yield* writeUnannotatedLines(omitted, possibleContext, 0, lineIndex + 1);
 }
 
 function writtenRows(sourceLine: string, rows: string[], lineIndex: number): WrittenRow[] {
@@ -58,24 +58,24 @@ function writtenRows(sourceLine: string, rows: string[], lineIndex: number): Wri
 }
 
 /**
- * Writes a marker for the omitted lines, then the waiting lines that are shown.
+ * Writes a run of lines without annotations: a marker for the omitted ones, then those shown as context.
  *
- * The waiting lines end just before the line with the index `nextIndex`.
+ * The run stops just before the line with the index `stopIndex`.
  */
-function* writeWaiting(
+function* writeUnannotatedLines(
   omitted: number,
-  waiting: WrittenRow[][],
+  possibleContext: WrittenRow[][],
   contextLines: number,
-  nextIndex: number,
+  stopIndex: number,
 ): Generator<WrittenRow> {
-  const extra = Math.max(waiting.length - contextLines, 0);
+  const extra = Math.max(possibleContext.length - contextLines, 0);
   const total = omitted + extra;
   // A single line is shown, since a marker wouldn't be shorter. There's nothing to show for a line the caller left out.
   const isShown = omitted === 0 && extra === 1;
-  const shown = isShown ? waiting : waiting.slice(extra);
+  const shown = isShown ? possibleContext : possibleContext.slice(extra);
   if (total > 0 && !isShown) {
     const text = `@@ ${total} ${total === 1 ? 'line' : 'lines'} @@`;
-    yield { text, lineIndex: nextIndex - shown.length - 1, isSourceLine: false };
+    yield { text, lineIndex: stopIndex - shown.length - 1, isSourceLine: false };
   }
   for (const rows of shown) yield* rows;
 }
