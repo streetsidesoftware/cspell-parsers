@@ -78,9 +78,16 @@ Names are placeholders:
 
 ```ts
 interface Placement {
-  /** The number of the source's first line. By default, counting goes on, lines left out included. */
+  /**
+   * The number of the source's first line.
+   * By default, the next number after the previous chunk and any lines left out. Without a previous chunk, counting
+   * starts at 1.
+   */
   startLineNumberingAt?: number;
-  /** How many lines were left out before the source, shown as a marker. By default, the gap between chunks. */
+  /**
+   * How many lines were left out before the source, shown as a marker.
+   * By default, the lines between the previous chunk and `startLineNumberingAt`. Without a previous chunk, none.
+   */
   omittedLinesBefore?: number;
 }
 
@@ -126,11 +133,11 @@ interface Annotation {
 - The caller sorts the annotations by where they start. The library doesn't sort them. It writes the rows under a
   line in the order it's given.
 - Ranges can overlap, and one can start in the middle of another. It isn't common, but the library handles it.
-- The library doesn't check its input. Bad input gives bad output, such as from a range outside its text, a map that
+- The library doesn't check its input. Bad input gives bad output, such as from a range outside its source, a map that
   doesn't add up to its range, or an offset inside a surrogate pair.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
-  the text is the whole file, a caller can pass cspell's values as they are. For a later piece, it subtracts the piece's
-  offset in the file from `range`.
+  the source is the whole document, a caller can pass cspell's values as they are. For a later piece, it subtracts the
+  piece's offset in the document from `range`.
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map`, its tags as `labels`, and anything else, such as `delegate`, as
   `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
