@@ -51,6 +51,8 @@ annotation that runs over several lines, or long lines.
   so it can leave out what would only add noise, and it doesn't aim to be exact.
 - **It shows real changes, not every detail.** It gives people an idea of what a tool did with their text. It doesn't
   replace the tool's own tests, so rare cases aren't worth extra rules or code.
+- **Annotations are a flat list.** They aren't nested, and most cover part of one line. The aim is to show how source
+  becomes text, not to rebuild the original from the annotations.
 - **It knows nothing about cspell or TextMate.** A parser's tags and a grammar's scopes are both labels. Anything else
   is an attribute, with a name and a value the caller chooses. So the same package serves parsers here and grammars in
   other repositories.
@@ -89,9 +91,9 @@ annotation that runs over several lines, or long lines.
 - **It's written like a source line,** with no quotes or escapes. Quoting brought a chain of escaping rules for line
   breaks, quotes and wrapping, and a reader doesn't need them. A line break that the source doesn't have, such as one
   from a decoded escape, is shown as `␊`, like any other control character.
-- **Each transformed line goes under the source line where it starts,** and only where it differs. A paragraph a parser
-  joins into one line shows once, under its first line. When wrapping is enabled, a long transform row wraps too, so a
-  joined paragraph stays readable.
+- **Each transformed line goes under the source line where it starts,** and only where it differs. Text that
+  covers several source lines but has no line breaks of its own shows once, under the first of them. When wrapping is
+  enabled, a long transform row wraps too.
 - **Each annotation gets its own row,** so a change stays next to the annotation it belongs to, and overlapping
   annotations need no extra rule.
 

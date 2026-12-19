@@ -59,7 +59,8 @@ Empty lines have no meaning.
 
 ## Marks and labels
 
-An annotation has a row of marks under each source line that it covers, followed by its labels:
+Most annotations cover part of one line. An annotation has a row of marks under each source line that it covers,
+followed by its labels:
 
 - `^` is under the annotated text.
 - `-` is under text that's part of the annotation, but that the tool dropped at the start or end of the line.
@@ -117,7 +118,7 @@ In an annotation of several lines, each changed line can have its own `=` line:
 # ^^^^^^ text
 ```
 
-When a tool joins lines, the whole text is under the first one:
+An annotation over several lines can also become a single line of text. It's shown under the first one:
 
 ```text
 > Read this
