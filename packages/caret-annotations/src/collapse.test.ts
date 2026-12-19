@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import { testFor } from '@streetsidesoftware/test-each';
 
 import type { AnnotatedLine } from './annotate.ts';
+import type { WrittenRow } from './collapse.ts';
 import { writeLines } from './collapse.ts';
 
 const defaults = { collapse: true, contextLines: 1, omittedLinesBefore: 0 };
@@ -86,13 +87,35 @@ describe('writeLines', () => {
       expected: '@@ 3 lines @@,a,b',
     },
   ])('writes $name', ({ lines, settings, expected }) => {
-    assert.equal([...writeLines(annotatedLines(lines), { ...defaults, ...settings })].join(','), expected);
+    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
+    assert.equal(rows.map((row) => row.text).join(','), expected);
+  });
+
+  // A row is shown as its line's index, with a `>` for a source line.
+  testFor([
+    { name: 'a line and its rows', lines: 'aBc', settings: {}, expected: '0>,1>,1,2>' },
+    { name: 'markers, by the last line they omit', lines: 'abcDefg', settings: {}, expected: '1,2>,3>,3,4>,6' },
+    { name: 'a run of one line', lines: 'AbcdE', settings: {}, expected: '0>,0,1>,2>,3>,4>,4' },
+    { name: 'a marker for missing lines', lines: 'A', settings: { omittedLinesBefore: 5 }, expected: '-1,0>,0' },
+    { name: 'a marker without any lines', lines: '', settings: { omittedLinesBefore: 5 }, expected: '-1' },
+    {
+      name: 'a marker for missing and omitted lines',
+      lines: 'abC',
+      settings: { omittedLinesBefore: 5 },
+      expected: '0,1>,2>,2',
+    },
+  ])('gives the line of $name', ({ lines, settings, expected }) => {
+    const rows = [...writeLines(annotatedLines(lines), { ...defaults, ...settings })];
+    assert.equal(rows.map((row) => `${row.lineIndex}${row.isSourceLine ? '>' : ''}`).join(','), expected);
   });
 
   test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
     const written = writeLines(recordReads(annotatedLines('aBcdE'), read), defaults);
-    assert.deepEqual(take(written, 3), ['a', 'B', '# B']);
+    assert.deepEqual(
+      take(written, 3).map((row) => row.text),
+      ['a', 'B', '# B'],
+    );
     assert.deepEqual(read, ['a', 'B']);
   });
 });
@@ -108,6 +131,6 @@ function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<Annotat
   }
 }
 
-function take(values: Generator<string>, count: number): string[] {
+function take(values: Generator<WrittenRow>, count: number): WrittenRow[] {
   return Array.from({ length: count }, () => values.next().value);
 }
