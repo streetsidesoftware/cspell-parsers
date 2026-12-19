@@ -1,4 +1,7 @@
-// comments-and-strings.go
+---
+source: comments-and-strings.go
+parser: go-strings-comments
+---
 > // Package greeting builds friendly messages for the CLI.
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > package greeting

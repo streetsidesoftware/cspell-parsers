@@ -47,7 +47,7 @@ in the combined package, found by Copilot's review of `@cspell/parser-strings-co
 
 `scanGoRawString` deliberately does **not** call `skipEscape` at all - a raw string never processes
 backslashes as escapes, so a backslash right before the closing backtick must not "swallow" it. See
-`fixtures/raw-string-no-escapes.go` and its test: it proves the raw string closes exactly at the first
+`fixtures/go/raw-string-no-escapes.go` and its test: it proves the raw string closes exactly at the first
 backtick after its opening one, even when the character immediately before that backtick is a backslash.
 
 ## Tags
@@ -87,7 +87,7 @@ no module-specifier detection, and no template-literal interpolation:
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
+- `parsers.test.ts` reads fixtures out of `fixtures/go/` (via `readFixture`/`parseFixture` helpers) rather than
   embedding source strings inline - a fixture is real, syntactically plausible Go content, which both
   exercises real file content and makes intent easier to read than an escaped string literal. `fixtures/` is
   excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes - quote style,

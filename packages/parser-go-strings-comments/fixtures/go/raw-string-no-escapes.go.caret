@@ -1,4 +1,7 @@
-// raw-string-no-escapes.go
+---
+source: raw-string-no-escapes.go
+parser: go-strings-comments
+---
 > package main
 >
 > // A raw string containing backslash sequences that would be escapes in an interpreted string - none of

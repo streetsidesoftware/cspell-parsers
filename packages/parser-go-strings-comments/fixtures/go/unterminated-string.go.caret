@@ -1,4 +1,7 @@
-// unterminated-string.go
+---
+source: unterminated-string.go
+parser: go-strings-comments
+---
 > package main
 >
 > var s = "never closed

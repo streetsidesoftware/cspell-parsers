@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/go');
 
 const [parser] = parsers;
 
@@ -16,7 +16,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/go/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -26,9 +26,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('go-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.go');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.go');
+    const result = parser.parse(content, 'fixtures/go/comments-and-strings.go');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.go');
+    expect(result.filename).toBe('fixtures/go/comments-and-strings.go');
     expect(result.content).toBe(content);
   });
 
@@ -181,7 +181,9 @@ describe('go-strings-comments parser', () => {
   });
 
   it('tags the unhandled Go code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('comments-and-strings.go'), 'fixtures/comments-and-strings.go').parsedTexts];
+    const rawTexts = [
+      ...parse(readFixture('comments-and-strings.go'), 'fixtures/go/comments-and-strings.go').parsedTexts,
+    ];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -210,7 +212,7 @@ describe('go-strings-comments parser', () => {
       const emittedTags = new Set<string>();
       for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/go/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }
