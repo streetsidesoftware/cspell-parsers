@@ -1,16 +1,79 @@
 # @streetsidesoftware/caret-annotations
 
 > [!WARNING]
-> This package is a work in progress. It has no usable API yet, and it isn't published.
+> This package is a work in progress, and it isn't published. Its API can still change.
 
 A file format and a library for visualizing the output of parsers, grammars, colorizers, etc. A `.caret` file shows the
 source text, with carets under each annotated part and its labels next to them. Commit these files next to a parser's
 tests, and a pull request's diff shows what a parser change did.
 
-The package:
+## Usage
 
-- defines the `.caret` format;
-- provides functions that generate text in that format;
-- provides a TextMate grammar that colorizes `.caret` files.
+Use `caretText` to turn a source text and its annotations into a snapshot:
 
-It returns text. Writing files is up to the caller. It has no runtime dependencies.
+```ts
+import { caretText } from '@streetsidesoftware/caret-annotations';
+
+const source = "let s = 'caf&eacute;';\n";
+
+const snapshot = caretText(
+  source,
+  [
+    { range: [0, 3], labels: ['storage.type'] },
+    {
+      range: [8, 21],
+      text: 'café',
+      map: [1, 0, 3, 3, 8, 1, 1, 0],
+      labels: ['string'],
+      attributes: { quote: 'single' },
+    },
+  ],
+  { header: 'example.ts' },
+);
+```
+
+The snapshot is:
+
+```text
+// example.ts
+> let s = 'caf&eacute;';
+# ^^^ storage.type
+#         -^^^^^^^^^^^- string
+#                       quote: single
+=          café
+```
+
+It returns text. Writing files is up to the caller, such as a test runner's file snapshots:
+
+```ts
+await expect(snapshot).toMatchFileSnapshot('snapshots/example.ts.caret');
+```
+
+### Annotations
+
+| Property     | Meaning                                                                            |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `range`      | Where it is in the source, as `[start, end]` string offsets. The end is exclusive. |
+| `labels`     | What the text is, shown after the marks.                                           |
+| `text`       | The text the range is transformed into, when it differs from the source.           |
+| `map`        | Pairs of lengths: a span of the source, then the span of `text` it becomes.        |
+| `attributes` | Anything else to show, as `name: value` rows.                                      |
+
+Sort the annotations by where they start. The rows under a line are in the order given. Ranges can overlap.
+
+### Options
+
+| Option         | Default     | Meaning                                                                        |
+| -------------- | ----------- | ------------------------------------------------------------------------------ |
+| `startLine`    | `1`         | The number of the text's first line in its source.                             |
+| `fromLine`     | `startLine` | The first line the snapshot covers. Lines before the text show as omitted.     |
+| `header`       |             | Text to write before the snapshot, as `//` comments.                           |
+| `tabWidth`     | `4`         | The number of columns between tab stops.                                       |
+| `collapse`     | `true`      | Omit the source lines that have no annotations.                                |
+| `contextLines` | `1`         | The number of lines to keep around each annotated line when collapsing.        |
+| `replacements` |             | A `Map` from a character to what to show for it, in place of the standard one. |
+
+## The format
+
+[The caret file format](https://github.com/streetsidesoftware/cspell-parsers/blob/main/packages/caret-annotations/docs/format.md)
+describes what a `.caret` file contains.
