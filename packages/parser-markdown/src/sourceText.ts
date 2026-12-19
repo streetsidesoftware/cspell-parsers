@@ -1,6 +1,6 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
 
-import { decodeCharacterReference } from './satteri/index.ts';
+import { decodeEntity } from './satteri/index.ts';
 
 /** A stretch of clean text, and the part of the file it comes from. */
 export interface Unit {
@@ -14,7 +14,7 @@ export interface Unit {
 /**
  * How the source is written.
  *
- * - `text`: with escapes and character references.
+ * - `text`: with escapes and HTML entities.
  * - `literal`: as it is.
  * - `tableCell`: as it is, with each `|` escaped.
  */
@@ -47,7 +47,7 @@ export function decode(source: string, start: number, end: number, notation: Not
   let from = start;
   for (const { 0: raw, index } of source.slice(start, end).matchAll(escapes[notation])) {
     const isEntity = raw.startsWith('&');
-    const text = isEntity ? decodeCharacterReference(raw) : raw.slice(1);
+    const text = isEntity ? decodeEntity(raw) : raw.slice(1);
     if (text === raw) continue;
     const at = start + index;
     if (at > from) units.push(unitOf(source, from, at));

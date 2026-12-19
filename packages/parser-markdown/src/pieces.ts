@@ -39,6 +39,8 @@ interface LinkEnd {
  * Nothing is joined. What's between two pieces in the file says what separates them, so a later step can join them.
  *
  * A block in another language, such as code, is one piece.
+ *
+ * Pieces with only white space are left out, such as `&nbsp;`.
  */
 export function* collectPieces(source: string, root: MarkdownNode): Generator<Piece> {
   for (const piece of allPieces(source, root)) {
@@ -110,7 +112,11 @@ function pushReversed<T>(stack: T[], items: readonly T[] = []): void {
   for (let i = items.length - 1; i >= 0; i--) stack.push(items[i] as T);
 }
 
-/** Yields the pieces of each line. An HTML entity is a piece of its own. */
+/**
+ * Yields the pieces of each line.
+ *
+ * An HTML entity is a piece of its own.
+ */
 function* textLines(source: string, kind: PieceKind, start: number, end: number, notation: Notation): Generator<Piece> {
   for (const line of linesOf(source, start, end)) {
     let units: Unit[] = [];

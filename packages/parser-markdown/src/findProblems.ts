@@ -46,7 +46,7 @@ function* checkPiece(content: string, parsedText: ParsedText): Generator<string>
  *
  * The exceptions:
  *
- * - A character reference.
+ * - An HTML entity.
  * - A tab read as spaces, which can be before the piece.
  */
 function endsWithDecoded(written: string, clean: string): boolean {
@@ -84,7 +84,7 @@ function toSource(segments: readonly Segment[], offset: number): number {
   return segment.source[0] + (segment.isVerbatim ? offset - segment.text[0] : 0);
 }
 
-/** An escape or a character reference is written differently from the letter it stands for. */
+/** An escape or an HTML entity is written differently from the letter it stands for. */
 function startsLike(written: string, word: string): boolean {
   return written.startsWith(word.slice(0, 1)) || written.startsWith('&');
 }

@@ -6,7 +6,7 @@ import { markdownToMdast } from 'satteri';
 import { describe, expect, it, vi } from 'vitest';
 
 import { parseMdastWire } from './binding.ts';
-import { decodeCharacterReference } from './characterReference.ts';
+import { decodeEntity } from './entity.ts';
 import { parseMarkdown } from './parseMarkdown.ts';
 
 const varied = readFileSync(join(import.meta.dirname, '../../fixtures/varied.md'), 'utf8');
@@ -41,7 +41,7 @@ describe('parseMdastWire', () => {
   });
 });
 
-describe('decodeCharacterReference', () => {
+describe('decodeEntity', () => {
   it.each([
     ['&eacute;', 'é'],
     ['&CounterClockwiseContourIntegral;', '∳'],
@@ -50,7 +50,7 @@ describe('decodeCharacterReference', () => {
     ['&Tab;', '\t'],
     ['&#0;', '�'],
     ['&nope;', '&nope;'],
-  ])('%s is %j', (reference, text) => {
-    expect(decodeCharacterReference(reference)).toBe(text);
+  ])('%s is %j', (entity, text) => {
+    expect(decodeEntity(entity)).toBe(text);
   });
 });

@@ -1,2 +1,2 @@
-export { decodeCharacterReference } from './characterReference.ts';
+export { decodeEntity } from './entity.ts';
 export { parseMarkdown } from './parseMarkdown.ts';
