@@ -168,14 +168,14 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 ## Transform rows
 
-- The transformed text is split at a line break when the text after it starts on a later source line. Each resulting
-  line goes under the source line where it starts.
+- The transformed text is split at a line break when the text after it starts on a later source line than the line
+  break does. Each resulting line goes under the source line where it starts.
 - Any other line break in the text is shown as its Control Pictures character, such as `␊` for U+000A, like other
   control characters.
 - A line gets a row only when it differs from its source: the source from the first emitted character it comes from
   to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
-  ends gets no row. When the line ends at a source line break, non-emitted characters right before that line break count
-  too, other than trailing White_Space.
+  ends gets no row. When the line starts or ends at a source line break, non-emitted characters between it and that line
+  break count too, other than White_Space at the start or end of the source line.
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from. If the annotation has no `^` there, the row goes under its next source line
   that has one. If there is none, it goes under the annotation's last line, in the column of its first mark.
@@ -185,7 +185,7 @@ An empty range at the end of a line, where a parser inserts a semicolon:
   in the same column. Like a part of a source line, it starts with the White_Space it wrapped before.
 - The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
   written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
-- A line break at the end of the transformed text that comes from a source line break isn't shown.
+- A line break at the end of the transformed text isn't shown when the source of its pair ends with a line break too.
 - A line that's only White_Space, such as a line break that becomes a space, is a bare `=`.
 
 ```text
@@ -198,6 +198,16 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
 `=     cafétwice.`, and no row under the second line.
+
+A parser that drops the `>` of a quote shows the text without it on each later line:
+
+```text
+> > Read this
+#   ^^^^^^^^^ \
+> > twice.
+# ^^^^^^^^ text
+= twice.
+```
 
 A decoded escape gives a line break that the source doesn't have, so the text stays in one row:
 
