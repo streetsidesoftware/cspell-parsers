@@ -1,0 +1,29 @@
+// char-literals-and-backticks.rb
+> # ?'/?"/?# are one-character-string literals whose second character would otherwise be misread as the
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> # start of a real string or comment - see CONTRIBUTING.md. A plain ?a needs no special handling at all.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> quote_char = ?'
+@@ 3 lines @@
+>
+> # A ternary right after a value must still work normally, with or without a space after "?".
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> labelled = quote_char ? 'yes' : 'no'
+#                         -^^^- string string.singleQuote
+#                                 -^^- string string.singleQuote
+> unspaced = quote_char ?'yes':'no'
+#                        -^^^- string string.singleQuote
+#                              -^^- string string.singleQuote
+>
+> # Backtick command strings are recognized like double-quoted strings, including interpolation, and must not
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> # let an embedded quote or "#" run away into the rest of the file.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> listing = `ls -la 'My Documents'`
+#            ^^^^^^^^^^^^^^^^^^^^^ string string.backtick
+> greeting = `echo #{labelled} today`
+#             ^^^^^ string string.backtick
+#                             ^^^^^^ string string.backtick
+>
+> real_string_after_all_of_the_above = 'still a real string, unaffected by anything above'
+#                                      -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote

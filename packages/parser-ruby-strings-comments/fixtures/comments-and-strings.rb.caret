@@ -1,0 +1,31 @@
+// comments-and-strings.rb
+> # running total
+# --^^^^^^^^^^^^^ comment comment.line
+> total = 0 # trailing note
+#           --^^^^^^^^^^^^^ comment comment.line
+>
+> =begin
+# ------ \
+> Adds two numbers together.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+> Second line of the block comment.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+> =end
+# ---- comment comment.block
+>
+> # "=begin" only starts a block comment at column 0 - this line's "=begin_value" must stay ordinary code.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> result =begin_value
+>
+> name = 'Alice'
+#        -^^^^^- string string.singleQuote
+> greeting = "Hello, #{name}! You have #{1 + 2} new messages."
+#             ^^^^^^^ string string.doubleQuote
+#                           ^^^^^^^^^^^ string string.doubleQuote
+#                                              ^^^^^^^^^^^^^^ string string.doubleQuote
+> quoted = "she said \"hi\" then left"
+#           ^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+> apostrophe = 'it\'s fine'
+#              -^^^^^^^^^^- string string.singleQuote
+> url = "see http://example.com"
+#        ^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote

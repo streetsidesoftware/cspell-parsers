@@ -1,0 +1,4 @@
+// unterminated.rb
+> message = <<~EOS
+>   This heredoc never finds its closing marker before the file ends.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc

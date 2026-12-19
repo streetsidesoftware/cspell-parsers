@@ -1,0 +1,10 @@
+// percent-literals.rb
+> # Percent-literals are recognized and skipped as opaque units, exactly like a regex literal - none of their
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> # content below should ever be spell checked.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> words = %w[don't stop believing]
+@@ 5 lines @@
+>
+> real_after_percent_literals = 'still a real string after every percent-literal above'
+#                               -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
