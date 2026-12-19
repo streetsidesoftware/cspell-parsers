@@ -85,7 +85,8 @@ annotation that runs over several lines, or long lines.
 - **It goes in its own row, under the source it comes from.** The `=` prefix leaves the text free to start in the same
   column as its source, so a decoded entity stands right under the entity.
 - **It's written like a source line,** with no quotes or escapes. Quoting brought a chain of escaping rules for line
-  breaks, quotes and wrapping, and a reader doesn't need them.
+  breaks, quotes and wrapping, and a reader doesn't need them. A line break that the source doesn't have, such as one
+  from a decoded escape, is shown as `␊`, like any other control character.
 - **Each transformed line goes under the source line where it starts,** and only where it differs. A paragraph a parser
   joins into one line shows once, under its first line. When wrapping is enabled, a long transform row wraps too, so a
   joined paragraph stays readable.

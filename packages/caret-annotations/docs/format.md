@@ -96,7 +96,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 
 - The source is split at `\n` and `\r\n`. The line break isn't part of the line.
 - A trailing line break doesn't produce an empty last line.
-- An empty source produces an empty snapshot, with no lines.
+- An empty source has no lines. Lines left out before it still get a marker.
 
 ## Columns
 
@@ -139,7 +139,8 @@ An annotation gets one caret row on each source line its range covers at least o
 - **Overlap:** ranges can overlap, and one can start in the middle of another. Each annotation still gets its own rows.
 - **Empty range:** a range that covers no characters, such as the place where a parser inserts text, gets one `^` at its
   position. At the end of a line, that's the column after the last character. A position after a trailing line
-  break is shown at the end of the last line.
+  break is shown at the end of the last line. A range that covers only line breaks is shown like an empty range at its
+  start.
 
 ```text
 > let s = 'caf&eacute;';
@@ -167,20 +168,25 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 ## Transform rows
 
-- The transformed text is split at its own line breaks. Each resulting line goes under the source line where it
-  starts.
+- The transformed text is split at a line break when the text after it starts on a later source line. Each resulting
+  line goes under the source line where it starts.
+- Any other line break in the text is shown as its Control Pictures character, such as `␊` for U+000A, like other
+  control characters.
 - A line gets a row only when it differs from its source: the source from the first emitted character it comes from
   to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
-  ends gets no row.
+  ends gets no row. When the line ends at a source line break, non-emitted characters right before that line break count
+  too, other than trailing White_Space.
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
-  it stands under the source it comes from.
-- With wrapping, "source line" here means the part of the wrapped line where the transformed line starts.
+  it stands under the source it comes from. If the annotation has no `^` there, the row goes under its next source line
+  that has one. If there is none, it goes under the annotation's last line, in the column of its first mark.
+- Under a wrapped source line, the row goes under the part where the transformed line starts.
 - When lines are wrapped, a row wider than the screen width wraps by the same break rules as a source line, with the
   whole screen width, since a transform row has no labels. Each continuation is another `=` row, with its text starting
   in the same column. Like a part of a source line, it starts with the White_Space it wrapped before.
 - The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
   written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
-- A line break at the end of the transformed text produces no row.
+- A line break at the end of the transformed text that comes from a source line break isn't shown.
+- A line that's only White_Space, such as a line break that becomes a space, is a bare `=`.
 
 ```text
 > Say caf&eacute;
@@ -192,6 +198,14 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
 `=     cafétwice.`, and no row under the second line.
+
+A decoded escape gives a line break that the source doesn't have, so the text stays in one row:
+
+```text
+> const s = 'one\ntwo';
+#           -^^^^^^^^- string
+=            one␊two
+```
 
 The code points of the transformed text show, in their order. A LaTeX accent comes before its letter, and the
 Unicode combining accent after it:
