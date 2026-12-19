@@ -66,7 +66,14 @@ export interface CaretTextOptions {
   omittedLinesBefore?: number | undefined;
 
   /**
-   * Text to write at the start of the segment, such as the path of the source.
+   * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
+   *
+   * The text can be in any notation, such as YAML.
+   */
+  frontMatter?: string | undefined;
+
+  /**
+   * Text to write before the source lines and after any front matter, such as the path of the source.
    *
    * Each line of it becomes a `//` comment.
    */
