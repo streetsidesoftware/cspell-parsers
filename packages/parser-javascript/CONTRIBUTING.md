@@ -24,5 +24,12 @@ package, and tested here, is: the plugin has exactly the two JavaScript parsers,
 smoke tests (`fixtures/javascript/tags.js`, `fixtures/javascriptreact/jsx.jsx`) show the parsers read
 real JavaScript and JSX.
 
+Each fixture also has a `.caret` file, which shows what its parser emits with the default tags. The parsers come from
+the built `@cspell/parser-typescript`. After a change to a TypeScript tree-sitter package:
+
+1. Run `pnpm run build` from the repo root.
+2. Run `pnpm exec vitest run --update caretFiles` in this package.
+3. Review the diff.
+
 `samples/` mirrors `@cspell/parser-typescript/samples` with `.js`/`.jsx` files, so `pnpm run test:cspell`
 still runs every usage pattern end to end.
