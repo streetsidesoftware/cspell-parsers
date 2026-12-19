@@ -35,7 +35,11 @@ export function readTransform(source: string, annotation: Annotation): Transform
   };
 }
 
-/** Reads the map. Leaves out the spans that become nothing. */
+/**
+ * Reads the map.
+ *
+ * Leaves out the spans that become nothing.
+ */
 function* mappedSpans(annotation: Annotation, text: string): Generator<MappedSpan> {
   const { range, map = [] } = annotation;
   let sourceRange: TextRange = [range[0], range[0]];
