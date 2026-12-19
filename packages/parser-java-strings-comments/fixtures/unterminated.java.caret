@@ -1,0 +1,3 @@
+// unterminated.java
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block
