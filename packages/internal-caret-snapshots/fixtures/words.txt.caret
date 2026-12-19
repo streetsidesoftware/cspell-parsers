@@ -1,4 +1,7 @@
-// words.txt
+---
+source: words.txt
+parser: words
+---
 > salt &amp; pepper
 # ^^^^ word
 #      ^^^^^ entity

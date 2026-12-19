@@ -1,4 +1,7 @@
-// comments-and-strings.ts
+---
+source: comments-and-strings.ts
+parser: typescript-strings-comments
+---
 > // running total
 # ---^^^^^^^^^^^^^ comment comment.line
 > let total = 0; // trailing note
@@ -24,3 +27,4 @@
 #                 -^- string string.singleQuote
 > const quoteInside = "she said \"hi\" then left";
 #                     -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      she said "hi" then left
