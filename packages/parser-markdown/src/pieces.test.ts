@@ -106,6 +106,14 @@ describe('the map', () => {
     ]);
   });
 
+  it('leaves a gap for an entity that is only white space', () => {
+    const source = 'a&nbsp;b';
+    expect(piecesOf(source).map((piece) => toParsedText(source, piece.units))).toEqual([
+      { text: 'a', range: [0, 1] },
+      { text: 'b', range: [7, 8] },
+    ]);
+  });
+
   it('covers an escape', () => {
     const source = String.raw`one \* two`;
     const [piece] = piecesOf(source);
