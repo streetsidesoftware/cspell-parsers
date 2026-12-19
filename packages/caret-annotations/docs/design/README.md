@@ -9,7 +9,7 @@ parsers, grammars, colorizers, etc. It has three parts:
 - **A library** that takes a source and its annotations, and returns the text of a caret file.
 - **A TextMate grammar** that colors caret files.
 
-A caret file is a visual snapshot of annotated text. Each source line is followed by marks under the text each
+A caret file is a visual representation of annotated text. Each source line is followed by marks under the text each
 annotation covers, its labels, and the text it becomes when that differs:
 
 ```text
@@ -63,7 +63,7 @@ annotation that runs over several lines, or long lines.
 - **Symbols people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
   the text becomes, `^` points at what's above it, `@@` marks lines left out, as in a diff, and `//` is a comment. Each
   prefix but `//` is followed by a space, so the text after it lines up across line kinds.
-- **The extension is `.caret`,** as in `example.ts.caret` for a file with one snapshot. It points to the package that
+- **The extension is `.caret`,** as in `example.ts.caret` for a file with one segment. It points to the package that
   writes the files. The extension `.snap` is taken by Jest, vitest and others for different content.
 
 ## What a row shows
@@ -138,8 +138,9 @@ Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, s
 change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
 only cost the reader a look.
 
-A caller can pass only parts of a file. The lines in between get a marker too, so the reader sees that something is
-missing. That's the one case where a marker stands for a single line, because the library doesn't have the line to show.
+A source can be a part of a file. The caller can say how many lines were left out before it, and they get a marker too,
+so the reader sees that something is missing. That's the one case where a marker stands for a single line, because the
+library doesn't have the line to show.
 
 Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide. A longer line number widens
 it from that line on, so only the lines past 9,999 shift, and nothing has to be known ahead of time.
@@ -153,7 +154,7 @@ file on purpose, and the mask would be noise there.
 
 ## Front matter
 
-Attributes belong to one annotation. Front matter holds the facts about a whole snapshot, such as its source's path, the
+Attributes belong to one annotation. Front matter holds the facts about a whole segment, such as its source's path, the
 file type, or the parser's settings. When a changed setting changes the annotations, the diff shows both.
 
 - **It goes between `---` lines,** as in Markdown files. People recognize it, and no other line in the format starts
@@ -161,13 +162,22 @@ file type, or the parser's settings. When a changed setting changes the annotati
 - **The caller writes what's in it,** as YAML, TOML or anything else. The library puts the text between the `---` lines
   as it is. It doesn't choose a notation, format anything or check it.
 
-## Comments and several snapshots
+## Segments
 
-- **Comments belong to whoever creates the file,** not to the library. One file can then hold several snapshots, each
-  with a comment above it, such as its source's path.
+A caret file is made of one or more segments. A segment shows a source with its annotations: a whole file, or a part of
+one. Segments can come from different files, so everything a parser made of a folder can go into one caret file.
+
+- **Each segment stands on its own.** It has its own front matter and comments, and its line numbers can start again
+  at 1. Nothing in it depends on the segment before it.
+- **Segments can be streamed.** The caller hands over one segment at a time, and gets the text of each one back. Nobody
+  needs all the files, or the whole caret file, in memory. This isn't built for now.
+- **One segment in, one complete text out,** never a part of one. Whoever consumes the results sees where each segment
+  starts, and can put an empty line or anything else between them.
+- **Comments belong to whoever creates the file.** The library only writes a comment that the caller gives it, above the
+  source's lines.
 - **Comments don't depend on line numbers.** Whoever adds them doesn't know the margin's width, so a comment can start
   at column 0 or be indented with any whitespace.
-- **Empty lines have no meaning,** so they can separate parts of a file freely.
+- **Empty lines have no meaning,** so they can separate segments, or parts of one, freely.
 
 ## The interface
 
