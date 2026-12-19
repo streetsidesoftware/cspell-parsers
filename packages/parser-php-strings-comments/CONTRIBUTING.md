@@ -185,8 +185,9 @@ plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md
   `mixed.php` and `strings.php` for the more ordinary cases. When changing any of this logic, prefer adding
   to or extending one of these over inlining a one-off string in the test file itself.
 - `parsers.test.ts`'s `tags` describe block is the regression test for `tags.ts` staying in sync with what
-  `Scanner` actually emits (see "Tags" above) - it collects every tag key produced across all of `fixtures/`
-  and asserts each one is declared in `parser.tags`, plus a couple of direct assertions on `code`'s default.
+  `Scanner` actually emits (see "Tags" above) - it collects every tag key produced across every source file in
+  `fixtures/php/` and asserts each one is declared in `parser.tags`, plus a couple of direct assertions on
+  `code`'s default.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). The README's filtering examples are injected
   from these samples, so they're always tested:
