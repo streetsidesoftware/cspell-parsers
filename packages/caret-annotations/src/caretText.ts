@@ -25,5 +25,5 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
 }
 
 function* headerLines(header: string): Generator<string> {
-  for (const line of splitLines(header)) yield formatRow('//', 0, header.slice(line.start, line.end));
+  for (const { range } of splitLines(header)) yield formatRow('//', 0, header.slice(...range));
 }

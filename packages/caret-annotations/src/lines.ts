@@ -1,7 +1,9 @@
-import type { Span } from './span.ts';
+import type { TextRange } from './types.ts';
 
-/** One line of a text, without its line break. */
-export interface LineSpan extends Span {
+/** Where a line is in a text. */
+export interface Line {
+  /** The line without its line break. */
+  range: TextRange;
   /** The start of the next line, after the line break. */
   next: number;
 }
@@ -11,7 +13,7 @@ export interface LineSpan extends Span {
  *
  * A trailing line break doesn't start another line.
  */
-export function* splitLines(text: string): Generator<LineSpan> {
+export function* splitLines(text: string): Generator<Line> {
   let start = 0;
   while (start < text.length) {
     const line = lineAt(text, start);
@@ -21,9 +23,9 @@ export function* splitLines(text: string): Generator<LineSpan> {
 }
 
 /** Returns the line that starts at an offset. */
-function lineAt(text: string, start: number): LineSpan {
+function lineAt(text: string, start: number): Line {
   const lineFeed = text.indexOf('\n', start);
-  if (lineFeed < 0) return { start, end: text.length, next: text.length };
+  if (lineFeed < 0) return { range: [start, text.length], next: text.length };
   const crLen = lineFeed > start && text[lineFeed - 1] === '\r' ? 1 : 0;
-  return { start, end: lineFeed - crLen, next: lineFeed + 1 };
+  return { range: [start, lineFeed - crLen], next: lineFeed + 1 };
 }

@@ -41,7 +41,7 @@ describe('readTransform: emitted', () => {
     },
   ])('gives $name', ({ range, text, map, expected }) => {
     const { emitted } = readTransform('abcdefgh', { range, text, map, labels: [] });
-    expect(emitted.map(({ start, end }) => [start, end])).toEqual(expected);
+    expect(emitted).toEqual(expected);
   });
 });
 

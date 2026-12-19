@@ -1,11 +1,10 @@
-import type { LineSpan } from './lines.ts';
+import type { Line } from './lines.ts';
 import { splitLines } from './lines.ts';
 import type { RenderSettings } from './render.ts';
 import { formatRow, renderText } from './render.ts';
-import type { Span } from './span.ts';
 import type { Transform } from './transform.ts';
 import { readTransform } from './transform.ts';
-import type { Annotation } from './types.ts';
+import type { Annotation, TextRange } from './types.ts';
 
 /** A source line as it's written, with the rows under it. */
 export interface AnnotatedLine {
@@ -16,8 +15,8 @@ export interface AnnotatedLine {
 /** An annotation that still has rows to write. */
 interface OpenAnnotation extends Transform {
   annotation: Annotation;
-  /** The range, without any line breaks it ends with. */
-  span: Span;
+  /** The annotation's range, without any line breaks it ends with. */
+  range: TextRange;
   /** How many of `emitted` end before the line being written. */
   emittedPassed: number;
   /** How many of `changedLines` are written already. */
@@ -25,7 +24,7 @@ interface OpenAnnotation extends Transform {
 }
 
 /** A source line with what's needed to place rows under it. */
-interface PlacedLine extends LineSpan {
+interface PlacedLine extends Line {
   /** The column of each code unit of the line, and of its end. */
   columns: number[];
   isLast: boolean;
@@ -45,9 +44,9 @@ export function* annotateLines(
   let next = upcoming.next();
   let open: OpenAnnotation[] = [];
 
-  for (const span of splitLines(source)) {
-    const { text, columns } = renderText(source.slice(span.start, span.end), 0, settings);
-    const line: PlacedLine = { ...span, columns, isLast: span.next === source.length };
+  for (const sourceLine of splitLines(source)) {
+    const { text, columns } = renderText(source.slice(...sourceLine.range), 0, settings);
+    const line: PlacedLine = { ...sourceLine, columns, isLast: sourceLine.next === source.length };
 
     while (!next.done && (line.isLast || next.value.range[0] < line.next)) {
       open.push(openAnnotation(source, next.value));
@@ -68,18 +67,19 @@ function openAnnotation(source: string, annotation: Annotation): OpenAnnotation 
     --end;
     if (end > start && source[end - 1] === '\r') --end;
   }
-  const span = { start, end };
-  return { annotation, span, ...readTransform(source, annotation), emittedPassed: 0, changedLinesWritten: 0 };
+  const transform = readTransform(source, annotation);
+  return { annotation, range: [start, end], ...transform, emittedPassed: 0, changedLinesWritten: 0 };
 }
 
 function* annotationRows(item: OpenAnnotation, line: PlacedLine, settings: RenderSettings): Generator<string> {
-  const { span } = item;
-  const isEmpty = span.start === span.end;
-  const part: Span = { start: Math.max(span.start, line.start), end: Math.min(span.end, line.end) };
-  if (!isEmpty && part.start >= part.end) return;
+  const [start, end] = item.range;
+  const [lineStart, lineEnd] = line.range;
+  const isEmpty = start === end;
+  const part: TextRange = [Math.max(start, lineStart), Math.min(end, lineEnd)];
+  if (!isEmpty && part[0] >= part[1]) return;
 
   const marks = isEmpty ? '^' : marksUnder(item, line, part);
-  const column = columnAt(line, part.start);
+  const column = columnAt(line, part[0]);
   const isFinal = endsOnLine(item, line);
 
   if (isFinal) {
@@ -133,25 +133,26 @@ function* transformRows(
 }
 
 /** Returns the marks under a part of a line. */
-function marksUnder(item: OpenAnnotation, line: PlacedLine, part: Span): string {
+function marksUnder(item: OpenAnnotation, line: PlacedLine, part: TextRange): string {
   const { emitted } = item;
-  while (item.emittedPassed < emitted.length && emitted[item.emittedPassed].end <= part.start) ++item.emittedPassed;
+  const [start, end] = part;
+  while (item.emittedPassed < emitted.length && emitted[item.emittedPassed][1] <= start) ++item.emittedPassed;
 
-  const carets: Span = { start: part.end, end: part.end };
-  for (let i = item.emittedPassed; i < emitted.length && emitted[i].start < part.end; ++i) {
-    if (i === item.emittedPassed) carets.start = Math.max(emitted[i].start, part.start);
-    carets.end = Math.min(emitted[i].end, part.end);
+  let carets: TextRange = [end, end];
+  for (let i = item.emittedPassed; i < emitted.length && emitted[i][0] < end; ++i) {
+    const caretStart = i === item.emittedPassed ? Math.max(emitted[i][0], start) : carets[0];
+    carets = [caretStart, Math.min(emitted[i][1], end)];
   }
 
   return (
-    '-'.repeat(columnAt(line, carets.start) - columnAt(line, part.start)) +
-    '^'.repeat(columnAt(line, carets.end) - columnAt(line, carets.start)) +
-    '-'.repeat(columnAt(line, part.end) - columnAt(line, carets.end))
+    '-'.repeat(columnAt(line, carets[0]) - columnAt(line, start)) +
+    '^'.repeat(columnAt(line, carets[1]) - columnAt(line, carets[0])) +
+    '-'.repeat(columnAt(line, end) - columnAt(line, carets[1]))
   );
 }
 
 function endsOnLine(item: OpenAnnotation, line: PlacedLine): boolean {
-  return line.isLast || item.span.end < line.next;
+  return line.isLast || item.range[1] < line.next;
 }
 
 /**
@@ -160,5 +161,6 @@ function endsOnLine(item: OpenAnnotation, line: PlacedLine): boolean {
  * An offset in or after the line break is at the end of the line.
  */
 function columnAt(line: PlacedLine, offset: number): number {
-  return line.columns[Math.min(offset, line.end) - line.start];
+  const [start, end] = line.range;
+  return line.columns[Math.min(offset, end) - start];
 }
