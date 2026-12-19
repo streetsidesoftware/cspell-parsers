@@ -14,8 +14,8 @@ This isn't the typical `tsc`-only setup.
 - **No project references.** `tsconfig.base.json` sets `noEmit: true`, and each package has its own flat
   `tsconfig.json` extending it. There's intentionally no root `tsconfig.json`.
 - **vitest runs the tests.** There's no separate test tsconfig.
-- **Tools are root dev dependencies.** `tsdown`, `vitest`, and `typescript` are declared once at the root and
-  resolve into packages through Node's ancestor `node_modules` lookup, which works even with
+- **Tools are root dev dependencies.** `tsdown`, `vitest`, `typescript`, and `@internal/caret-snapshots` are declared
+  once at the root and resolve into packages through Node's ancestor `node_modules` lookup, which works even with
   `nodeLinker: isolated`.
 - **Relative imports use `.ts` extensions**, as in `from './plugin.ts'`. `tsconfig.base.json` sets
   `allowImportingTsExtensions: true` (allowed because `noEmit` is `true`), and tsdown rewrites them to `.js`.
