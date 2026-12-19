@@ -5,7 +5,8 @@ A trial of a Markdown parser for cspell. It isn't published, and its API and out
 The parser splits a Markdown file into pieces, such as text, link addresses, inline code, and code blocks. Mistakes are
 reported where they're written in the file.
 
-Text is split at formatting and at line breaks. In `**un**believable`, "un" and "believable" are two pieces.
+Text is split at formatting, at HTML entities, and at line breaks. In `**un**believable`, "un" and "believable" are two
+pieces.
 
 ## Usage
 

@@ -34,8 +34,9 @@ interface LinkEnd {
 /**
  * Splits a Markdown file into pieces, in the order of the file.
  *
- * Text is split where formatting or a link starts or ends, and at each line break. Nothing is joined.
- * What's between two pieces in the file says what separates them, so a later step can join them.
+ * Text is split where formatting or a link starts or ends, at HTML entities, and at each line break.
+ *
+ * Nothing is joined. What's between two pieces in the file says what separates them, so a later step can join them.
  *
  * A block in another language, such as code, is one piece.
  */
@@ -109,10 +110,20 @@ function pushReversed<T>(stack: T[], items: readonly T[] = []): void {
   for (let i = items.length - 1; i >= 0; i--) stack.push(items[i] as T);
 }
 
-/** Yields a piece for each line. */
+/** Yields the pieces of each line. An HTML entity is a piece of its own. */
 function* textLines(source: string, kind: PieceKind, start: number, end: number, notation: Notation): Generator<Piece> {
   for (const line of linesOf(source, start, end)) {
-    yield { kind, units: decode(source, line.start, line.end, notation) };
+    let units: Unit[] = [];
+    for (const unit of decode(source, line.start, line.end, notation)) {
+      if (!unit.isEntity) {
+        units.push(unit);
+        continue;
+      }
+      if (units.length) yield { kind, units };
+      yield { kind, units: [unit] };
+      units = [];
+    }
+    if (units.length) yield { kind, units };
   }
 }
 

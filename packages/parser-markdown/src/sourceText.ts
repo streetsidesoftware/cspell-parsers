@@ -7,6 +7,8 @@ export interface Unit {
   readonly start: number;
   readonly end: number;
   readonly text: string;
+  /** True if it's written as an HTML entity, such as `&eacute;`. */
+  readonly isEntity?: boolean;
 }
 
 /**
@@ -44,12 +46,13 @@ export function decode(source: string, start: number, end: number, notation: Not
   const units: Unit[] = [];
   let from = start;
   for (const { 0: raw, index } of source.slice(start, end).matchAll(escapes[notation])) {
-    const text = raw.startsWith('\\') ? raw.slice(1) : decodeCharacterReference(raw);
+    const isEntity = raw.startsWith('&');
+    const text = isEntity ? decodeCharacterReference(raw) : raw.slice(1);
     if (text === raw) continue;
     const at = start + index;
     if (at > from) units.push(unitOf(source, from, at));
     from = at + raw.length;
-    units.push({ start: at, end: from, text });
+    units.push({ start: at, end: from, text, isEntity });
   }
   if (end > from) units.push(unitOf(source, from, end));
   return units;

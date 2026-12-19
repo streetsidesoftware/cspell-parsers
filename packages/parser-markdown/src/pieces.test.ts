@@ -24,7 +24,7 @@ describe('text', () => {
     ['> - one\n>   two', ['one', 'two']],
     ['one  \ntwo\\\nthree', ['one', 'two', 'three']],
     ['one\r\n  two\rthree', ['one', 'two', 'three']],
-    ['caf&eacute; &#x41;&#66; &nope; R&D', ['café AB &nope; R&D']],
+    ['caf&eacute;s &#x41;&#66; &nope; R&D', ['caf', 'é', 's ', 'A', 'B', ' &nope; R&D']],
     [String.raw`\*not\* bold \a`, [String.raw`*not* bold \a`]],
     ['| a | b \\| c |\n|---|---|\n| d | e |', ['a', 'b | c', 'd', 'e']],
     ['word[^key].\n\n[^key]: The note\n  goes on.', ['word', '.', 'The note', 'goes on.']],
@@ -80,7 +80,7 @@ describe('links and images', () => {
     ['[parser](x)s are', ['text: parser', 'url: x', 'text: s are']],
     ['one[`two`](x)three', ['text: one', 'inlineCode: two', 'url: x', 'text: three']],
     ['[![alt](i "t")](u)', ['alt: alt', 'url: i', 'title: t', 'url: u']],
-    ['![a **b** &amp;](u (t))', ['alt: a **b** &', 'url: u', 'title: t']],
+    ['![a **b** &amp;](u (t))', ['alt: a **b** ', 'alt: &', 'url: u', 'title: t']],
     ['> ![one\n> two](u)', ['alt: one', 'alt: two', 'url: u']],
     ['![one [two] three](u)', ['alt: one [two] three', 'url: u']],
     [String.raw`[guide](C:\docs\ "The title")`, ['text: guide', String.raw`url: C:\docs\ `.trim(), 'title: The title']],
@@ -97,14 +97,23 @@ describe('links and images', () => {
 });
 
 describe('the map', () => {
-  it('covers a character reference', () => {
-    const source = '# caf&eacute; one';
+  it('covers an HTML entity, which touches the pieces next to it', () => {
+    const source = '# caf&eacute;s';
+    expect(piecesOf(source).map((piece) => toParsedText(source, piece.units))).toEqual([
+      { text: 'caf', range: [2, 5] },
+      { text: 'é', rawText: '&eacute;', range: [5, 13], map: [8, 1] },
+      { text: 's', range: [13, 14] },
+    ]);
+  });
+
+  it('covers an escape', () => {
+    const source = String.raw`one \* two`;
     const [piece] = piecesOf(source);
     expect(piece && toParsedText(source, piece.units)).toEqual({
-      text: 'café one',
-      rawText: 'caf&eacute; one',
-      range: [2, 17],
-      map: [3, 3, 8, 1, 4, 4],
+      text: 'one * two',
+      rawText: source,
+      range: [0, 10],
+      map: [4, 4, 2, 1, 4, 4],
     });
   });
 
