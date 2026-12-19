@@ -1,0 +1,16 @@
+// nested-comments.rs
+> /* outer /* inner */ still open */
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- comment comment.block
+> pub fn nested() {}
+>
+> /* level1 /* level2 /* level3 */ back to level2 */ back to level1 */
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- comment comment.block
+> pub fn triple_nested() {}
+>
+> /**
+# --- \
+>  * outer doc /* nested plain comment */ still doc
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> pub fn nested_doc() {}

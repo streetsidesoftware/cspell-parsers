@@ -1,0 +1,3 @@
+// unterminated.rs
+> /* never closed, even with a nested /* inner */ inside it
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.block

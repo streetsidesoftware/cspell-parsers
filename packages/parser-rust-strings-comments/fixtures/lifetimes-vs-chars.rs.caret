@@ -1,0 +1,17 @@
+// lifetimes-vs-chars.rs
+@@ 11 lines @@
+>
+> pub static GREETING: &'static str = "hello";
+#                                     -^^^^^- string
+>
+@@ 12 lines @@
+>         '"',
+>         "a real string that must still be recognized correctly",
+#         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+>     )
+@@ 4 lines @@
+>         '\"',
+>         "a real string that must still be recognized correctly after an escaped quote",
+#         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+>     )
+> }
