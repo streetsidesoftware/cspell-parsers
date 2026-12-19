@@ -1,0 +1,28 @@
+---
+source: heredoc-nowdoc.php
+parser: php-strings-comments
+---
+> <?php
+>
+> $name = 'World';
+#         -^^^^^- string string.singleQuote
+>
+> $heredoc = <<<GREETING
+#            ----------- \
+>     Hello, {$name}!
+# ^^^^^^^^^^^^^^^^^^^ \
+>     Interpolation is active in here.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>     GREETINGS are not the closing marker, even at the start of a line.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>     GREETING;
+# ------------ string string.heredoc
+>
+> $nowdoc = <<<'LITERAL'
+#           ------------ \
+>     Hello, {$name}!
+# ^^^^^^^^^^^^^^^^^^^ \
+>     No interpolation happens in a nowdoc.
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>     LITERAL;
+# ----------- string string.nowdoc
