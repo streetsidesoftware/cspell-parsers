@@ -54,6 +54,17 @@ After a change to a parser or to the caret format, build and update the files. T
   pnpm exec vitest run --update caretFiles
   ```
 
+## Get the caret text in a test
+
+Use `caretSnapshot` when the source isn't a file in a fixtures folder, such as a short snippet in a test. It returns the
+text of the caret file and writes nothing:
+
+```ts
+import { caretSnapshot } from '@internal/caret-snapshots';
+
+const text = caretSnapshot(plugin.getParser('php-strings-comments'), "<?php echo 'hello';", 'snippet.php');
+```
+
 ## Write a caret file for any source
 
 Use the command to see what a built plugin emits for any file. It writes the caret file next to the source:
