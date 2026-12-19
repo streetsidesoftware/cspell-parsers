@@ -1,0 +1,7 @@
+---
+source: unterminated.c
+parser: c-style-comments
+---
+> const x = 1;
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block
