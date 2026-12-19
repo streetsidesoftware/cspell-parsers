@@ -24,3 +24,4 @@
 #                 -^- string string.singleQuote
 > const quoteInside = "she said \"hi\" then left";
 #                     -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      she said "hi" then left
