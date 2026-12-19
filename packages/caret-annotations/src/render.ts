@@ -16,7 +16,7 @@ const placeholder = '\u25cc';
 const regExpVisibleMark = /^[\p{Mark}--\p{Default_Ignorable_Code_Point}]$/v;
 const regExpIgnorable = /^\p{Default_Ignorable_Code_Point}$/v;
 
-/** Renders text as it's shown in a row, by the rules in "Columns" of the format. */
+/** Renders text as it's shown in a caret file. */
 export function renderText(text: string, startColumn: number, settings: RenderSettings): RenderedText {
   const columns: number[] = [];
   let rendered = '';

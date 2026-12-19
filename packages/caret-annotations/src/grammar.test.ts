@@ -16,8 +16,8 @@ const fixturePath = fileURLToPath(new URL('../fixtures/grammar/line-kinds.caret'
 test('gives each part of a caret file its scopes', async (t) => {
   const grammar = await loadGrammar();
   const source = readFileSync(fixturePath, 'utf8');
-  const snapshot = caretText(source, scopeAnnotations(grammar, source), { collapse: false });
-  t.assert.fileSnapshot(snapshot, `${fixturePath}.caret`, { serializers: [String] });
+  const segment = caretText(source, scopeAnnotations(grammar, source), { collapse: false });
+  t.assert.fileSnapshot(segment, `${fixturePath}.caret`, { serializers: [String] });
 });
 
 async function loadGrammar(): Promise<IGrammar> {

@@ -5,11 +5,11 @@ import { formatRow } from './render.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
 
 /**
- * Returns the snapshot of a source text and its annotations, in the caret format.
+ * Returns one segment of a `.caret` file, which shows a source text with its annotations.
  *
  * Give the annotations in the order their rows should have, normally sorted by where they start.
  *
- * Every line of the snapshot ends with a line break, so snapshots can be joined into one `.caret` file.
+ * Every line of the segment ends with a line break, so segments can be joined into one `.caret` file.
  */
 export function caretText(source: string, annotations: Iterable<Annotation>, options: CaretTextOptions = {}): string {
   const { header = '', omittedLinesBefore = 0, tabWidth = 4, replacements } = options;
@@ -18,10 +18,10 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   const lines = annotateLines(source, annotations, { tabWidth, replacements });
   const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
 
-  let snapshot = '';
-  for (const line of headerLines(header)) snapshot += line + '\n';
-  for (const line of written) snapshot += line + '\n';
-  return snapshot;
+  let segment = '';
+  for (const line of headerLines(header)) segment += line + '\n';
+  for (const line of written) segment += line + '\n';
+  return segment;
 }
 
 function* headerLines(header: string): Generator<string> {

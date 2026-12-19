@@ -9,14 +9,14 @@ tests, and a pull request's diff shows what a parser change did.
 
 ## Usage
 
-Use `caretText` to turn a source text and its annotations into a snapshot:
+Use `caretText` to turn a source text and its annotations into a segment of a `.caret` file:
 
 ```ts
 import { caretText } from '@streetsidesoftware/caret-annotations';
 
 const source = "let s = 'caf&eacute;';\n";
 
-const snapshot = caretText(
+const segment = caretText(
   source,
   [
     { range: [0, 3], labels: ['storage.type'] },
@@ -32,7 +32,7 @@ const snapshot = caretText(
 );
 ```
 
-The snapshot is:
+The segment is:
 
 ```text
 // example.ts
@@ -43,10 +43,11 @@ The snapshot is:
 =          café
 ```
 
-The function returns text. Writing files is up to the caller, such as a test runner's file snapshots:
+The function returns text. A `.caret` file has one or more segments, so join the results to put several in one file.
+Writing the file is up to the caller, such as a test runner's file snapshots:
 
 ```ts
-await expect(snapshot).toMatchFileSnapshot('snapshots/example.ts.caret');
+await expect(segment).toMatchFileSnapshot('snapshots/example.ts.caret');
 ```
 
 ### Annotations
@@ -66,7 +67,7 @@ Sort the annotations by where they start. The rows under a line are in the order
 | Option               | Default | Meaning                                                                        |
 | -------------------- | ------- | ------------------------------------------------------------------------------ |
 | `omittedLinesBefore` | `0`     | How many lines were left out before the source. They show as a marker.         |
-| `header`             |         | Text to write before the snapshot, as `//` comments.                           |
+| `header`             |         | Text to write at the start of the segment, as `//` comments.                   |
 | `tabWidth`           | `4`     | The number of columns between tab stops.                                       |
 | `collapse`           | `true`  | Omit the source lines that have no annotations.                                |
 | `contextLines`       | `1`     | The number of lines to keep around each annotated line when collapsing.        |
