@@ -25,14 +25,18 @@ async function loadGrammar(): Promise<IGrammar> {
   const rawGrammar = textmate.parseRawGrammar(readFileSync(grammarPath, 'utf8'), grammarPath);
   const registry = new textmate.Registry({
     onigLib: Promise.resolve(oniguruma),
-    loadGrammar: async (scopeName) => (scopeName === rawGrammar.scopeName ? rawGrammar : null),
+    loadGrammar: async () => rawGrammar,
   });
   const grammar = await registry.loadGrammar('text.caret');
   assert(grammar);
   return grammar;
 }
 
-/** Returns an annotation for each token, without the scope that the whole file has. */
+/**
+ * Returns an annotation for each token that has a scope of its own.
+ *
+ * The scope of the whole file isn't in the labels.
+ */
 function* scopeAnnotations(grammar: IGrammar, source: string): Generator<Annotation> {
   let ruleStack = textmate.INITIAL;
   let lineStart = 0;
@@ -41,8 +45,7 @@ function* scopeAnnotations(grammar: IGrammar, source: string): Generator<Annotat
     ruleStack = result.ruleStack;
     for (const { startIndex, endIndex, scopes } of result.tokens) {
       const labels = scopes.slice(1);
-      const end = Math.min(endIndex, line.length);
-      if (labels.length && end > startIndex) yield { range: [lineStart + startIndex, lineStart + end], labels };
+      if (labels.length) yield { range: [lineStart + startIndex, lineStart + endIndex], labels };
     }
     lineStart += line.length + 1;
   }

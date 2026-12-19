@@ -79,5 +79,7 @@ describes what a `.caret` file contains.
 
 ## Colors
 
-The package includes a TextMate grammar that colors `.caret` files. To use it, such as in a VS Code extension, load
-`@streetsidesoftware/caret-annotations/caret.tmLanguage.json`. Its scope name is `text.caret`.
+The package includes a TextMate grammar that colors `.caret` files. Its scope name is `text.caret`.
+
+Import it as `@streetsidesoftware/caret-annotations/caret.tmLanguage.json`. A VS Code extension needs the path of the
+file instead, relative to the extension.
