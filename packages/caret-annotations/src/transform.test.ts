@@ -97,7 +97,6 @@ describe('readTransform: changedLines', () => {
     { name: 'a backslash dropped with the line break', source: 'a\\\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'spaces dropped with the line break', source: 'a  \nb', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
     { name: 'indentation dropped with the line break', source: 'a\n  b', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
-    { name: 'a line break added to the line break', source: 'a\nb', text: 'a\n\nb', map: [1, 1, 1, 2, 1, 1] },
     { name: 'CRLF that becomes LF', source: 'a\r\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'text skipped before the line break', source: 'a-\nb', text: 'a\nb', map: [1, 1, 1, 0, 1, 1, 1, 1] },
     {

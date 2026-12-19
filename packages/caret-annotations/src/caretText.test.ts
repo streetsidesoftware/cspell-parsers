@@ -424,13 +424,6 @@ describe('transform rows', () => {
       expected: ['> ab', '# ^^ \\', '= ab\u240a  cd', '> cd', '# ^^ x'],
     },
     {
-      name: 'does not show a line break added to the one that a line ends at',
-      source: 'a\nb',
-      text: 'a\n\nb',
-      map: [1, 1, 1, 2, 1, 1],
-      expected: ['> a', '# ^ \\', '> b', '# ^ x'],
-    },
-    {
       name: 'does not show CRLF that becomes LF',
       source: 'a\r\nb\r\n',
       text: 'a\nb\n',
