@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { packageName } from './index.ts';
+import * as api from './index.ts';
 
 describe('index', () => {
-  it('exports the package name', () => {
-    expect(packageName).toBe('@streetsidesoftware/caret-annotations');
+  it('exports only caretText', () => {
+    expect(Object.keys(api)).toEqual(['caretText']);
+  });
+
+  it('exports a working caretText', () => {
+    const annotation: api.Annotation = { range: [0, 1], labels: ['letter'] };
+    const replacements: api.ReplacementMap = new Map([['a', 'b']]);
+    const options: api.CaretTextOptions = { replacements };
+    expect(api.caretText('a', [annotation], options)).toBe('> b\n# ^ letter\n');
   });
 });

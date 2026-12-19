@@ -1,0 +1,98 @@
+/**
+ * The start and end offsets of the text range in UTF-16 code units.
+ *
+ * The end is exclusive.
+ */
+export type TextRange = readonly [start: number, end: number];
+
+/** A piece of the source text, and what to show for it. */
+export interface Annotation {
+  /**
+   * Where the annotation is in the source.
+   */
+  readonly range: TextRange;
+
+  /**
+   * The text the range is transformed into.
+   *
+   * It can be left out when it's the same as the source.
+   */
+  readonly text?: string | undefined;
+
+  /**
+   * How the source maps to the transformed text.
+   *
+   * The values are pairs of lengths in UTF-16 code units: a span of the source, then the span of `text` it becomes.
+   * Source that becomes nothing has `0` as its second length.
+   *
+   * A `0, 0` pair says that the next pair isn't a copy of the source, even when its two lengths are equal.
+   *
+   * The last pair can be left out when it copies the rest of the range.
+   *
+   * Without a map, the whole range becomes the whole text.
+   */
+  readonly map?: readonly number[] | undefined;
+
+  /** What the text is, shown after the marks in the order given. */
+  readonly labels: readonly string[];
+
+  /** Anything else to show, as `name: value` rows below the labels. */
+  readonly attributes?: Readonly<Record<string, string>> | undefined;
+}
+
+/**
+ * Chooses how characters are shown.
+ *
+ * Any object with a `get` method works, such as a `Map`.
+ */
+export interface ReplacementMap {
+  /**
+   * Returns what to show for the character, or `undefined` for the standard replacement.
+   *
+   * The character is a single code point.
+   */
+  get(char: string): string | undefined;
+}
+
+/** The options of `caretText`. */
+export interface CaretTextOptions {
+  /**
+   * The number of lines that were left out before the source.
+   *
+   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
+   *
+   * @default 0
+   */
+  omittedLinesBefore?: number | undefined;
+
+  /**
+   * Text to write before the snapshot, such as the path of the source.
+   *
+   * Each line of it becomes a `//` comment.
+   */
+  header?: string | undefined;
+
+  /**
+   * The number of columns between tab stops.
+   *
+   * @default 4
+   */
+  tabWidth?: number | undefined;
+
+  /**
+   * Omit the source lines that have no annotations.
+   *
+   * @default true
+   */
+  collapse?: boolean | undefined;
+
+  /**
+   * The number of lines to keep before and after each annotated line when collapsing.
+   *
+   * @default 1
+   */
+  contextLines?: number | undefined;
+
+  /** Characters to show differently from the standard, such as a no-break space to make visible. */
+  replacements?: ReplacementMap | undefined;
+}
