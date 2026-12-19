@@ -26,7 +26,7 @@ Many questions are settled by what cspell fixes, or by what this repo already de
 - **cspell's rules:** how parsers are registered, named, and chosen, and what a parser is told. See
   [How cspell uses plugins and parsers](./guides/plugin-author-guide.md#how-cspell-uses-plugins-and-parsers).
 - **The design principles:** judge everything by the config a user writes, and change only what the user names. See
-  [the design principles](./ADRs/plugin-customization/0001-design-principles.md).
+  the [plugin author guide](./guides/plugin-author-guide.md).
 
 ### The approach
 

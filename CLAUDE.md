@@ -41,8 +41,15 @@ After pushing more commits to an already-open PR, re-check that its body still m
 An operation changes only what its caller targets or names. Don't add hidden side effects to avoid repetition
 or to keep data normalized. A convenience method is built from the explicit steps a user would write, minus any
 step that touches something the user didn't name. Where that leaves overlap, rely on order (for example, the
-last parser wins) rather than changing other entries. See
-`docs/ADRs/plugin-customization/0001-design-principles.md`.
+last parser wins) rather than changing other entries.
+
+## Designing a feature
+
+A feature with more than one reasonable answer is worth designing first, in a design document. `docs/feature-design.md` says when
+to write one, what goes in it, and where it lives. Use the `feature-design` skill to work one out with the user.
+
+When you write code for a feature that has a design, don't edit the design along the way: small edits made to fit the code
+make it hard to read as a whole. List what you find in its working notes instead.
 
 ## Code style
 
@@ -77,7 +84,7 @@ live in `src/parsers.ts`. `packages/parser-example` is kept as a minimal referen
 trivial parser, but bring it in line with the shape below if it needs `scope` or more tags).
 
 The plugin is the only way to reach a parser (`plugin.getParser(name)`); no package publishes a `./parser`
-subpath. See `docs/ADRs/typescript-parser-split/0005-plugin-only-entry-point.md`. Every package publishes three
+subpath. Every package publishes three
 entry points, each its own file under `src/` and its own subpath in `package.json`'s `exports`: `.`
 (`src/index.ts`), `./plugin`, and `./recommended`. The TypeScript tree-sitter packages (`parser-typescript`,
 `parser-typescript-tree-sitter`, `parser-typescript-tree-sitter-wasm`) also publish `./tags`.
