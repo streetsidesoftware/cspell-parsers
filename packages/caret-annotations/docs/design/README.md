@@ -131,8 +131,8 @@ never moves it.
   the right, which source lines stay out of. So one number says how wide the output is.
 - **Labels and attributes stay together.** When one of them doesn't fit next to the marks, they all go below, lined up
   with the marks. Each stays under the text it describes.
-- **Every part has some text.** When nothing else fits, such as after very deep indentation, a row is wider than the
-  width. A row that's too wide is easier to read than one without text.
+- **Every piece of a wrapped line has some text.** When nothing else fits, such as after very deep indentation, a
+  row is wider than the width. A row that's too wide is easier to read than one without text.
 
 ## Collapsing
 

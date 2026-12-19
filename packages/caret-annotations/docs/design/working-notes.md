@@ -124,7 +124,7 @@ interface Annotation {
 - **Names:** an option that enables something starts with `show` or `use`, so it reads as a statement. `collapse` is a
   verb already. Where a number can disable something, 0 does.
 - **Repeated source lines:** with 1, every annotation has the source line above it. When the line is wrapped, only the
-  part above is repeated.
+  piece above is repeated.
 - **Mask:** whitespace gets a `-` only when the text on both sides of it has one. So indentation stays blank, and a
   dropped sentence is one solid run.
 - **Label margin:** a source line always leaves the 2 columns that a ` \` needs, even with a smaller margin.

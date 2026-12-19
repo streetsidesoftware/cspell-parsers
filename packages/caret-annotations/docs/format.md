@@ -233,7 +233,7 @@ around a string. Here, the parser dropped the link's punctuation and the last wo
 
 ## Long lines
 
-A long source line can be split into parts. Each part after the first starts with `|`, and has its own marks. When
+A long source line can be split into pieces. Each piece after the first starts with `|`, and has its own marks. When
 the labels and attributes don't all fit next to the marks, they're all below them. A long label is split with a `\`:
 
 ```text
