@@ -16,7 +16,8 @@ export interface SegmentRow {
    * A marker belongs to the last line it omits. That's -1 when it only stands for lines before the source.
    */
   lineIndex: number;
-  isSourceLine: boolean;
+  /** Only the first row of a source line gets its line number. */
+  hasLineNumber: boolean;
 }
 
 /** Writes the source lines of a segment and the rows under them, with a marker in place of each run of omitted lines. */
@@ -24,14 +25,14 @@ export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: Collaps
   const { collapse, contextLines, omittedLinesBefore } = settings;
   /** The number of omitted lines that no marker stands for yet. */
   let omittedCount = omittedLinesBefore;
-  /** The rows of the last lines without annotations, which are context if an annotated line follows. */
+  /** The rows of the last lines without marks, which are context if a line with marks follows. */
   let possibleContext: SegmentRow[][] = [];
   let contextLinesLeft = 0;
   let lineIndex = -1;
 
-  for (const { sourceRow, rows, hasMarks } of lines) {
+  for (const { rows, hasMarks } of lines) {
     ++lineIndex;
-    const lineRows = rowsOfLine(sourceRow, rows, lineIndex);
+    const lineRows = rowsOfLine(rows, lineIndex);
     if (collapse && !hasMarks && contextLinesLeft === 0) {
       possibleContext.push(lineRows);
       // One more than the context is kept, since a run of one line is shown.
@@ -52,13 +53,12 @@ export function* collapseLines(lines: Iterable<AnnotatedLine>, settings: Collaps
   yield* writeUnannotatedLines(omittedCount, possibleContext, 0, lineIndex + 1);
 }
 
-function rowsOfLine(sourceRow: string, rows: string[], lineIndex: number): SegmentRow[] {
-  const otherRows = rows.map((text) => ({ text, lineIndex, isSourceLine: false }));
-  return [{ text: sourceRow, lineIndex, isSourceLine: true }, ...otherRows];
+function rowsOfLine(rows: string[], lineIndex: number): SegmentRow[] {
+  return rows.map((text, index) => ({ text, lineIndex, hasLineNumber: index === 0 }));
 }
 
 /**
- * Writes a run of lines without annotations.
+ * Writes a run of lines without marks.
  *
  * A marker for the omitted lines comes first, then the lines that are shown.
  *
@@ -77,7 +77,7 @@ function* writeUnannotatedLines(
   const shownLines = isSingleLineShown ? possibleContext : possibleContext.slice(excessCount);
   if (markerLineCount > 0 && !isSingleLineShown) {
     const text = `@@ ${markerLineCount} ${markerLineCount === 1 ? 'line' : 'lines'} @@`;
-    yield { text, lineIndex: stopIndex - shownLines.length - 1, isSourceLine: false };
+    yield { text, lineIndex: stopIndex - shownLines.length - 1, hasLineNumber: false };
   }
   for (const rows of shownLines) yield* rows;
 }

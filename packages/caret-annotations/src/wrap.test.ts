@@ -24,6 +24,8 @@ describe('wrapText', () => {
     { name: 'after punctuation', text: 'one,two.three', width: 9, expected: ['one,two.', 'three'] },
     { name: 'after a symbol', text: 'one+two', width: 6, expected: ['one+', 'two'] },
     { name: 'after a symbol outside the BMP', text: 'a\u{1f600}bcd', width: 4, expected: ['a\u{1f600}', 'bcd'] },
+    { name: 'after punctuation at the start', text: '-12345678', width: 4, expected: ['-', '1234', '5678'] },
+    { name: 'zero-width characters at the end', text: 'ab\ufeff\ufeff', width: 3, expected: ['ab\ufeff', '\ufeff'] },
     { name: 'inside a word', text: 'abcdefgh', width: 3, expected: ['abc', 'def', 'gh'] },
     {
       name: 'without splitting a surrogate pair',
@@ -43,7 +45,7 @@ describe('wrapText', () => {
     { name: 'nothing for whitespace at the end', text: 'abc     ', width: 3, expected: ['abc     '] },
     { name: 'by the width of a tab', text: 'a\tb c', width: 5, expected: ['a\tb', ' c'] },
   ])('splits $name', ({ text, width, expected }) => {
-    const parts = wrapText(text, renderText(text, 0, settings).columns, width);
+    const parts = wrapText(text, renderText(text, 0, settings), width);
     assert.deepEqual(
       parts.map(([start, end]) => text.slice(start, end)),
       expected,
@@ -62,6 +64,12 @@ describe('wrapLabel', () => {
     },
     { name: 'anywhere without a dot', text: 'abcdefgh', width: 5, expected: ['abcd', 'ef', 'gh'] },
     { name: 'without splitting a surrogate pair', text: 'ab\u{20000}cd', width: 4, expected: ['ab\u{20000}', 'cd'] },
+    {
+      name: 'without splitting a letter from its accent',
+      text: '1234o\u0301567',
+      width: 6,
+      expected: ['1234', 'o\u03015', '67'],
+    },
   ])('splits $name', ({ text, width, expected }) => {
     const parts = wrapLabel(text, renderText(text, 0, settings).columns, width, 2);
     assert.deepEqual(

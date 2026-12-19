@@ -676,7 +676,7 @@ describe('`=` rows', () => {
     );
   });
 
-  test('does not split a pair marked as changed', () => {
+  test('does not split a pair marked as transformed', () => {
     const source = 'ab\ncd';
     const details = { text: 'AB\nCD', map: [5, 5] };
     const split = mark(source, source, 'text', details);
@@ -964,7 +964,7 @@ describe('`=` rows', () => {
       `,
     },
     {
-      name: 'shows a line in a pair marked as changed, together with its line break',
+      name: 'shows a line in a pair marked as transformed, together with its line break',
       source: 'one  \n',
       text: 'one  \n',
       map: [0, 0, 6, 6],
@@ -990,7 +990,7 @@ describe('`=` rows', () => {
       `,
     },
     {
-      name: 'shows a dropped character before an unchanged pair marked as changed',
+      name: 'shows a dropped character before an equal pair marked as transformed',
       source: unindent`\
         a-b
         c`,
@@ -1048,6 +1048,11 @@ describe('`=` rows', () => {
 });
 
 describe('labels and attributes', () => {
+  test('writes more annotations on a line than a call can have arguments', () => {
+    const annotations = Array.from({ length: 200_000 }, () => ({ range: [0, 1], labels: ['x'] }) satisfies Annotation);
+    assert.equal(caretText('a', annotations), '> a\n' + '# ^ x\n'.repeat(annotations.length));
+  });
+
   test('writes labels and attributes in the order given', () => {
     const annotation: Annotation = { range: [1, 2], labels: ['b', 'a'], attributes: { z: '1', a: '2' } };
     assert.equal(
@@ -1471,9 +1476,9 @@ describe('repeated source lines', () => {
   });
 
   test('keeps the rows of an annotation together', () => {
-    const changed = { ...annotations[0], text: 'A', attributes: { name: 'value' } };
+    const transformed = { ...annotations[0], text: 'A', attributes: { name: 'value' } };
     assert.equal(
-      caretText(source, [changed, annotations[1]], { repeatSourceAfter: 1 }),
+      caretText(source, [transformed, annotations[1]], { repeatSourceAfter: 1 }),
       unindent`\
         > abcd
         # ^ a
@@ -1652,10 +1657,10 @@ describe('wrapping', () => {
     );
   });
 
-  test('changed text, with the whole width of the screen', () => {
-    const changed = { text: 'comment, which is now a longer text' };
+  test('transformed text, with the whole width of the screen', () => {
+    const transformed = { text: 'comment, which is now a longer text' };
     assert.equal(
-      caretText(source, [mark(source, 'comment', 'text', changed)], options),
+      caretText(source, [mark(source, 'comment', 'text', transformed)], options),
       unindent`\
         > Read every comment
         #            ^^^^^^^ text
@@ -1693,6 +1698,31 @@ describe('wrapping', () => {
         |  and string in it.
         # ----        ------
         #      ^^^^^^ c
+      `,
+    );
+  });
+
+  test('whitespace at the end that a replacement makes visible', () => {
+    const replacements = new Map([[' ', '\u00b7']]);
+    assert.equal(
+      caretText('abc' + ' '.repeat(30), [], { ...options, collapse: false, replacements }),
+      unindent`\
+        > abc
+        | ··················
+        | ············
+      `,
+    );
+  });
+
+  test('room for the continuation of an annotation without room for labels', () => {
+    const text = 'abcdefghij abcdefgh abcdefghij';
+    assert.equal(
+      caretText(text, [{ range: [0, text.length], labels: ['x'] }], { wrap: true, screenWidth: 23, labelWidth: 0 }),
+      unindent`\
+        > abcdefghij abcdefgh
+        # ^^^^^^^^^^^^^^^^^^^ \\
+        |  abcdefghij
+        # ^^^^^^^^^^^ x
       `,
     );
   });

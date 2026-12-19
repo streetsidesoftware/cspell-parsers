@@ -11,7 +11,11 @@ import { wrapLabel, wrapText } from './wrap.ts';
 /** The width of a prefix and the space after it. */
 const prefixWidth = 2;
 
+/** How far the rows that continue a label are indented. */
 const labelIndent = 2;
+
+/** The width of the ` \` that follows the marks of an annotation that continues. */
+const continuationWidth = 2;
 
 export interface AnnotateSettings extends RenderSettings {
   /** The number of annotations after which the source line is repeated, or 0 for never. */
@@ -25,11 +29,9 @@ export interface AnnotateSettings extends RenderSettings {
   marginWidth: (lineIndex: number) => number;
 }
 
-/** A source line as it's written, with the rows under it. */
+/** A source line as it's written. */
 export interface AnnotatedLine {
-  /** The whole line, or its first part when the line is wrapped. */
-  sourceRow: string;
-  /** The rows under `sourceRow`, the other parts of a wrapped line included. */
+  /** The source line, then the rows under it. When the line is wrapped, its other parts are among them. */
   rows: string[];
   /** Whether any row has marks, for an annotation or the mask. */
   hasMarks: boolean;
@@ -42,12 +44,14 @@ interface OpenAnnotation extends Transform {
   range: TextRange;
   /** How many of `emittedRanges` end before the text being marked. */
   passedRangeCount: number;
-  /** How many of `changedLines` are written already. */
-  writtenLineCount: number;
+  /** How many of `transformedLines` are written already. */
+  writtenTransformedLineCount: number;
 }
 
 /** A source line, or a part of a wrapped one, with what's needed to place rows under it. */
 interface RenderedLine extends Line {
+  /** The start of the next line, or of the next part of the same line. */
+  nextLineStart: number;
   /** The text as it's shown. */
   text: string;
   /** The column of each code unit of the line, and of its end. */
@@ -73,11 +77,12 @@ export function* annotateLines(
   let lineIndex = 0;
 
   for (const sourceLine of splitLines(source)) {
-    const rowWidth = rowWidthOf(lineIndex++, settings);
+    const rowWidth = rowWidthOf(lineIndex, settings);
+    ++lineIndex;
     const line = renderLine(source, sourceLine, settings);
 
     while (!nextAnnotation.done && (line.isLastLine || nextAnnotation.value.range[0] < line.nextLineStart)) {
-      openAnnotations.push(openAnnotation(source, nextAnnotation.value));
+      openAnnotations.push(toOpenAnnotation(source, nextAnnotation.value));
       nextAnnotation = annotationReader.next();
     }
 
@@ -86,14 +91,15 @@ export function* annotateLines(
     let hasMarks = false;
 
     for (const part of lineParts(source, line, rowWidth, settings)) {
-      const partRows = [...maskRow(mask, line, part), ...rowsUnder(openAnnotations, part, rowWidth, settings)];
-      rows.push(formatRow(rows.length ? '|' : '>', 0, part.text), ...partRows);
-      hasMarks ||= partRows.length > 0;
+      rows.push(formatRow(rows.length ? '|' : '>', 0, part.text));
+      const rowCount = rows.length;
+      for (const row of maskRow(mask, line, part)) rows.push(row);
+      for (const row of rowsUnder(openAnnotations, part, rowWidth, settings)) rows.push(row);
+      hasMarks ||= rows.length > rowCount;
       openAnnotations = openAnnotations.filter((opened) => startsAfter(opened, part) || !endsOnLine(opened, part));
     }
 
-    const [firstRow, ...otherRows] = rows;
-    yield { sourceRow: firstRow, rows: otherRows, hasMarks };
+    yield { rows, hasMarks };
   }
 }
 
@@ -123,12 +129,18 @@ function* lineParts(
   rowWidth: number,
   settings: AnnotateSettings,
 ): Generator<RenderedLine> {
-  if (!rowWidth) return yield line;
+  if (!rowWidth) {
+    yield line;
+    return;
+  }
 
   const lineStart = line.range[0];
   const sourceText = source.slice(...line.range);
-  const parts = wrapText(sourceText, line.columns, rowWidth - settings.labelWidth);
-  if (parts.length === 1) return yield line;
+  const parts = wrapText(sourceText, line, rowWidth - Math.max(settings.labelWidth, continuationWidth));
+  if (parts.length === 1) {
+    yield line;
+    return;
+  }
 
   for (const [start, end] of parts) {
     const startColumn = line.columns[start];
@@ -189,7 +201,7 @@ function* maskRow(mask: boolean[], line: RenderedLine, part: RenderedLine): Gene
   if (marks.trim()) yield formatRow('#', 0, marks);
 }
 
-function openAnnotation(source: string, annotation: Annotation): OpenAnnotation {
+function toOpenAnnotation(source: string, annotation: Annotation): OpenAnnotation {
   const [start, rangeEnd] = annotation.range;
   let end = rangeEnd;
   if (end > start && source[end - 1] === '\r' && source[end] === '\n') --end;
@@ -198,7 +210,7 @@ function openAnnotation(source: string, annotation: Annotation): OpenAnnotation 
     if (end > start && source[end - 1] === '\r') --end;
   }
   const transform = readTransform(source, annotation);
-  return { annotation, range: [start, end], ...transform, passedRangeCount: 0, writtenLineCount: 0 };
+  return { annotation, range: [start, end], ...transform, passedRangeCount: 0, writtenTransformedLineCount: 0 };
 }
 
 function* annotationRows(
@@ -238,24 +250,33 @@ function* labelAndAttributeRows(
   rowWidth: number,
   settings: RenderSettings,
 ): Generator<string> {
-  const labels = annotation.labels;
+  const { labels } = annotation;
   const attributes = Object.entries(annotation.attributes ?? {});
-  const labelAndAttributeTexts = [labels.join(' '), ...attributes.map(([name, value]) => `${name}: ${value}`)];
   const labelColumn = column + marks.length + 1;
+  const shownLabels = renderJoined(labels, ' ', settings);
+  const shownAttributes = attributes.map((attribute) => renderJoined(attribute, ': ', settings));
 
-  if (rowWidth && labelAndAttributeTexts.some((text) => labelColumn + countColumns(text, settings) > rowWidth)) {
+  if (rowWidth && [shownLabels, ...shownAttributes].some(({ width }) => labelColumn + width > rowWidth)) {
+    const texts = [...labels, ...attributes.map((attribute) => attribute.join(': '))];
     yield formatRow('#', column, marks);
-    for (const text of [...labels, ...labelAndAttributeTexts.slice(1)]) {
-      yield* wrappedLabelRows(text, column, rowWidth, settings);
-    }
+    for (const text of texts) yield* wrappedLabelRows(text, column, rowWidth, settings);
     return;
   }
 
-  const shownLabels = labels.map((label) => renderLabel(label, settings));
-  yield formatRow('#', column, `${marks} ${shownLabels.join(' ')}`);
-  for (const [name, value] of attributes) {
-    yield formatRow('#', labelColumn, `${renderLabel(name, settings)}: ${renderLabel(value, settings)}`);
+  yield formatRow('#', column, `${marks} ${shownLabels.text}`);
+  for (const { text } of shownAttributes) yield formatRow('#', labelColumn, text);
+}
+
+/** Renders each text on its own, then joins them. */
+function renderJoined(texts: readonly string[], separator: string, settings: RenderSettings) {
+  const shownTexts: string[] = [];
+  let width = separator.length * Math.max(texts.length - 1, 0);
+  for (const text of texts) {
+    const rendered = renderText(text, 0, settings);
+    shownTexts.push(rendered.text);
+    width += rendered.columns[text.length];
   }
+  return { text: shownTexts.join(separator), width };
 }
 
 /** Writes a label or an attribute, with a `\` at the end of each row that continues. */
@@ -272,15 +293,6 @@ function* wrappedLabelRows(
   }
 }
 
-/** Renders a label, or the name or value of an attribute. */
-function renderLabel(text: string, settings: RenderSettings): string {
-  return renderText(text, 0, settings).text;
-}
-
-function countColumns(text: string, settings: RenderSettings): number {
-  return renderText(text, 0, settings).columns[text.length];
-}
-
 /**
  * Writes the transformed lines that aren't written yet and start before `stopOffset` in the source.
  *
@@ -293,16 +305,16 @@ function* transformRows(
   rowWidth: number,
   settings: RenderSettings,
 ): Generator<string> {
-  const { changedLines } = opened;
-  while (opened.writtenLineCount < changedLines.length) {
-    const { sourceStart, text } = changedLines[opened.writtenLineCount];
+  const { transformedLines } = opened;
+  while (opened.writtenTransformedLineCount < transformedLines.length) {
+    const { sourceStart, text } = transformedLines[opened.writtenTransformedLineCount];
     if (stopOffset !== undefined && sourceStart >= stopOffset) return;
-    const { columns } = renderText(text, column, settings);
-    const parts = rowWidth ? wrapText(text, columns, rowWidth - column) : [[0, text.length]];
+    const rendered = renderText(text, column, settings);
+    const parts = rowWidth ? wrapText(text, rendered, rowWidth - column) : [[0, text.length]];
     for (const [start, end] of parts) {
-      yield formatRow('=', column, renderText(text.slice(start, end), columns[start], settings).text);
+      yield formatRow('=', column, renderText(text.slice(start, end), rendered.columns[start], settings).text);
     }
-    ++opened.writtenLineCount;
+    ++opened.writtenTransformedLineCount;
   }
 }
 

@@ -19,9 +19,9 @@ const settings = {
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { sourceRow: '> a', rows: [], hasMarks: false },
-      { sourceRow: '>', rows: [], hasMarks: false },
-      { sourceRow: '> b', rows: [], hasMarks: false },
+      { rows: ['> a'], hasMarks: false },
+      { rows: ['>'], hasMarks: false },
+      { rows: ['> b'], hasMarks: false },
     ]);
   });
 
@@ -118,7 +118,7 @@ describe('annotateLines', () => {
     assert.deepEqual(rowsOf('ab', annotations), [['#  ^ second', '=  B', '# ^^ first']]);
   });
 
-  test('puts each changed line under the line where it starts', () => {
+  test('puts each transformed line under the line where it starts', () => {
     const annotation: Annotation = {
       range: [0, 8],
       text: 'A\nb\nC',
@@ -133,7 +133,7 @@ describe('annotateLines', () => {
     assert.deepEqual(rowsOf('"\na"', [annotation]), [['# - \\'], ['# ^- x', '=  a']]);
   });
 
-  test('writes every changed line that waited for a caret', () => {
+  test('writes every transformed line that waited for a caret', () => {
     const map = [1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1];
     const annotation: Annotation = { range: [0, 5], text: '_\nB', map, labels: ['x'] };
     assert.deepEqual(rowsOf('"\n"\nb', [annotation]), [['# - \\'], ['# - \\'], ['# ^ x', '= _', '= B']]);
@@ -167,8 +167,9 @@ function annotate(source: string, annotations: Annotation[]) {
   return [...annotateLines(source, annotations, settings)];
 }
 
+/** Returns the rows under each source line. */
 function rowsOf(source: string, annotations: Annotation[]): string[][] {
-  return annotate(source, annotations).map(({ rows }) => rows);
+  return annotate(source, annotations).map(({ rows }) => rows.slice(1));
 }
 
 function* recordReads(annotations: Annotation[], read: string[]): Generator<Annotation> {

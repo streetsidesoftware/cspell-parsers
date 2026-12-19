@@ -72,13 +72,13 @@ Sort the annotations by where they start. The rows under a line are in the order
 | `startLineNumberingAt`  |         | The line number of the first line. By default, one more than `omittedLinesBefore`.     |
 | `showLineNumbers`       | `false` | Show the line number of each source line.                                              |
 | `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.             |
-| `collapse`              | `true`  | Omit the source lines that have no annotations.                                        |
-| `contextLines`          | `1`     | The number of lines to keep around each annotated line when collapsing.                |
+| `collapse`              | `true`  | Omit the source lines that have no marks under them.                                   |
+| `contextLines`          | `1`     | The number of lines to keep around each line with marks when collapsing.               |
 | `repeatSourceAfter`     | `0`     | Write the source line again after this many annotations, when more follow. `0` is off. |
 | `mask`                  | `false` | Show which text no annotation emits, as a row of `-` under the source line.            |
-| `wrap`                  | `false` | Split the lines, labels and transformed text that are too wide for `screenWidth`.      |
+| `wrap`                  | `false` | Split the rows that are too wide for `screenWidth`.                                    |
 | `screenWidth`           | `120`   | The number of columns that a row can take when wrapping, with its line number.         |
-| `labelWidth`            | `40`    | The number of columns of `screenWidth` to keep free for labels.                        |
+| `labelWidth`            | `40`    | The columns of `screenWidth` that source lines leave free for labels when wrapping.    |
 | `tabWidth`              | `4`     | The number of columns between tab stops.                                               |
 | `replacements`          |         | A `Map` from a character to what to show for it, in place of the standard one.         |
 

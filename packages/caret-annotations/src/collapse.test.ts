@@ -106,7 +106,7 @@ describe('collapseLines', () => {
     },
   ])('gives the line of $name', ({ lines, settings, expected }) => {
     const rows = [...collapseLines(annotatedLines(lines), { ...defaults, ...settings })];
-    assert.equal(rows.map((row) => `${row.lineIndex}${row.isSourceLine ? '>' : ''}`).join(','), expected);
+    assert.equal(rows.map((row) => `${row.lineIndex}${row.hasLineNumber ? '>' : ''}`).join(','), expected);
   });
 
   test('writes a line and its rows before it reads the next line', () => {
@@ -123,13 +123,13 @@ describe('collapseLines', () => {
 function annotatedLines(letters: string): AnnotatedLine[] {
   return [...letters].map((letter) => {
     const hasMarks = /[A-Z]/.test(letter);
-    return { sourceRow: letter, rows: hasMarks ? [`# ${letter}`] : [], hasMarks };
+    return { rows: hasMarks ? [letter, `# ${letter}`] : [letter], hasMarks };
   });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.sourceRow);
+    read.push(line.rows[0]);
     yield line;
   }
 }

@@ -41,7 +41,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   return segment;
 
   function margin(row: SegmentRow): string {
-    const lineNumber = row.isSourceLine ? String(startLineNumberingAt + row.lineIndex) : '';
+    const lineNumber = row.hasLineNumber ? String(startLineNumberingAt + row.lineIndex) : '';
     return lineNumber.padStart(marginDigitsAt(row.lineIndex)) + ' ';
   }
 

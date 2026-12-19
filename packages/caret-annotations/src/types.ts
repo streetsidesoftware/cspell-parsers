@@ -105,14 +105,14 @@ export interface CaretTextOptions {
   lineNumberMarginWidth?: number | undefined;
 
   /**
-   * Omit the source lines that have no annotations.
+   * Omit the source lines that have no marks under them.
    *
    * @default true
    */
   collapse?: boolean | undefined;
 
   /**
-   * The number of lines to keep before and after each annotated line when collapsing.
+   * The number of lines to keep before and after each line with marks when collapsing.
    *
    * @default 1
    */
@@ -139,21 +139,27 @@ export interface CaretTextOptions {
   mask?: boolean | undefined;
 
   /**
-   * Split the source lines, labels and transformed text that are too wide for `screenWidth`.
+   * Split the rows that are too wide for `screenWidth`.
+   *
+   * Source lines split earlier, to leave `labelWidth` free.
    *
    * @default false
    */
   wrap?: boolean | undefined;
 
   /**
-   * The number of columns that a row can take when wrapping, with its line number.
+   * The number of columns that a row can take, with its line number.
+   *
+   * It only has an effect when `wrap` is enabled.
    *
    * @default 120
    */
   screenWidth?: number | undefined;
 
   /**
-   * The number of columns of `screenWidth` to keep free for labels.
+   * The number of columns of `screenWidth` that source lines leave free for labels.
+   *
+   * It only has an effect when `wrap` is enabled.
    *
    * @default 40
    */

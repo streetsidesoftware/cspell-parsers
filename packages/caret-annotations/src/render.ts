@@ -5,7 +5,7 @@ export interface RenderSettings {
   replacements: ReplacementMap | undefined;
 }
 
-interface RenderedText {
+export interface RenderedText {
   text: string;
   /** The column of each UTF-16 code unit of the original, and of its end. */
   columns: number[];
