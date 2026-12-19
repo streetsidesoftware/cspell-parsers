@@ -96,7 +96,8 @@ describe('rendered offsets', () => {
     assert.deepEqual(shownCodeUnits(rendered), expected);
   });
 
-  function shownCodeUnits({ text, offsets }: RenderedText): string[] {
+  function shownCodeUnits(rendered: RenderedText): string[] {
+    const { text, offsets } = rendered;
     return offsets.slice(1).map((end, index) => text.slice(offsets[index], end));
   }
 });

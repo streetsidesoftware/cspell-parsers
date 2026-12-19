@@ -59,15 +59,11 @@ interface OpenAnnotation extends Transform {
  *
  * A line that isn't wrapped is a single part.
  */
-interface LinePart {
+interface LinePart extends RenderedText {
   /** The part without the line break. */
   range: TextRange;
   /** The start of the next part, or of the next line after the last part. */
   nextStart: number;
-  /** The text as it's shown. */
-  text: string;
-  /** The column of each code unit of the part, and of its end. */
-  columns: number[];
   /** An annotation ends in this part when its end is at most this offset. */
   maxAnnotationEnd: number;
   /** Whether this is the last part of the last line. */
@@ -125,12 +121,10 @@ function rowWidthOf(lineIndex: number, settings: AnnotateSettings): number {
 
 function renderLine(source: string, line: Line, settings: RenderSettings): LinePart {
   const { range, nextLineStart } = line;
-  const { text, columns } = renderText(source.slice(...range), 0, settings);
   return {
+    ...renderText(source.slice(...range), 0, settings),
     range,
     nextStart: nextLineStart,
-    text,
-    columns,
     maxAnnotationEnd: nextLineStart - 1,
     endsSource: nextLineStart === source.length,
   };
@@ -148,13 +142,14 @@ function* lineParts(source: string, line: LinePart, rowWidth: number, settings: 
 
   for (const [start, end] of parts) {
     const startColumn = line.columns[start];
-    const { text, columns } = renderText(sourceText.slice(start, end), startColumn, settings);
+    const startOffset = line.offsets[start];
     const isEnd = end === sourceText.length;
     yield {
       range: [lineStart + start, lineStart + end],
       nextStart: isEnd ? line.nextStart : lineStart + end,
-      text,
-      columns: columns.map((column) => column - startColumn),
+      text: line.text.slice(startOffset, line.offsets[end]),
+      columns: line.columns.slice(start, end + 1).map((column) => column - startColumn),
+      offsets: line.offsets.slice(start, end + 1).map((offset) => offset - startOffset),
       maxAnnotationEnd: isEnd ? line.maxAnnotationEnd : lineStart + end,
       endsSource: isEnd && line.endsSource,
     };
@@ -261,8 +256,7 @@ function* labelAndAttributeRows(
   const shownLabels = renderJoined(labels, ' ', settings);
   const shownAttributes = attributes.map((attribute) => renderJoined(attribute, ': ', settings));
 
-  const widths = [shownLabels, ...shownAttributes].map(({ columns }) => columns[columns.length - 1]);
-  if (labelColumn + Math.max(...widths) > rowWidth) {
+  if ([shownLabels, ...shownAttributes].some(({ columns }) => labelColumn + columns[columns.length - 1] > rowWidth)) {
     yield formatRow('#', column, marks);
     for (const label of labels) yield* wrappedLabelRows(label, renderText(label, 0, settings), column, rowWidth);
     for (const [index, attribute] of attributes.entries()) {

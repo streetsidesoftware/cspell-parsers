@@ -1053,6 +1053,12 @@ describe('labels and attributes', () => {
     assert.equal(caret('a', annotations), '> a\n' + '# ^ x\n'.repeat(annotations.length));
   });
 
+  test('writes more attributes than a call can have arguments', () => {
+    const attributes = Object.fromEntries(Array.from({ length: 200_000 }, (_, index) => [`a${index}`, 'x']));
+    const rows = Object.keys(attributes).map((name) => `#   ${name}: x\n`);
+    assert.equal(caret('a', [{ range: [0, 1], labels: ['x'], attributes }]), '> a\n# ^ x\n' + rows.join(''));
+  });
+
   test('writes labels and attributes in the order given', () => {
     const annotation: Annotation = { range: [1, 2], labels: ['b', 'a'], attributes: { z: '1', a: '2' } };
     assert.equal(
