@@ -91,16 +91,13 @@ interface Placement {
   omittedLinesBefore?: number;
 }
 
+interface CaretTextOptions extends Options, Placement {
+  /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
+  header?: string;
+}
+
 /** Returns the snapshot of one piece of source text. */
-function caretText(
-  source: string,
-  annotations: Iterable<Annotation>,
-  options?: Options &
-    Placement & {
-      /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
-      header?: string;
-    },
-): string;
+function caretText(source: string, annotations: Iterable<Annotation>, options?: CaretTextOptions): string;
 
 interface Chunk extends Placement {
   source: string;
