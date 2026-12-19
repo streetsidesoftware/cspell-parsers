@@ -13,8 +13,8 @@ interface RenderedText {
 
 const placeholder = '\u25cc';
 
-const regExpMark = /^\p{Mark}$/u;
-const regExpIgnorable = /^\p{Default_Ignorable_Code_Point}$/u;
+const regExpVisibleMark = /^[\p{Mark}--\p{Default_Ignorable_Code_Point}]$/v;
+const regExpIgnorable = /^\p{Default_Ignorable_Code_Point}$/v;
 
 /** Renders text as it's shown in a row, by the rules in "Columns" of the format. */
 export function renderText(text: string, startColumn: number, settings: RenderSettings): RenderedText {
@@ -52,7 +52,7 @@ function standardReplacement(char: string, column: number, tabWidth: number): st
 }
 
 function needsPlaceholder(char: string): boolean {
-  return char > '\u007f' && regExpMark.test(char) && !regExpIgnorable.test(char);
+  return char > '\u007f' && regExpVisibleMark.test(char);
 }
 
 function countCodePoints(text: string): number {
