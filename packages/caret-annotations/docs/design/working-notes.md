@@ -184,7 +184,7 @@ two line options above. The others have no name yet.
 
 ## Not built yet
 
-What the library does for the options that have no code yet. Each part goes once its code exists.
+What the library will do for the options that have no code yet. Each part goes once its code exists.
 
 ### Line numbers
 
@@ -215,7 +215,7 @@ What the library does for the options that have no code yet. Each part goes once
 - If the labels don't all fit next to the marks, they all go below them, one per row, starting at the first mark.
 - A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`, and the rest is
   indented two more columns.
-- A `=` row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
+- An `=` row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
   continuation is another `=` row, starting in the same column.
 
 ## Notes

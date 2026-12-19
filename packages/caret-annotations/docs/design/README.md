@@ -71,7 +71,7 @@ annotation that runs over several lines, or long lines.
 - **Marks cover an annotation's whole range.** Everything inside the range gets the label, so the row shows where the
   annotation starts and ends.
 - **Dashes show what the map skips at either end of a line.** A string's range includes its quotes, but its text
-  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without a `=` row
+  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without an `=` row
   under every string. The same goes for each line of a longer annotation, such as the `*` in a doc comment or the `>` of
   a quote. Only the map decides this, never the characters themselves, so a parser that changes what it skips changes
   the row.

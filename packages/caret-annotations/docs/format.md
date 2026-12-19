@@ -118,7 +118,7 @@ In an annotation of several lines, each changed line can have its own `=` line:
 # ^^^^^^ text
 ```
 
-An annotation over several lines can also become a single line of text. It's shown under the first one:
+An annotation over several lines can also become a single line of text. That text is shown under the first source line:
 
 ```text
 > Read this
