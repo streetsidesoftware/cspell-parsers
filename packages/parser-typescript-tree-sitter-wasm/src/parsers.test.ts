@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { ParsedText } from '@cspell/cspell-types/Parser';
-import type { IParser } from '@internal/utils';
 import { describe, expect, it } from 'vitest';
 
 import { plugin } from './plugin.ts';
@@ -13,27 +12,15 @@ const fixturesDir = join(import.meta.dirname, '../fixtures');
 const parser = plugin.getParser('typescript');
 const parse = parser._parse;
 
-const fileTypeByExtension: Record<string, string> = {
-  '.js': 'javascript',
-  '.jsx': 'javascriptreact',
-  '.ts': 'typescript',
-  '.mts': 'typescript',
-  '.tsx': 'typescriptreact',
-};
-
-/** Returns the parser `recommended` selects for `name`, by its extension. */
-function parserFor(name: string): IParser {
-  const extension = name.slice(name.lastIndexOf('.'));
-  return plugin.getParser(fileTypeByExtension[extension] ?? 'typescript');
-}
-
+/** Reads `fixtures/<parser name>/<file>`. */
 function readFixture(name: string): string {
   return readFileSync(join(fixturesDir, name), 'utf8');
 }
 
+/** Parses the fixture with the parser its folder is named after. */
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parserFor(name).parse(content, `fixtures/${name}`).parsedTexts];
+  return [...plugin.getParser(dirname(name)).parse(content, `fixtures/${name}`).parsedTexts];
 }
 
 function parseWith(fileType: string, content: string, filename: string): ParsedText[] {
@@ -64,16 +51,16 @@ function identifierKind(p: ParsedText): string | undefined {
 
 describe('typescript parser', () => {
   it('preserves the filename and full content on the result', () => {
-    const content = readFixture('tags.ts');
-    const result = parser.parse(content, 'fixtures/tags.ts');
+    const content = readFixture('typescript/tags.ts');
+    const result = parser.parse(content, 'fixtures/typescript/tags.ts');
 
-    expect(result.filename).toBe('fixtures/tags.ts');
+    expect(result.filename).toBe('fixtures/typescript/tags.ts');
     expect(result.content).toBe(content);
   });
 
   describe('tags.ts', () => {
-    const parsedTexts = parseFixture('tags.ts');
-    const content = readFixture('tags.ts');
+    const parsedTexts = parseFixture('typescript/tags.ts');
+    const content = readFixture('typescript/tags.ts');
 
     it('tags single- and double-quoted strings', () => {
       const single = findByRawText(parsedTexts, "'hello'");
@@ -133,7 +120,7 @@ describe('typescript parser', () => {
   });
 
   describe('imports.ts', () => {
-    const parsedTexts = parseFixture('imports.ts');
+    const parsedTexts = parseFixture('typescript/imports.ts');
     const identifiers = parsedTexts.filter((p) => identifierKind(p) !== undefined);
 
     // cspell:ignore expl
@@ -207,8 +194,8 @@ describe('typescript parser', () => {
   });
 
   describe('imports-and-local-variables.mts', () => {
-    const content = readFixture('imports-and-local-variables.mts');
-    const parsedTexts = parseFixture('imports-and-local-variables.mts');
+    const content = readFixture('typescript/imports-and-local-variables.mts');
+    const parsedTexts = parseFixture('typescript/imports-and-local-variables.mts');
     const identifiers = parsedTexts.filter((p) => identifierKind(p) !== undefined);
     const explOccurrences = findAll(identifiers, 'expl')
       .map((p) => p.range[0])
@@ -283,7 +270,7 @@ describe('typescript parser', () => {
   });
 
   describe('module-bindings.ts', () => {
-    const parsedTexts = parseFixture('module-bindings.ts');
+    const parsedTexts = parseFixture('typescript/module-bindings.ts');
     const identifiers = parsedTexts.filter((p) => identifierKind(p) !== undefined);
 
     it('checks a variable bound to a dynamic import(), since the author chose that name', () => {
@@ -304,7 +291,7 @@ describe('typescript parser', () => {
   });
 
   it('parses tsx files and tags jsx text as jsx.text', () => {
-    const parsedTexts = parseFixture('jsx.tsx');
+    const parsedTexts = parseFixture('typescriptreact/jsx.tsx');
 
     expect(find(parsedTexts, 'hello world').tags).toEqual({ jsx: true, 'jsx.text': true });
     expect(find(parsedTexts, 'Greeting').tags).toEqual({ identifier: true, 'identifier.variable': true });
@@ -375,7 +362,7 @@ describe('typescript parser', () => {
 
   describe('tags', () => {
     it('declares every tag the walk can emit', () => {
-      const content = readFixture('tags.ts');
+      const content = readFixture('typescript/tags.ts');
       const parsedTexts = [...parse(content, 'file.ts').parsedTexts];
       const emittedTags = new Set(parsedTexts.flatMap((p) => Object.keys(p.tags ?? {})));
 
@@ -406,14 +393,14 @@ describe('one parser per file type', () => {
   });
 
   it('parses JSX in a .js file with the javascript parser', () => {
-    const parsedTexts = parseFixture('jsx-in.js');
+    const parsedTexts = parseFixture('javascript/jsx-in.js');
 
     expect(find(parsedTexts, 'hello world').tags).toEqual({ jsx: true, 'jsx.text': true });
     expect(find(parsedTexts, 'Greeting').tags).toEqual({ identifier: true, 'identifier.variable': true });
   });
 
   it('parses JSX with the javascriptreact parser', () => {
-    const parsedTexts = parseWith('javascriptreact', readFixture('jsx-in.js'), 'file.jsx');
+    const parsedTexts = parseWith('javascriptreact', readFixture('javascript/jsx-in.js'), 'file.jsx');
     expect(find(parsedTexts, 'hello world').tags).toEqual({ jsx: true, 'jsx.text': true });
   });
 
@@ -437,7 +424,7 @@ describe('one parser per file type', () => {
   });
 
   it('picks the grammar from the parser, not the filename', () => {
-    const content = readFixture('jsx.tsx');
+    const content = readFixture('typescriptreact/jsx.tsx');
     // The typescriptreact parser reads JSX even when the file is named .ts.
     expect(find(parseWith('typescriptreact', content, 'file.ts'), 'hello world').tags).toEqual({
       jsx: true,

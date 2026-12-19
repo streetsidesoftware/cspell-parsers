@@ -1,0 +1,11 @@
+---
+source: jsx-in.js
+parser: javascript
+---
+> export function Greeting() {
+#                 ^^^^^^^^ identifier identifier.variable
+>   return <div>hello world</div>;
+#           ^^^ identifier identifier.variable
+#               ^^^^^^^^^^^ jsx jsx.text
+#                            ^^^ identifier identifier.variable
+> }

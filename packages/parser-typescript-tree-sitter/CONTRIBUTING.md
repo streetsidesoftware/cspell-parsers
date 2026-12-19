@@ -144,11 +144,14 @@ correctly, they just won't shadow an import of the same name).
 ## Testing
 
 - `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
-  embedding source strings inline. `parseFixture` picks the parser by the fixture's extension, the way
-  `recommended` would. A fixture is real, syntactically valid JavaScript or TypeScript content, which
-  makes intent easier to read than an escaped string literal, and lets one fixture back several assertions.
+  embedding source strings inline. Each parser's fixtures are in a folder named after it, and `parseFixture`
+  picks the parser by that folder. A fixture is real, syntactically valid JavaScript or TypeScript content,
+  which makes intent easier to read than an escaped string literal, and lets one fixture back several
+  assertions.
   `fixtures/` is excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes -
   quote style, spacing - are frequently what's being asserted on; don't let a formatter "fix" one.
+- `caretFiles.test.ts` compares what the parsers emit for each fixture with the `.caret` file next to it. After a
+  parser change, build, run `pnpm exec vitest run caretFiles --update`, and review the diff.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). If you change what the parser excludes or
   includes, a fixture assertion can pass while a sample still fails (or vice versa, if a sample happens not
