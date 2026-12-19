@@ -7,7 +7,7 @@ import oniguruma from 'vscode-oniguruma';
 import type { IGrammar } from 'vscode-textmate';
 import textmate from 'vscode-textmate';
 
-import { caretText } from './caretText.ts';
+import { caret } from './caret.ts';
 import type { Annotation } from './types.ts';
 
 const grammarPath = fileURLToPath(new URL('../caret.tmLanguage.json', import.meta.url));
@@ -16,7 +16,7 @@ const fixturePath = fileURLToPath(new URL('../fixtures/grammar/line-kinds.caret'
 test('gives each part of a caret file its scopes', async (t) => {
   const grammar = await loadGrammar();
   const source = readFileSync(fixturePath, 'utf8');
-  const segment = caretText(source, scopeAnnotations(grammar, source), { collapse: false });
+  const segment = caret(source, scopeAnnotations(grammar, source), { collapse: false });
   t.assert.fileSnapshot(segment, `${fixturePath}.caret`, { serializers: [String] });
 });
 

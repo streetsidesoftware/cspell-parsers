@@ -1,4 +1,7 @@
-// component.tsx
+---
+source: component.tsx
+parser: typescript-strings-comments
+---
 > // A tiny component fixture, mostly to exercise the .tsx extension mapping.
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > export function Welcome({ name }: { name: string }) {
