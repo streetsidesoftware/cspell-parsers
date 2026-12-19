@@ -60,62 +60,86 @@ export function* annotateLines(
 function openAnnotation(source: string, annotation: Annotation): OpenAnnotation {
   const [start, rangeEnd] = annotation.range;
   let end = rangeEnd;
-  while (end > start && source[end - 1] === '\n') end -= end - 1 > start && source[end - 2] === '\r' ? 2 : 1;
+  while (end > start && source[end - 1] === '\n') {
+    --end;
+    if (end > start && source[end - 1] === '\r') --end;
+  }
   return { annotation, start, end, ...readTransform(source, annotation), changedLinesWritten: 0 };
 }
 
 function* annotationRows(item: OpenAnnotation, line: PlacedLine, settings: RenderSettings): Generator<string> {
-  const { annotation, start, end } = item;
+  const { start, end } = item;
   const isEmpty = start === end;
   const from = Math.max(start, line.start);
   const to = Math.min(end, line.end);
   if (!isEmpty && from >= to) return;
 
+  const marks = isEmpty ? '^' : marksBetween(item, line, from, to);
   const column = columnAt(line, from);
-  const { marks, firstCaret } = isEmpty ? { marks: '^', firstCaret: 0 } : marksBetween(item, line, from, to);
   const isFinal = endsOnLine(item, line);
-  const labels = isFinal ? annotation.labels.map((label) => renderText(label, 0, settings).text).join(' ') : '\\';
-  yield formatRow('#', column, `${marks} ${labels}`);
 
   if (isFinal) {
-    const labelColumn = column + marks.length + 1;
-    for (const [name, value] of Object.entries(annotation.attributes ?? {})) {
-      const attribute = `${renderText(name, 0, settings).text}: ${renderText(value, 0, settings).text}`;
-      yield formatRow('#', labelColumn, attribute);
-    }
+    yield* labelAndAttributeRows(item.annotation, marks, column, settings);
+  } else {
+    yield formatRow('#', column, `${marks} \\`);
   }
 
   // Without a caret to stand under, transformed text waits for the next line that has one.
+  const firstCaret = marks.indexOf('^');
   if (firstCaret < 0 && !isFinal) return;
-  const textColumn = column + Math.max(firstCaret, 0);
-  for (; item.changedLinesWritten < item.changedLines.length; ++item.changedLinesWritten) {
-    const changed = item.changedLines[item.changedLinesWritten];
-    if (!isFinal && changed.position >= line.next) return;
-    yield formatRow('=', textColumn, renderText(changed.text, textColumn, settings).text);
+  const beforeOffset = isFinal ? Infinity : line.next;
+  yield* transformRows(item, beforeOffset, column + Math.max(firstCaret, 0), settings);
+}
+
+function* labelAndAttributeRows(
+  annotation: Annotation,
+  marks: string,
+  column: number,
+  settings: RenderSettings,
+): Generator<string> {
+  const { labels, attributes = {} } = annotation;
+  const render = (text: string) => renderText(text, 0, settings).text;
+
+  yield formatRow('#', column, `${marks} ${labels.map(render).join(' ')}`);
+
+  const labelColumn = column + marks.length + 1;
+  for (const [name, value] of Object.entries(attributes)) {
+    yield formatRow('#', labelColumn, `${render(name)}: ${render(value)}`);
   }
 }
 
-/** The marks under a part of a line, and the index of the first `^` in them, or -1. */
-function marksBetween(
+/** Writes the transformed lines that start before a source offset and aren't written yet. */
+function* transformRows(
   item: OpenAnnotation,
-  line: PlacedLine,
-  from: number,
-  to: number,
-): { marks: string; firstCaret: number } {
+  beforeOffset: number,
+  column: number,
+  settings: RenderSettings,
+): Generator<string> {
+  const { changedLines } = item;
+  while (item.changedLinesWritten < changedLines.length) {
+    const { position, text } = changedLines[item.changedLinesWritten];
+    if (position >= beforeOffset) return;
+    yield formatRow('=', column, renderText(text, column, settings).text);
+    ++item.changedLinesWritten;
+  }
+}
+
+/** Returns the marks under the part of a line between two source offsets. */
+function marksBetween(item: OpenAnnotation, line: PlacedLine, from: number, to: number): string {
   const emittedFrom = Math.min(Math.max(item.emittedStart, from), to);
   const emittedTo = Math.max(Math.min(item.emittedEnd, to), emittedFrom);
-  const marks =
+  return (
     '-'.repeat(columnAt(line, emittedFrom) - columnAt(line, from)) +
     '^'.repeat(columnAt(line, emittedTo) - columnAt(line, emittedFrom)) +
-    '-'.repeat(columnAt(line, to) - columnAt(line, emittedTo));
-  return { marks, firstCaret: marks.indexOf('^') };
+    '-'.repeat(columnAt(line, to) - columnAt(line, emittedTo))
+  );
 }
 
 function endsOnLine(item: OpenAnnotation, line: PlacedLine): boolean {
   return line.isLast || item.end < line.next;
 }
 
-/** The column of a source offset. An offset in or after the line break is at the end of the line. */
+/** Returns the column of a source offset. An offset in or after the line break is at the end of the line. */
 function columnAt(line: PlacedLine, offset: number): number {
   return line.columns[Math.min(offset, line.end) - line.start];
 }
