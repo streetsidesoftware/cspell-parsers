@@ -16,8 +16,8 @@ work well in a diff. As a snapshot format, it shows how changes to a tool or gra
   text is copied unchanged. A pair of equal lengths maps character by character, unless a `0, 0` pair comes before it.
   All the text of any other pair starts where the pair's source starts.
 - **Emitted:** a source character is emitted when its pair's text span isn't empty.
-- **Skipped:** the characters of a range before its first emitted character, and after its last. If nothing in
-  the range is emitted, every character is skipped. Nothing but the map decides this.
+- **Skipped:** on each source line, the characters of a range before the first one that's emitted, and after the last.
+  If none on the line is emitted, they're all skipped. Nothing but the map decides this.
 
 ## Example
 
@@ -151,6 +151,19 @@ An annotation gets one caret row on each source line its range covers at least o
 
 The map is `1, 0, 3, 3, 8, 1, 1, 0`. The quotes are skipped, and `&eacute;` is one pair that becomes `é`.
 
+A doc comment, where a parser drops the comment's delimiters and the `*` at the start of each line:
+
+```text
+> /**
+# --- \
+>  * one
+# ---^^^ \
+>  * two
+# ---^^^ \
+>  */
+# --- comment.block.doc
+```
+
 Two ranges that overlap:
 
 ```text
@@ -174,10 +187,9 @@ An empty range at the end of a line, where a parser inserts a semicolon:
   starts.
 - Any other line break in the text is shown like other control characters: `␊` for `\n`, and `␍␊` for `\r\n`.
 - A line gets a row only when it differs from its source: the source from the first emitted character it comes from
-  to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
-  ends gets no row. Where the text is split, or its last line break isn't shown, characters dropped next to that source
-  line break count too, whether they're non-emitted or part of the line break's pair. Line breaks, and White_Space at
-  the start or end of a source line, don't count. Skipped characters never count.
+  to the last, including non-emitted characters in between. So a line whose only change is skipped characters gets no
+  row. The line break that a line ends at isn't compared, but the rest of that line break's pair is, other than
+  White_Space.
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from. If the annotation has no `^` there, the row goes under its next source line
   that has one. If there is none, it goes under the annotation's last line, in the column of its first mark.
@@ -201,16 +213,6 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 The second line emits `twice.` unchanged, so it has no row. If a parser joined the two lines, the result is one row,
 `=     cafétwice.`, and no row under the second line.
-
-A parser that drops the `>` of a quote shows the text without it on each later line:
-
-```text
-> > Read this
-#   ^^^^^^^^^ \
-> > twice.
-# ^^^^^^^^ text
-= twice.
-```
 
 A decoded escape gives a line break that the source doesn't have, so the text stays in one row:
 
