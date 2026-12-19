@@ -8,46 +8,65 @@ parser change did.
 This package is private, and only for testing parsers. It's a dev dependency of the repo root, so a parser package uses
 it without adding it to its own `package.json`.
 
-## Write the files
+## Test a parser
 
-Build first, with `pnpm run build`. Then run the command in the parser's package, with the module that exports `plugin`
-and the source files:
+Give each parser its own folder under `fixtures/`. Then put the test in the package's `src/caretFiles.test.ts`, and pass
+the parser and its folder:
 
-```sh
-pnpm exec caret-snapshots dist/plugin.js fixtures/*.php
+```ts
+import { testCaretFiles } from '@internal/caret-snapshots';
+
+import { plugin } from './plugin.ts';
+
+testCaretFiles(plugin.getParser('php-strings-comments'), new URL('../fixtures/php/', import.meta.url));
 ```
 
-It writes each file next to its source: `fixtures/strings.php` gives `fixtures/strings.php.caret`.
+A package with more than one parser has a call for each:
+
+```ts
+testCaretFiles(plugin.getParser('typescript-strings-comments'), new URL('../fixtures/typescript/', import.meta.url));
+testCaretFiles(plugin.getParser('javascript-strings-comments'), new URL('../fixtures/javascript/', import.meta.url));
+```
+
+Each file in the folder gets a test. Its caret file is next to it: `component.jsx` has `component.jsx.caret`. Folders
+inside the folder aren't read.
+
+The tests fail when:
+
+- a caret file doesn't match what the parser emits;
+- a caret file is missing, in CI. On your own machine, the test writes it;
+- a caret file has no source file. Delete it by hand.
+
+## Update the files
+
+After a change to a parser or to the caret format, build and update the files. Then review the diff.
+
+- For every parser, from the repo root:
+
+  ```sh
+  pnpm run build
+  pnpm run caret:update
+  ```
+
+- For one parser, in its package:
+
+  ```sh
+  pnpm exec vitest run --update caretFiles
+  ```
+
+## Write a caret file for any source
+
+Use the command to see what a built plugin emits for any file. It writes the caret file next to the source:
+
+```sh
+pnpm exec caret-snapshots dist/plugin.js path/to/file.php
+```
 
 If the plugin has more than one parser, choose one by name:
 
 ```sh
-pnpm exec caret-snapshots --parser typescript-strings-comments dist/plugin.js fixtures/*.ts
+pnpm exec caret-snapshots --parser typescript-strings-comments dist/plugin.js path/to/file.ts
 ```
-
-Files that end with `.caret` are skipped, so `fixtures/*` works too.
-
-## Check the files in a test
-
-Use `caretSnapshot` to get the same text in a test:
-
-```ts
-import fs from 'node:fs';
-
-import { caretSnapshot } from '@internal/caret-snapshots';
-import { expect, test } from 'vitest';
-
-import { plugin } from './plugin.ts';
-
-const parser = plugin.getParser('php-strings-comments');
-
-test.each(['mixed.php', 'strings.php'])('the caret file of %s', async (name) => {
-  const content = fs.readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
-  await expect(caretSnapshot(parser, content, name)).toMatchFileSnapshot(`../fixtures/${name}.caret`);
-});
-```
-
-The test fails when a stored file doesn't match. Build, run the command, then review the diff.
 
 ## What the files show
 
@@ -55,4 +74,4 @@ The test fails when a stored file doesn't match. Build, run the command, then re
 - **Tags** are the labels. Only the enabled ones are shown.
 - **The scope and the delegate** are attributes, when the parser gives them.
 - **The raw text** isn't shown. The source line above the marks already has it.
-- **The header** is the file's name without its directory, so it's the same on every machine.
+- **The front matter** names the parser and the source. The source has no directory, so it's the same on every machine.

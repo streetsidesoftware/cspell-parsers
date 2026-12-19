@@ -67,7 +67,7 @@ describe('caret-snapshots', () => {
       ['--parser', 'nope', twoParsers, 'src/words.txt'],
       'must name a parser of the plugin: words, numbers.',
     ],
-    ['a module without a plugin', [bin.replace('bin.ts', 'index.ts'), 'src/words.txt'], 'must export `plugin`'],
+    ['a module without a plugin', [bin.replace('bin.ts', 'command.ts'), 'src/words.txt'], 'must export `plugin`'],
     ['no source files', [onePlugin], 'at least one source file'],
     ['a missing plugin module', ['missing.js', 'src/words.txt'], "missing.js'"],
     ['a missing source file', [onePlugin, 'src/words.txt', 'missing.txt'], "missing.txt'"],
