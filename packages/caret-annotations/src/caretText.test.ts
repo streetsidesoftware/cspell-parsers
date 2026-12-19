@@ -1360,6 +1360,26 @@ describe('line numbers', () => {
       `,
     },
     {
+      name: 'in a margin of a given width',
+      options: { lineNumberMarginWidth: 5 },
+      expected: unindent`\
+        // a.md
+            1 > a
+            2 > b
+              # ^ x
+      `,
+    },
+    {
+      name: 'in a narrow margin that widens',
+      options: { lineNumberMarginWidth: 1, startLineNumberingAt: 9 },
+      expected: unindent`\
+        // a.md
+        9 > a
+        10 > b
+           # ^ x
+      `,
+    },
+    {
       name: 'with the margin of the lines left out on their marker',
       options: { omittedLinesBefore: 1233 },
       expected: unindent`\

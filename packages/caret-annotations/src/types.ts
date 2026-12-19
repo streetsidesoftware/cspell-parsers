@@ -80,6 +80,15 @@ export interface CaretTextOptions {
   startLineNumberingAt?: number | undefined;
 
   /**
+   * The number of digits that the margin for line numbers has room for.
+   *
+   * A longer number widens the margin from its line on.
+   *
+   * @default 3
+   */
+  lineNumberMarginWidth?: number | undefined;
+
+  /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *
    * The text can be in any notation, such as YAML.
