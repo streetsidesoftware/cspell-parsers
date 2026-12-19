@@ -1,0 +1,11 @@
+---
+source: unterminated.py
+parser: python-strings-comments
+---
+> closed = "this one is fine"
+#          -^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+> unterminated = '''this triple-quoted string
+#                ---^^^^^^^^^^^^^^^^^^^^^^^^^ \
+> never gets closed before the end of the file
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.tripleQuote
