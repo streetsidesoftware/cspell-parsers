@@ -7,8 +7,8 @@ interface CollapseSettings {
   omittedLinesBefore: number;
 }
 
-/** A row of a segment, without its margin. */
-export interface WrittenRow {
+/** A row of a segment, without its line number margin. */
+export interface SegmentRow {
   text: string;
   /**
    * The index of the source line that the row belongs to.
@@ -16,65 +16,72 @@ export interface WrittenRow {
    * A marker belongs to the last line it omits. That's -1 when it only stands for lines before the source.
    */
   lineIndex: number;
-  isSourceLine: boolean;
+  /** Only the first part of a source line has a line number. */
+  hasLineNumber: boolean;
 }
 
 /** Writes the source lines of a segment and the rows under them, with a marker in place of each run of omitted lines. */
-export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<WrittenRow> {
+export function* segmentRows(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<SegmentRow> {
   const { collapse, contextLines, omittedLinesBefore } = settings;
-  /** Omitted so far, and not written yet. */
-  let omitted = omittedLinesBefore;
-  /** The last lines without rows, which are context if a line with rows follows. */
-  let possibleContext: WrittenRow[] = [];
-  let contextLeft = 0;
+  /** The number of omitted lines that no marker stands for yet. */
+  let omittedCount = omittedLinesBefore;
+  /** What to write for the last lines without marks, which are context if a line with marks follows. */
+  let possibleContext: SegmentRow[][] = [];
+  let contextLinesLeft = 0;
   let lineIndex = -1;
 
-  for (const { sourceLine, rows } of lines) {
+  for (const line of lines) {
+    const { hasMarks } = line;
     ++lineIndex;
-    const sourceRow: WrittenRow = { text: sourceLine, lineIndex, isSourceLine: true };
-    const hasRows = rows.length > 0;
-    if (collapse && !hasRows && contextLeft === 0) {
-      possibleContext.push(sourceRow);
+    const rows = toSegmentRows(line, lineIndex);
+    if (collapse && !hasMarks && contextLinesLeft === 0) {
+      possibleContext.push(rows);
       // One more than the context is kept, since a run of one line is shown.
       if (possibleContext.length > contextLines + 1) {
         possibleContext.shift();
-        ++omitted;
+        ++omittedCount;
       }
       continue;
     }
 
-    yield* writeUnannotatedLines(omitted, possibleContext, contextLines, lineIndex);
-    omitted = 0;
+    yield* writeLinesWithoutMarks(omittedCount, possibleContext, contextLines, lineIndex);
+    omittedCount = 0;
     possibleContext = [];
-    yield sourceRow;
-    for (const text of rows) yield { text, lineIndex, isSourceLine: false };
-    contextLeft = hasRows ? contextLines : contextLeft - 1;
+    yield* rows;
+    contextLinesLeft = hasMarks ? contextLines : contextLinesLeft - 1;
   }
 
-  yield* writeUnannotatedLines(omitted, possibleContext, 0, lineIndex + 1);
+  yield* writeLinesWithoutMarks(omittedCount, possibleContext, 0, lineIndex + 1);
+}
+
+function toSegmentRows(line: AnnotatedLine, lineIndex: number): SegmentRow[] {
+  return line.parts.flatMap((part, partIndex) => [
+    { text: part.text, lineIndex, hasLineNumber: partIndex === 0 },
+    ...part.rows.map((text) => ({ text, lineIndex, hasLineNumber: false })),
+  ]);
 }
 
 /**
- * Writes a run of lines without annotations.
+ * Writes a run of lines without marks.
  *
  * A marker for the omitted lines comes first, then the lines that are shown.
  *
  * The run stops just before the line with the index `stopIndex`.
  */
-function* writeUnannotatedLines(
-  omitted: number,
-  possibleContext: WrittenRow[],
+function* writeLinesWithoutMarks(
+  omittedCount: number,
+  possibleContext: SegmentRow[][],
   contextLines: number,
   stopIndex: number,
-): Generator<WrittenRow> {
-  const extra = Math.max(possibleContext.length - contextLines, 0);
-  const total = omitted + extra;
+): Generator<SegmentRow> {
+  const excessCount = Math.max(possibleContext.length - contextLines, 0);
+  const totalOmittedCount = omittedCount + excessCount;
   // A single line is shown, since a marker wouldn't be shorter. There's nothing to show for a line the caller left out.
-  const isShown = omitted === 0 && extra === 1;
-  const shown = isShown ? possibleContext : possibleContext.slice(extra);
-  if (total > 0 && !isShown) {
-    const text = `@@ ${total} ${total === 1 ? 'line' : 'lines'} @@`;
-    yield { text, lineIndex: stopIndex - shown.length - 1, isSourceLine: false };
+  const isSingleLineShown = omittedCount === 0 && excessCount === 1;
+  const shownLines = isSingleLineShown ? possibleContext : possibleContext.slice(excessCount);
+  if (totalOmittedCount > 0 && !isSingleLineShown) {
+    const text = `@@ ${totalOmittedCount} ${totalOmittedCount === 1 ? 'line' : 'lines'} @@`;
+    yield { text, lineIndex: stopIndex - shownLines.length - 1, hasLineNumber: false };
   }
-  yield* shown;
+  for (const rows of shownLines) yield* rows;
 }

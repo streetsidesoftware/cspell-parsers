@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 
 import { testFor } from '@streetsidesoftware/test-each';
 
-import type { RenderSettings } from './render.ts';
-import { formatRow, renderText } from './render.ts';
+import type { RenderedText, RenderSettings } from './render.ts';
+import { formatRow, renderJoined, renderText } from './render.ts';
 
 const defaults: RenderSettings = { tabWidth: 4, replacements: undefined };
 
@@ -32,15 +32,21 @@ describe('renderText', () => {
     { name: 'a spacing mark', text: '\u0903', shown: '\u25cc\u0903', columns: [0, 1] },
     { name: 'an enclosing mark', text: '\u20dd', shown: '\u25cc\u20dd', columns: [0, 1] },
   ])('renders $name', ({ text, shown, columns }) => {
-    assert.deepEqual(renderText(text, 0, defaults), { text: shown, columns });
+    const rendered = renderText(text, 0, defaults);
+    assert.equal(rendered.text, shown);
+    assert.deepEqual(rendered.columns, columns);
   });
 
   test('counts columns and tab stops from the start column', () => {
-    assert.deepEqual(renderText('a\tb', 5, defaults), { text: 'a  b', columns: [5, 6, 8, 9] });
+    const rendered = renderText('a\tb', 5, defaults);
+    assert.equal(rendered.text, 'a  b');
+    assert.deepEqual(rendered.columns, [5, 6, 8, 9]);
   });
 
   test('expands tabs to the tab width', () => {
-    assert.deepEqual(renderText('a\tb', 0, { ...defaults, tabWidth: 2 }), { text: 'a b', columns: [0, 1, 2, 3] });
+    const rendered = renderText('a\tb', 0, { ...defaults, tabWidth: 2 });
+    assert.equal(rendered.text, 'a b');
+    assert.deepEqual(rendered.columns, [0, 1, 2, 3]);
   });
 
   testFor([
@@ -74,7 +80,40 @@ describe('renderText', () => {
     },
   ])('uses the replacement map for $name', ({ text, char, replacement, shown, columns }) => {
     const replacements = new Map([[char, replacement]]);
-    assert.deepEqual(renderText(text, 0, { ...defaults, replacements }), { text: shown, columns });
+    const rendered = renderText(text, 0, { ...defaults, replacements });
+    assert.equal(rendered.text, shown);
+    assert.deepEqual(rendered.columns, columns);
+  });
+});
+
+describe('rendered offsets', () => {
+  testFor([
+    { name: 'a tab', text: 'a\tb', expected: ['a', '   ', 'b'] },
+    { name: 'a surrogate pair', text: '\u{1f600}b', expected: ['', '\u{1f600}', 'b'] },
+    { name: 'a mark with its placeholder', text: 'e\u0301b', expected: ['e', '\u25cc\u0301', 'b'] },
+  ])('give what is shown for each code unit of $name', ({ text, expected }) => {
+    const rendered = renderText(text, 0, defaults);
+    assert.deepEqual(shownCodeUnits(rendered), expected);
+  });
+
+  function shownCodeUnits(rendered: RenderedText): string[] {
+    const { text, offsets } = rendered;
+    return offsets.slice(1).map((end, index) => text.slice(offsets[index], end));
+  }
+});
+
+describe('renderJoined', () => {
+  test('starts the tab stops again in each text, and shows the separator as it is', () => {
+    const replacements = new Map([[' ', '\u00b7']]);
+    assert.deepEqual(renderJoined(['a b', '\tc'], ': ', { ...defaults, replacements }), {
+      text: 'a\u00b7b:     c',
+      columns: [0, 1, 2, 3, 4, 5, 9, 10],
+      offsets: [0, 1, 2, 3, 4, 5, 9, 10],
+    });
+  });
+
+  test('has no width without texts', () => {
+    assert.deepEqual(renderJoined([], ' ', defaults), { text: '', columns: [0], offsets: [0] });
   });
 });
 
