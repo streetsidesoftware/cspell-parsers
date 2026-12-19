@@ -465,6 +465,13 @@ describe('transform rows', () => {
       expected: ['> one', '# ^^^^^ \\', '> two', '# ^^^ x'],
     },
     {
+      name: 'does not show indentation dropped together with the line break',
+      source: 'a\n  b',
+      text: 'a\nb',
+      map: [1, 1, 3, 1, 1, 1],
+      expected: ['> a', '# ^ \\', '>   b', '# ^^^ x'],
+    },
+    {
       name: 'does not show trailing spaces dropped without a map',
       source: 'one  \n',
       text: 'one\n',
