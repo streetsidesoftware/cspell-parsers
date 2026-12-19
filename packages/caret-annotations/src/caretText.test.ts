@@ -1590,7 +1590,7 @@ describe('mask', () => {
 });
 
 describe('wrapping', () => {
-  const options = { useLineWrapping: true, screenWidth: 30, labelMarginWidth: 10 };
+  const options = { useLineWrapping: true, lineWrappingWidth: 30, labelMarginWidth: 10 };
   const source = 'Read every comment and string in it.';
 
   test('a long line, with labels below the marks', () => {
@@ -1719,7 +1719,7 @@ describe('wrapping', () => {
     assert.equal(
       caretText(text, [{ range: [0, text.length], labels: ['x'] }], {
         useLineWrapping: true,
-        screenWidth: 23,
+        lineWrappingWidth: 23,
         labelMarginWidth: 0,
       }),
       unindent`\

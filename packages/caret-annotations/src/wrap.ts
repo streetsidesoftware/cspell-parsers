@@ -22,15 +22,15 @@ const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
  *
  * @param rendered - The text as it's shown.
  */
-export function wrapText(text: string, rendered: RenderedText, maxColumns: number): TextRange[] {
+export function wrapText(text: string, rendered: RenderedText, maxWidth: number): TextRange[] {
   const { columns } = rendered;
-  const trimmedColumns = rendered.text.length - rendered.text.trimEnd().length;
-  const endColumn = columns[text.length] - trimmedColumns;
+  const trimmedWidth = rendered.text.length - rendered.text.trimEnd().length;
+  const endColumn = columns[text.length] - trimmedWidth;
   const parts: TextRange[] = [];
   let start = 0;
 
-  while (endColumn - columns[start] > maxColumns) {
-    const end = partEnd(text, start, lastOffsetWithin(columns, start, maxColumns));
+  while (endColumn - columns[start] > maxWidth) {
+    const end = partEnd(text, start, lastOffsetWithin(columns, start, maxWidth));
     if (columns[end] >= endColumn) break;
     parts.push([start, end]);
     start = end;
@@ -49,19 +49,19 @@ export function wrapText(text: string, rendered: RenderedText, maxColumns: numbe
  *
  * @param indent - The number of columns that each part after the first is indented by.
  */
-export function wrapLabel(text: string, columns: number[], maxColumns: number, indent: number): TextRange[] {
+export function wrapLabel(text: string, columns: number[], maxWidth: number, indent: number): TextRange[] {
   const parts: TextRange[] = [];
   let start = 0;
-  let availableColumns = maxColumns;
+  let availableWidth = maxWidth;
 
-  while (columns[text.length] - columns[start] > availableColumns) {
-    const lastFittingOffset = lastOffsetWithin(columns, start, availableColumns - 1);
+  while (columns[text.length] - columns[start] > availableWidth) {
+    const lastFittingOffset = lastOffsetWithin(columns, start, availableWidth - 1);
     const afterDot = text.lastIndexOf('.', lastFittingOffset - 1) + 1;
-    const end = afterDot > start ? afterDot : characterEnd(text, start, lastFittingOffset);
+    const end = afterDot > start ? afterDot : lastBreakWithin(text, start, lastFittingOffset);
     if (end >= text.length) break;
     parts.push([start, end]);
     start = end;
-    availableColumns = maxColumns - indent;
+    availableWidth = maxWidth - indent;
   }
 
   parts.push([start, text.length]);
@@ -69,7 +69,7 @@ export function wrapLabel(text: string, columns: number[], maxColumns: number, i
 }
 
 /** Returns the last offset up to `limit` where the text can break, after at least one character. */
-function characterEnd(text: string, start: number, limit: number): number {
+function lastBreakWithin(text: string, start: number, limit: number): number {
   return findLastOffset(start + 1, limit, (offset) => canBreak(text, offset)) ?? wholeCharacterEnd(text, start, limit);
 }
 
@@ -123,9 +123,9 @@ function isInsidePair(text: string, offset: number): boolean {
   return (text.codePointAt(offset - 1) ?? 0) > 0xffff;
 }
 
-/** Returns the last offset that is at most `maxColumns` after the start. */
-function lastOffsetWithin(columns: number[], start: number, maxColumns: number): number {
+/** Returns the last offset that is at most `maxWidth` after the start. */
+function lastOffsetWithin(columns: number[], start: number, maxWidth: number): number {
   let offset = start;
-  while (offset + 1 < columns.length && columns[offset + 1] - columns[start] <= maxColumns) ++offset;
+  while (offset + 1 < columns.length && columns[offset + 1] - columns[start] <= maxWidth) ++offset;
   return offset;
 }

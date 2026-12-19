@@ -11,9 +11,9 @@ const settings = {
   replacements: undefined,
   repeatAfter: 0,
   mask: false,
-  screenWidth: 0,
+  lineWrappingWidth: 0,
   labelMarginWidth: 0,
-  marginWidth: () => 0,
+  lineNumberMarginWidthAt: () => 0,
 };
 
 describe('annotateLines', () => {
@@ -30,7 +30,7 @@ describe('annotateLines', () => {
       { range: [0, 2], labels: ['x'] },
       { range: [3, 5], labels: ['y'] },
     ];
-    const lines = annotateLines('ab cd', annotations, { ...settings, screenWidth: 7, labelMarginWidth: 2 });
+    const lines = annotateLines('ab cd', annotations, { ...settings, lineWrappingWidth: 7, labelMarginWidth: 2 });
     assert.deepEqual(
       [...lines],
       [

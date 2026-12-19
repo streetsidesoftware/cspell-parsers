@@ -18,7 +18,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   const { showLineNumbers = false, lineNumberMarginWidth = 3 } = options;
   const { collapse = true, contextLines = 1 } = options;
   const { repeatSourceAfter = 0, mask = false } = options;
-  const { useLineWrapping = false, screenWidth = 120, labelMarginWidth = 40 } = options;
+  const { useLineWrapping = false, lineWrappingWidth = 120, labelMarginWidth = 40 } = options;
   const { tabWidth = 4, replacements } = options;
 
   const lines = annotateLines(source, annotations, {
@@ -26,9 +26,9 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
     replacements,
     repeatAfter: repeatSourceAfter,
     mask,
-    screenWidth: useLineWrapping ? screenWidth : 0,
+    lineWrappingWidth: useLineWrapping ? lineWrappingWidth : 0,
     labelMarginWidth,
-    marginWidth: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
+    lineNumberMarginWidthAt: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
   });
   const rows = collapseLines(lines, { collapse, contextLines, omittedLinesBefore });
 

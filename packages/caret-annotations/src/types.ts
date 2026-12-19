@@ -139,7 +139,7 @@ export interface CaretTextOptions {
   mask?: boolean | undefined;
 
   /**
-   * Split the rows that are too wide for `screenWidth`.
+   * Split the lines that are too wide for `lineWrappingWidth`.
    *
    * Source lines split earlier, to leave a margin for labels on the right.
    *
@@ -148,18 +148,20 @@ export interface CaretTextOptions {
   useLineWrapping?: boolean | undefined;
 
   /**
-   * The number of columns that a row can take, with its line number.
+   * The width that lines are wrapped at, with the margins for line numbers and labels.
+   *
+   * It's a number of columns.
    *
    * It only has an effect when `useLineWrapping` is enabled.
    *
    * @default 120
    */
-  screenWidth?: number | undefined;
+  lineWrappingWidth?: number | undefined;
 
   /**
    * The width of the margin for labels, on the right of the source lines.
    *
-   * It's a number of columns, and part of `screenWidth`. Labels that don't fit next to the marks go below them.
+   * It's a number of columns, and part of `lineWrappingWidth`. Labels that don't fit next to the marks go below them.
    *
    * It only has an effect when `useLineWrapping` is enabled.
    *
