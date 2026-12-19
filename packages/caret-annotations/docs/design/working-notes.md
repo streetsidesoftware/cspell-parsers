@@ -141,6 +141,7 @@ Names are placeholders.
 | Collapsing                     | Enabled           |
 | Lines of context               | 1                 |
 | Line numbers                   | Disabled          |
+| Repeated source lines          | Disabled          |
 | Mask                           | Disabled          |
 | Wrapping                       | Disabled          |
 | Screen width, when wrapping    | 120               |
@@ -153,6 +154,8 @@ Names are placeholders.
   cluster.
 - **Line numbers:** the library right-aligns them in a margin at least 4 digits wide, which widens from the first line
   that needs more.
+- **Repeated source lines:** a number of annotations. The library repeats the source line after each group of that many,
+  when more annotations follow on the line. With 1, every annotation has the source line above it.
 - **Tab width:** 4 in the format. Another width expands tabs to its own multiples.
 - **Replacement map:** anything with a `get` method, such as a `Map`. The library calls it for each character, as it
   measures one, and shows what it returns. When it returns `undefined`, the standard replacement is used. It doesn't

@@ -67,6 +67,7 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`    | Caret row                                   | Under its source line, after the mask row     |
 | `#`    | Label row, when labels wrap                 | Directly under its caret row                  |
 | `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
+| `^`    | Repeat of the source line                   | Between the rows of two annotations           |
 | `=`    | Transform row                               | After its annotation's other rows on the line |
 | `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
 | `//`   | Comment                                     | Anywhere                                      |
@@ -209,6 +210,27 @@ A parser that produces a precomposed `é` (U+00E9) shows `= café` instead.
 - Starts in the column of the labels.
 - In the given order.
 
+## Repeated source lines
+
+A source line can be repeated between its rows, so that the marks of a long list stay close to the text they point at.
+
+- A repeat has the prefix `^` and the same text as the source line above it. It adds nothing new.
+- It comes between the rows of two annotations, never between the rows of one.
+- When the line is wrapped, a repeat shows only the part above it.
+
+```text
+> export const total = price * count;
+# ^^^^^^ keyword.export
+#        ^^^^^ storage.type
+#              ^^^^^ variable.constant
+^ export const total = price * count;
+#                    ^ operator.assignment
+#                      ^^^^^ variable.read
+#                            ^ operator.arithmetic
+^ export const total = price * count;
+#                              ^^^^^ variable.read
+```
+
 ## Labels and attribute values
 
 - Labels, attribute names and attribute values are written as given, rendered like a source line: tabs expanded,
@@ -238,7 +260,7 @@ A snapshot may have line numbers. Then:
 
 - A margin before the prefix holds the line's number in its source, counted from 1, followed by a space. The number is
   usually padded with spaces on the left, so the prefixes line up.
-- Rows, continuation lines and markers have a blank margin of spaces. Comments and empty lines have none.
+- Rows, repeats, continuation lines and markers have a blank margin of spaces. Comments and empty lines have none.
 - A source line and the rows under it have margins of the same width, so the carets stay under the characters they mark.
 - When lines are wrapped, the margin counts toward the screen width. Nothing else changes.
 

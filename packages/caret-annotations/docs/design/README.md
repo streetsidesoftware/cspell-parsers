@@ -58,8 +58,8 @@ annotation that runs over several lines, or long lines.
 - **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count columns, there's
   a sensible default and an option.
 - **Symbols people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
-  the text becomes, `@@` marks lines left out, as in a diff, and `//` is a comment. Each prefix but `//` is followed by
-  a space, so the text after it lines up across line kinds.
+  the text becomes, `^` points at what's above it, `@@` marks lines left out, as in a diff, and `//` is a comment. Each
+  prefix but `//` is followed by a space, so the text after it lines up across line kinds.
 - **The extension is `.caret`,** as in `example.ts.caret` for a file with one snapshot. It points to the package that
   writes the files. The extension `.snap` is taken by Jest, vitest and others for different content.
 
@@ -74,6 +74,9 @@ annotation that runs over several lines, or long lines.
 - **An annotation that runs over several lines** gets a row on each line, with `\` in place of the labels until its
   last line. A changed label then changes one line of the diff, and two annotations next to each other can't be read
   as one.
+- **A source line can be repeated between its rows.** With many annotations on one line, the last marks are far from
+  the text they point at. The `^` in front of a repeat means the same as under a character: look at what's above. It's
+  disabled by default, because a new annotation moves every repeat below it, which adds noise to a diff.
 - **Labels and attribute values are written as given,** with the same rules as source text. Keeping labels free of
   spaces is the caller's job.
 
