@@ -30,8 +30,8 @@ The parser splits a Markdown file into two kinds of pieces, and tags each one:
 > | `--port` | Which port |
 ```
 
-Here, "in the server folder." comes out as text, without the `>` and the `**`. The inline code comes out as its own
-piece. Everything is tagged as sitting in a quote.
+Here, "in the", "server" and "folder." come out as separate pieces of text, without the `>` and the `**`. The tags say
+that "server" is bold. The inline code comes out as its own piece too. Everything is tagged as sitting in a quote.
 
 People choose what's checked by filtering on the tags. The tag names here are placeholders:
 
@@ -42,7 +42,7 @@ customizePlugin({ tags: { 'location.*.quote': false, 'code.inline': false } });
 
 The parts:
 
-- **[Text](#text):** what people read, cleaned up so it can be checked, with a tag for what it belongs to.
+- **[Text](#text):** what people read, in small pieces, each with a tag for what it belongs to.
 - **[Locations](#locations):** where a piece sits, such as in a list in a quote.
 - **[URLs](#urls):** tagged alike, wherever they are.
 - **[Inline code](#inline-code):** tagged on its own.
@@ -52,8 +52,10 @@ The parts:
 
 The decisions this rests on:
 
-- **The Markdown is removed.** Each piece comes out as the author meant it, with a map back to its place in the file. A
-  code block in a quote comes out without the `>` on each line. Otherwise, neither a spell checker nor another parser
+- **The parser splits, and doesn't merge.** It says what each piece is and where it sits. Merging pieces again, such as
+  the parts of a word that's partly bold, is an optional later step.
+- **The Markdown is removed.** Each piece comes out as the author meant it, and can be traced to its place in the file.
+  A code block in a quote comes out without the `>` on each line. Otherwise, neither a spell checker nor another parser
   could read it.
 - **The parser never calls another parser.** It passes a block on whole and says what it is. Whoever receives it decides
   what to do with it, so this parser doesn't need to know which other parsers exist.
@@ -72,8 +74,18 @@ The decisions this rests on:
 
 ## Text
 
-Formatting is removed and words are joined back together, so `**un**believable` is checked as "unbelievable". HTML
-entities are converted to the characters they stand for. Without this, the text can't be checked properly.
+Text is split wherever the Markdown changes:
+
+- **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the tags say that "un" is
+  bold.
+- **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted, and tagged as
+  coming from an entity.
+- **At line breaks.** Checking the spelling doesn't need whole paragraphs.
+
+To check the spelling, "unbelievable" and "café" have to be whole words again. That's up to a later step, which merges
+pieces of text that sit right next to each other in the file. It's optional, so the parts aren't lost to anyone who
+needs them. It also keeps the parser simple: rebuilding the text there takes a detailed map back to the file, for few
+words.
 
 Its tags start with `text`. The word also fits a plain text document, where nothing more is known. A filter on `text`
 then works for both.

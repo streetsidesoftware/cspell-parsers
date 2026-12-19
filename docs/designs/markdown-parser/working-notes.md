@@ -12,6 +12,7 @@ source of truth.
 - [ ] Decide on the three licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Build the new tag filter next to the current one in `@internal/utils`.
 - [ ] Build the parser package or packages.
+- [ ] Build the optional step that merges pieces next to each other.
 
 ## Open questions
 
@@ -20,9 +21,11 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- Does text in bold or italics get a tag of its own? If it counted as a wrapper, a bold word in a heading would lose its
-  `text.heading` tag.
-- A word can run past a link, as in `[parser](address)s`. It should be checked as one word. Which tags does it get?
+- What's the tag for text in bold or italics? `.bold` is part of it. What does a bold word in a heading or a link get?
+- What's the tag for a character that comes from an HTML entity? Is a backslash escape, such as `\*`, the same kind of
+  thing?
+- Where does the formatting itself go, such as the `**`? It could be covered by the bold piece, or come out as pieces of
+  its own. The later step needs one or the other to see which pieces sit next to each other.
 - `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
