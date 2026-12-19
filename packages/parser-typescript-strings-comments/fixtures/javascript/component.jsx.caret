@@ -1,4 +1,7 @@
-// component.jsx
+---
+source: component.jsx
+parser: javascript-strings-comments
+---
 > // A tiny component fixture, mostly to exercise the .jsx extension mapping.
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > export function Welcome({ name }) {

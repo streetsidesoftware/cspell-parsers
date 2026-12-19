@@ -5,9 +5,7 @@ import { parseArgs } from 'node:util';
 
 import type { IParser, IPlugin } from '@internal/utils';
 
-import { caretSnapshot } from './caretSnapshot.ts';
-
-const CARET_EXTENSION = '.caret';
+import { CARET_EXTENSION, caretSnapshot } from './caretSnapshot.ts';
 
 const HELP = `Usage: caret-snapshots [options] <plugin-module> <file>...
 
