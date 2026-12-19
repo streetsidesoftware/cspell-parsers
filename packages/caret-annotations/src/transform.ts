@@ -92,7 +92,7 @@ function* textLineRanges(source: string, text: string, spans: MappedSpan[]): Gen
     const end = range[1];
     if (end === nextLineStart) break;
     spanIndex = indexOfSpanAt(spans, end, spanIndex);
-    const lineBreakStart = sourceOffset(spans[spanIndex], end);
+    const lineBreakSourceStart = sourceOffset(spans[spanIndex], end);
     spanIndex = indexOfSpanAt(spans, nextLineStart - 1, spanIndex);
     const lineBreakSpan = spans[spanIndex];
 
@@ -103,7 +103,7 @@ function* textLineRanges(source: string, text: string, spans: MappedSpan[]): Gen
       spanIndex = indexOfSpanAt(spans, nextLineStart, spanIndex);
       const nextLineSourceStart = sourceOffset(spans[spanIndex], nextLineStart);
       isShared =
-        source.slice(lineBreakStart, nextLineSourceStart).includes('\n') && hasLineBreak(source, lineBreakSpan);
+        source.slice(lineBreakSourceStart, nextLineSourceStart).includes('\n') && hasLineBreak(source, lineBreakSpan);
     }
     if (!isShared) continue;
     yield [start, end];

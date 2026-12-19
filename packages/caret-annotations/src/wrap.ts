@@ -24,8 +24,8 @@ const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
  */
 export function wrapText(text: string, rendered: RenderedText, maxWidth: number): TextRange[] {
   const { columns } = rendered;
-  const trimmedWidth = rendered.text.length - rendered.text.trimEnd().length;
-  const endColumn = columns[text.length] - trimmedWidth;
+  const trailingSpaceWidth = rendered.text.length - rendered.text.trimEnd().length;
+  const endColumn = columns[text.length] - trailingSpaceWidth;
   const parts: TextRange[] = [];
   let start = 0;
 

@@ -28,25 +28,25 @@ export function caret(source: string, annotations: Iterable<Annotation>, options
     showMask,
     lineWrappingWidth: useLineWrapping ? lineWrappingWidth : 0,
     labelMarginWidth,
-    lineNumberMarginWidthAt: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
+    lineNumberMarginWidthAt: (lineIndex) => (showLineNumbers ? lineNumberMarginDigitsAt(lineIndex) + 1 : 0),
   });
   const rows = segmentRows(lines, { collapse, contextLines, omittedLinesBefore });
 
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';
   for (const row of rows) {
-    if (showLineNumbers) segment += margin(row);
+    if (showLineNumbers) segment += lineNumberMargin(row);
     segment += row.text + '\n';
   }
   return segment;
 
-  function margin(row: SegmentRow): string {
+  function lineNumberMargin(row: SegmentRow): string {
     const lineNumber = row.hasLineNumber ? String(startLineNumberingAt + row.lineIndex) : '';
-    return lineNumber.padStart(marginDigitsAt(row.lineIndex)) + ' ';
+    return lineNumber.padStart(lineNumberMarginDigitsAt(row.lineIndex)) + ' ';
   }
 
-  /** Returns the number of digits that the margin has room for at a line. */
-  function marginDigitsAt(lineIndex: number): number {
+  /** Returns the number of digits that the line number margin has room for at a line. */
+  function lineNumberMarginDigitsAt(lineIndex: number): number {
     return Math.max(String(startLineNumberingAt + lineIndex).length, lineNumberMarginWidth);
   }
 }

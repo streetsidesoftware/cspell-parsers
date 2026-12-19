@@ -7,7 +7,7 @@ interface CollapseSettings {
   omittedLinesBefore: number;
 }
 
-/** A row of a segment, without its margin. */
+/** A row of a segment, without its line number margin. */
 export interface SegmentRow {
   text: string;
   /**
