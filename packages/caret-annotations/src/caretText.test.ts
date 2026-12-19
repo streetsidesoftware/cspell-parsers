@@ -59,6 +59,22 @@ describe('examples in format.md', () => {
     );
   });
 
+  test('front matter', () => {
+    const source = '# Totals\n';
+    const frontMatter = 'source: fixtures/markdown/intro.md\nfileType: markdown';
+    assert.equal(
+      caretText(source, [mark(source, 'Totals', 'text.heading.h1')], { frontMatter }),
+      lines(
+        '---',
+        'source: fixtures/markdown/intro.md',
+        'fileType: markdown',
+        '---',
+        '> # Totals',
+        '#   ^^^^^^ text.heading.h1',
+      ),
+    );
+  });
+
   test('two segments with a header', () => {
     const intro = '# Totals\n';
     const links = 'See the [guide](install.md).\n';
@@ -657,6 +673,24 @@ describe('omitted lines before', () => {
 
   test('writes a marker before an empty source', () => {
     assert.equal(caretText('', [], { omittedLinesBefore: 4 }), '@@ 4 lines @@\n');
+  });
+});
+
+describe('front matter', () => {
+  testFor([
+    { name: 'a trailing line break', frontMatter: 'a: 1\n', expected: '---\na: 1\n---\n> x\n' },
+    { name: 'a trailing `\\r\\n`', frontMatter: 'a: 1\r\n', expected: '---\na: 1\r\n---\n> x\n' },
+    { name: 'text as it is', frontMatter: '\n\ta:  1 \n\n', expected: '---\n\n\ta:  1 \n\n---\n> x\n' },
+    { name: 'an empty text', frontMatter: '', expected: '> x\n' },
+  ])('writes $name', ({ frontMatter, expected }) => {
+    assert.equal(caretText('x', [], { frontMatter }), expected);
+  });
+
+  test('goes before the header and the marker for omitted lines', () => {
+    assert.equal(
+      caretText('x', [], { frontMatter: 'a: 1', header: 'a.md', omittedLinesBefore: 4, collapse: false }),
+      lines('---', 'a: 1', '---', '// a.md', '@@ 4 lines @@', '> x'),
+    );
   });
 });
 

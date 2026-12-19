@@ -67,7 +67,8 @@ Sort the annotations by where they start. The rows under a line are in the order
 | Option               | Default | Meaning                                                                        |
 | -------------------- | ------- | ------------------------------------------------------------------------------ |
 | `omittedLinesBefore` | `0`     | How many lines were left out before the source. They show as a marker.         |
-| `header`             |         | Text to write at the start of the segment, as `//` comments.                   |
+| `frontMatter`        |         | Text to write at the start of the segment, between `---` lines, such as YAML.  |
+| `header`             |         | Text to write as `//` comments, after any front matter.                        |
 | `tabWidth`           | `4`     | The number of columns between tab stops.                                       |
 | `collapse`           | `true`  | Omit the source lines that have no annotations.                                |
 | `contextLines`       | `1`     | The number of lines to keep around each annotated line when collapsing.        |
