@@ -13,7 +13,8 @@ work well in a diff. As a snapshot format, it shows how changes to a tool or gra
 - **Transformed text:** the text an annotation produces, when it differs from its range of the source.
 - **Map:** pairs of span lengths, as in cspell's source map: a span of the source, then the span of text it becomes.
   An annotation with transformed text and no map is one pair over its whole range. An annotation with no transformed
-  text is copied unchanged.
+  text is copied unchanged. A pair of equal lengths maps character by character, unless a `0, 0` pair comes before it.
+  All the text of any other pair starts where the pair's source starts.
 - **Emitted:** a source character is emitted when its pair's text span isn't empty.
 - **Skipped:** the characters of a range before its first emitted character, and after its last. If nothing in
   the range is emitted, every character is skipped. Nothing but the map decides this.
@@ -168,25 +169,27 @@ An empty range at the end of a line, where a parser inserts a semicolon:
 
 ## Transform rows
 
-- The transformed text is split at a line break when the text after it starts on a later source line than the line
-  break does. Each resulting line goes under the source line where it starts.
-- Any other line break in the text is shown as its Control Pictures character, such as `␊` for U+000A, like other
-  control characters.
+- The transformed text is split at a line break when the source of its pair has a line break too, and the text after it
+  starts on a later source line than the line break does. Each resulting line goes under the source line where it
+  starts.
+- Any other line break in the text is shown like other control characters: `␊` for `\n`, and `␍␊` for `\r\n`.
 - A line gets a row only when it differs from its source: the source from the first emitted character it comes from
   to the last, including non-emitted characters in between. So a range whose only change is skipped characters at its
-  ends gets no row. When the line starts or ends at a source line break, non-emitted characters between it and that line
-  break count too, other than White_Space at the start or end of the source line.
+  ends gets no row. Where the text is split, or its last line break isn't shown, characters dropped next to that source
+  line break count too, whether they're non-emitted or part of the line break's pair. Line breaks, and White_Space at
+  the start or end of a source line, don't count. Skipped characters never count.
 - A row has the prefix `=`, and the line starts in the column of the annotation's first `^` on that source line, so
   it stands under the source it comes from. If the annotation has no `^` there, the row goes under its next source line
   that has one. If there is none, it goes under the annotation's last line, in the column of its first mark.
-- Under a wrapped source line, the row goes under the part where the transformed line starts.
+- Each part of a wrapped source line counts as a line here: the row goes under the part where the transformed line
+  starts, in the column of the first `^` on that part.
 - When lines are wrapped, a row wider than the screen width wraps by the same break rules as a source line, with the
   whole screen width, since a transform row has no labels. Each continuation is another `=` row, with its text starting
   in the same column. Like a part of a source line, it starts with the White_Space it wrapped before.
 - The line is rendered like a source line, by every rule in Columns: tabs expanded, controls replaced, combining marks
   written after `◌`, zero-width characters replaced, trailing White_Space trimmed. No quoting or escaping.
 - A line break at the end of the transformed text isn't shown when the source of its pair ends with a line break too.
-- A line that's only White_Space, such as a line break that becomes a space, is a bare `=`.
+- A row with nothing left after trimming is a bare `=`, such as when a line break becomes a space.
 
 ```text
 > Say caf&eacute;
