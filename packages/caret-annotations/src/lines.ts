@@ -25,6 +25,6 @@ export function* splitLines(text: string): Generator<LineSpan> {
 function lineAt(text: string, start: number): LineSpan {
   const lineFeed = text.indexOf('\n', start);
   if (lineFeed < 0) return { start, end: text.length, next: text.length };
-  const hasCarriageReturn = lineFeed > start && text[lineFeed - 1] === '\r';
-  return { start, end: hasCarriageReturn ? lineFeed - 1 : lineFeed, next: lineFeed + 1 };
+  const crLen = lineFeed > start && text[lineFeed - 1] === '\r' ? 1 : 0;
+  return { start, end: lineFeed - crLen, next: lineFeed + 1 };
 }
