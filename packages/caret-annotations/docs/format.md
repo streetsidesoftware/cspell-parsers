@@ -228,6 +228,10 @@ A snapshot may be collapsed. Then:
   This applies at the start and end of the source too.
 - A run of 1 line isn't omitted. It's shown like a context line, since a marker wouldn't make the output shorter.
 
+A snapshot can also leave out lines because whoever wrote it didn't have them, such as the lines between two parts of a
+file. These are omitted lines too, whether or not the snapshot is collapsed. They join any omitted lines next to them in
+one marker. If that's a single line, the marker is `@@ 1 line @@`, since there's no line to show instead.
+
 ## Line numbers
 
 A snapshot may have line numbers. Then:

@@ -8,7 +8,7 @@ source of truth.
 ## To do
 
 - [ ] Agree on the whole overview.
-- [ ] Settle [the API](#api): one function or a collector, and the options' names.
+- [ ] Settle the names in [the API](#api).
 - [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
 
@@ -53,8 +53,8 @@ For the stream:
 - A caller that has the whole document can pass it as a single chunk.
 - Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
   chunk.
-- Lines between two chunks show as `@@ <n> lines @@`. They're omitted lines, so they join any lines collapsing omits
-  next to them into one marker.
+- Lines between two chunks show as `@@ <n> lines @@`, or `@@ 1 line @@` for one. They're omitted lines, so they join
+  any lines collapsing omits next to them into one marker.
 
 For both, two line numbers say where the text is in its source:
 
@@ -97,11 +97,6 @@ function caretLines(
   },
 ): Iterable<string>;
 ```
-
-### Open questions
-
-- A gap of one line, between two chunks or between the from line and the start line: the line isn't there to show, but
-  the format never omits a single line. Is a marker for one line allowed then?
 
 ### Annotation
 
