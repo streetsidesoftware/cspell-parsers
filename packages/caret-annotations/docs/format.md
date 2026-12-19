@@ -67,8 +67,8 @@ A Markdown file, with labels such as a Markdown parser could give:
 | `#`    | Caret row                                   | Under its source line, after the mask row     |
 | `#`    | Label row, when labels wrap                 | Directly under its caret row                  |
 | `#`    | Attribute row, `name: value`                | After its annotation's labels                 |
-| `^`    | Repeat of the source line                   | Between the rows of two annotations           |
 | `=`    | Transform row                               | After its annotation's other rows on the line |
+| `^`    | Repeat of the source line                   | Between the rows of two annotations           |
 | `@@`   | Marker for omitted lines, `@@ <n> lines @@` | In place of the omitted lines                 |
 | `//`   | Comment                                     | Anywhere                                      |
 
