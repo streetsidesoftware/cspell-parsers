@@ -216,3 +216,5 @@ Dependency updates are handled by Dependabot (`.github/dependabot.yml`), not Ren
 dependencies are grouped into separate PRs, as are GitHub Actions version bumps. In addition,
 `.github/workflows/update-cspell.yml` runs daily and opens an `update-cspell` PR that updates `cspell`, `@cspell/*`, and
 `cspell-*` (including transitive ones such as dictionaries) within their current major version.
+`.github/workflows/update-dependencies.yml` runs weekly, and after a `package.json` or the lockfile changes on `main`. It
+runs `pnpm -r up` and opens an `update-dependencies-main` PR, which also cleans up what Dependabot leaves in the lockfile.
