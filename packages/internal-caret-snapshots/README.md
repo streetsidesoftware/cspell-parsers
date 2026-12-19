@@ -62,6 +62,8 @@ text of the caret file and writes nothing:
 ```ts
 import { caretSnapshot } from '@internal/caret-snapshots';
 
+import { plugin } from './plugin.ts';
+
 const text = caretSnapshot(plugin.getParser('php-strings-comments'), "<?php echo 'hello';", 'snippet.php');
 ```
 
