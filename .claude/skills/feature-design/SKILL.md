@@ -37,7 +37,8 @@ there.
 - **Confirm a standing rule.** A remark made in passing can apply beyond this feature. Ask if it does, and where it
   should be written down.
 
-Write each decision down when it's made, so nothing is lost when the session ends.
+Write each decision down when it's made, then commit and push it. Nothing is lost when the session ends, and the draft
+pull request shows the user the current design.
 
 ## 4. Get a yes on the outline
 

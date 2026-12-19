@@ -45,11 +45,13 @@ last parser wins) rather than changing other entries.
 
 ## Designing a feature
 
-A feature with more than one reasonable answer is worth designing first, in a design document. `docs/feature-design.md` says when
-to write one, what goes in it, and where it lives. Use the `feature-design` skill to work one out with the user.
+A feature with more than one reasonable answer is worth designing first, in a design document.
+`docs/feature-design.md` says when to write one, what goes in it, and where it lives. Use the `feature-design` skill to
+work one out with the user.
 
-When you write code for a feature that has a design, don't edit the design along the way: small edits made to fit the code
-make it hard to read as a whole. List what you find in its working notes instead.
+When you write code for a feature that has a design, don't edit the design along the way: small edits made to fit the
+code make it hard to read as a whole. List what you find in its working notes instead. If a finding goes against a
+decision, raise it with the user right away, before more code depends on it.
 
 ## Code style
 

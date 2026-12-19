@@ -8,11 +8,8 @@ These are earlier decisions. New features are designed with a design document in
 
 ## Purpose
 
-ADRs are a tool for designing a feature well. The goal is a well-designed feature, not the ADRs.
-
-They help us work through a design one decision at a time. Later, they show others how we got there and what we
-thought mattered. They record how the feature was designed. They aren't a contract: when building or using the
-feature shows a better answer, change the design.
+These ADRs record how earlier features were designed, and what mattered at the time. They aren't a contract: when
+building or using a feature shows a better answer, change the design.
 
 ## Features
 

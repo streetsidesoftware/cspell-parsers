@@ -74,13 +74,17 @@ The design half is the `feature-design` skill's process. Read `.claude/skills/fe
    `pnpm run lint` also adds the new package to `release-please-config.json`. Never add it to
    `.release-please-manifest.json`. Note the new package's `dist` size for the PR body.
 
-6. **Open the PR** with a `feat(parser-<name>):` title. The body has a Summary of what the plugin checks and for whom,
-   then a link to the design, the package's internals, a license review (each production, bundled, or copied
-   dependency with its license and verdict), the checks that ran, and its `dist` size. Push only when the
-   user asks, or when the task was to open the PR.
+6. **Finish the design.** Follow `docs/feature-design.md`'s "When the feature is done". The last update to the design goes
+   in the package's pull request, also when the design was merged in its own.
 
-7. **After merge,** finish the design as `docs/feature-design.md`'s "When the feature is done" describes, if the PR
-   didn't. Then remove the worktree and delete the branch.
+7. **Get the pull request ready.** When the design and the package share one, the design's draft becomes the package's:
+   change its title and rewrite its body. Otherwise, open a new one.
+   - The title is `feat(parser-<name>): …`, so the package gets into the release notes.
+   - The body has a Summary of what the plugin checks and for whom, then a link to the design, the package's internals, a
+     license review (each production, bundled, or copied dependency with its license and verdict), the checks that ran,
+     and its `dist` size.
+
+8. **After the merge,** remove the worktree and delete the branch.
 
 ## Notes
 
