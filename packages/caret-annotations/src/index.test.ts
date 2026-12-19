@@ -1,16 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 
 import * as api from './index.ts';
 
 describe('index', () => {
-  it('exports only caretText', () => {
-    expect(Object.keys(api)).toEqual(['caretText']);
+  test('exports only caretText', () => {
+    assert.deepEqual(Object.keys(api), ['caretText']);
   });
 
-  it('exports a working caretText', () => {
+  test('exports a working caretText', () => {
     const annotation: api.Annotation = { range: [0, 1], labels: ['letter'] };
     const replacements: api.ReplacementMap = new Map([['a', 'b']]);
     const options: api.CaretTextOptions = { replacements };
-    expect(api.caretText('a', [annotation], options)).toBe('> b\n# ^ letter\n');
+    assert.equal(api.caretText('a', [annotation], options), '> b\n# ^ letter\n');
   });
 });

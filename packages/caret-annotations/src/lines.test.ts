@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe } from 'node:test';
+
+import { testFor } from '@streetsidesoftware/test-each';
 
 import { splitLines } from './lines.ts';
 
 describe('splitLines', () => {
-  it.each([
+  testFor([
     { name: 'an empty text', text: '', expected: [] },
     { name: 'a text without a line break', text: 'ab', expected: [{ range: [0, 2], next: 2 }] },
     {
@@ -39,6 +42,6 @@ describe('splitLines', () => {
     { name: 'a lone CR before CRLF', text: 'a\r\r\n', expected: [{ range: [0, 2], next: 4 }] },
     { name: 'other line separators', text: 'a\u0085\u2028\u2029b', expected: [{ range: [0, 5], next: 5 }] },
   ])('splits $name', ({ text, expected }) => {
-    expect([...splitLines(text)]).toEqual(expected);
+    assert.deepEqual([...splitLines(text)], expected);
   });
 });

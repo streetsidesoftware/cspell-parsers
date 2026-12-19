@@ -236,7 +236,11 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(yaml@2.9.1))
 
-  packages/caret-annotations: {}
+  packages/caret-annotations:
+    devDependencies:
+      '@streetsidesoftware/test-each':
+        specifier: ^1.2.0
+        version: 1.2.0
 
   packages/internal-utils:
     devDependencies:
@@ -1284,6 +1288,10 @@ packages:
 
   '@streetsidesoftware/placeholders@1.1.3':
     resolution: {integrity: sha512-81g4uSuiS8Hl2VDVo9Z6ZNgwyTCwKr+4GAo9IeAXrCKav5zK9SmhpeDar25MwWwlHdRqZ1M/YVII0z160t6Whw==}
+    engines: {node: '>=22.18.0'}
+
+  '@streetsidesoftware/test-each@1.2.0':
+    resolution: {integrity: sha512-RGz4xj7qH07MC4E0qKf/aV9LBuj4IFVm4VCdb+56Ez9/Q8DO26t2YP3TghKdCsVhjbsgCatfd8eUMKzhRIOFQA==}
     engines: {node: '>=22.18.0'}
 
   '@streetsidesoftware/unindent@1.0.1':
@@ -4036,6 +4044,8 @@ snapshots:
       - supports-color
 
   '@streetsidesoftware/placeholders@1.1.3': {}
+
+  '@streetsidesoftware/test-each@1.2.0': {}
 
   '@streetsidesoftware/unindent@1.0.1': {}
 

@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { testFor } from '@streetsidesoftware/test-each';
 
 import { readTransform } from './transform.ts';
 import type { Annotation } from './types.ts';
 
 describe('readTransform: emitted', () => {
-  it.each<{ name: string; range: [number, number]; text?: string; map?: number[]; expected: number[][] }>([
+  testFor<{ name: string; range: [number, number]; text?: string; map?: number[]; expected: number[][] }>([
     { name: 'the whole range without text', range: [1, 4], expected: [[1, 4]] },
     { name: 'the whole range without a map', range: [1, 4], text: 'x', expected: [[1, 4]] },
     { name: 'nothing for an empty text', range: [1, 4], text: '', expected: [] },
@@ -41,37 +44,37 @@ describe('readTransform: emitted', () => {
     },
   ])('gives $name', ({ range, text, map, expected }) => {
     const { emitted } = readTransform('abcdefgh', { range, text, map, labels: [] });
-    expect(emitted).toEqual(expected);
+    assert.deepEqual(emitted, expected);
   });
 });
 
 describe('readTransform: changedLines', () => {
-  it.each<{ name: string; text?: string; map?: number[] }>([
+  testFor<{ name: string; text?: string; map?: number[] }>([
     { name: 'without text' },
     { name: 'for the same text', text: 'ab\ncd' },
     { name: 'for skipped ends', text: 'b\nc', map: [1, 0, 3, 3, 1, 0] },
     { name: 'for an empty text', text: '' },
   ])('gives nothing $name', ({ text, map }) => {
-    expect(changedLines('ab\ncd', text, map)).toEqual([]);
+    assert.deepEqual(changedLines('ab\ncd', text, map), []);
   });
 
-  it('gives the source offset where each changed line starts', () => {
-    expect(changedLines('ab\ncd\nef', 'AB\ncd\nEF')).toEqual([
+  test('gives the source offset where each changed line starts', () => {
+    assert.deepEqual(changedLines('ab\ncd\nef', 'AB\ncd\nEF'), [
       { position: 0, text: 'AB' },
       { position: 6, text: 'EF' },
     ]);
   });
 
-  it('applies a 0, 0 pair only to the pair after it', () => {
-    expect(changedLines('a\nb\nc', 'A\nb\nc', [0, 0, 1, 1, 4, 4])).toEqual([{ position: 0, text: 'A' }]);
+  test('applies a 0, 0 pair only to the pair after it', () => {
+    assert.deepEqual(changedLines('a\nb\nc', 'A\nb\nc', [0, 0, 1, 1, 4, 4]), [{ position: 0, text: 'A' }]);
   });
 
-  it('counts offsets from the start of the source, not of the range', () => {
+  test('counts offsets from the start of the source, not of the range', () => {
     const annotation: Annotation = { range: [3, 5], text: 'X', labels: [] };
-    expect(readTransform('ab\ncd', annotation).changedLines).toEqual([{ position: 3, text: 'X' }]);
+    assert.deepEqual(readTransform('ab\ncd', annotation).changedLines, [{ position: 3, text: 'X' }]);
   });
 
-  it.each([
+  testFor([
     { name: 'a character dropped in the middle', source: 'abc', text: 'ac', map: [1, 1, 1, 0, 1, 1] },
     { name: 'inserted text', source: 'ab', text: 'axb', map: [1, 1, 0, 1, 1, 1] },
     { name: 'inserted text that equals skipped text after it', source: '-a', text: '-a', map: [0, 1, 1, 0, 1, 1] },
@@ -86,14 +89,14 @@ describe('readTransform: changedLines', () => {
     { name: 'a trailing line break that is added', source: 'a', text: 'a\n', map: [1, 1, 0, 1] },
     { name: 'a trailing line break when the source has one in the middle', source: 'a\nb', text: 'a\n', map: [] },
   ])('keeps $name in one line', ({ source, text, map }) => {
-    expect(changedLines(source, text, map)).toEqual([{ position: 0, text }]);
+    assert.deepEqual(changedLines(source, text, map), [{ position: 0, text }]);
   });
 
-  it('leaves out the line break that a changed line ends at', () => {
-    expect(changedLines('a&amp;b\r\n', 'a&b\n')).toEqual([{ position: 0, text: 'a&b' }]);
+  test('leaves out the line break that a changed line ends at', () => {
+    assert.deepEqual(changedLines('a&amp;b\r\n', 'a&b\n'), [{ position: 0, text: 'a&b' }]);
   });
 
-  it.each([
+  testFor([
     { name: 'a backslash dropped with the line break', source: 'a\\\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'spaces dropped with the line break', source: 'a  \nb', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
     { name: 'indentation dropped with the line break', source: 'a\n  b', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
@@ -106,17 +109,17 @@ describe('readTransform: changedLines', () => {
       map: [1, 1, 1, 0, 2, 1, 1, 1],
     },
   ])('ignores $name', ({ source, text, map }) => {
-    expect(changedLines(source, text, map)).toEqual([]);
+    assert.deepEqual(changedLines(source, text, map), []);
   });
 
-  it.each([
+  testFor([
     { name: 'spaces dropped between words', source: 'a  b\n', text: 'a b\n', map: [] },
     { name: 'spaces dropped at the end of a line without a map', source: 'a  \n', text: 'a\n', map: [] },
     { name: 'CRLF that becomes LF without a map', source: 'a\r\n', text: 'a\n', map: [] },
     { name: 'a line in a pair marked as changed', source: 'a\n', text: 'a\n', map: [0, 0, 2, 2] },
     { name: 'text dropped before a changed pair', source: 'a-b\n', text: 'ab\n', map: [1, 1, 1, 0, 0, 0, 2, 2] },
   ])('notices $name', ({ source, text, map }) => {
-    expect(changedLines(source, text, map)).toEqual([{ position: 0, text: text.slice(0, text.indexOf('\n')) }]);
+    assert.deepEqual(changedLines(source, text, map), [{ position: 0, text: text.slice(0, text.indexOf('\n')) }]);
   });
 });
 

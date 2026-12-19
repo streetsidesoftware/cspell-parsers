@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { testFor } from '@streetsidesoftware/test-each';
 
 import { caretText } from './caretText.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
@@ -6,7 +9,7 @@ import type { Annotation, CaretTextOptions } from './types.ts';
 type Details = Partial<Omit<Annotation, 'range'>>;
 
 describe('examples in format.md', () => {
-  it('a Markdown file', () => {
+  test('a Markdown file', () => {
     const source = lines(
       '# Totals',
       '',
@@ -30,7 +33,8 @@ describe('examples in format.md', () => {
       mark(source, '.', 'text', {}, source.indexOf(').')),
       mark(source, 'let a = 1;', 'code.block.content.ts', { attributes: { language: 'typescript' } }),
     ];
-    expect(caretText(source, annotations)).toBe(
+    assert.equal(
+      caretText(source, annotations),
       lines(
         '> # Totals',
         '#   ^^^^^^ text.heading.h1',
@@ -55,14 +59,15 @@ describe('examples in format.md', () => {
     );
   });
 
-  it('two snapshots with a header', () => {
+  test('two snapshots with a header', () => {
     const intro = '# Totals\n';
     const links = 'See the [guide](install.md).\n';
     const file = [
       caretText(intro, [mark(intro, 'Totals', 'text.heading.h1')], { header: 'fixtures/markdown/intro.md' }),
       caretText(links, [mark(links, 'guide', 'text.link.text')], { header: 'fixtures/markdown/links.md' }),
     ].join('\n');
-    expect(file).toBe(
+    assert.equal(
+      file,
       lines(
         '// fixtures/markdown/intro.md',
         '> # Totals',
@@ -75,15 +80,16 @@ describe('examples in format.md', () => {
     );
   });
 
-  it('skipped quotes and an entity', () => {
+  test('skipped quotes and an entity', () => {
     const source = "let s = 'caf&eacute;';";
     const string = mark(source, "'caf&eacute;'", 'string', { text: 'café', map: [1, 0, 3, 3, 8, 1, 1, 0] });
-    expect(caretText(source, [string])).toBe(
+    assert.equal(
+      caretText(source, [string]),
       lines("> let s = 'caf&eacute;';", '#         -^^^^^^^^^^^- string', '=          café'),
     );
   });
 
-  it('a doc comment', () => {
+  test('a doc comment', () => {
     const source = lines('/**', ' * one', ' * two', ' */');
     const comment: Annotation = {
       range: [0, source.length - 1],
@@ -102,60 +108,66 @@ describe('examples in format.md', () => {
       '>  */',
       '# --- comment.block.doc',
     );
-    expect(caretText(source, [withoutDelimiters])).toBe(expected);
-    expect(caretText(source, [comment])).toBe(expected.replaceAll('---^^^', '--^^^^'));
+    assert.equal(caretText(source, [withoutDelimiters]), expected);
+    assert.equal(caretText(source, [comment]), expected.replaceAll('---^^^', '--^^^^'));
   });
 
-  it('a decoded escape', () => {
+  test('a decoded escape', () => {
     const source = "const s = 'one\\ntwo';";
     const string = mark(source, "'one\\ntwo'", 'string', { text: 'one\ntwo', map: [1, 0, 3, 3, 2, 1, 3, 3, 1, 0] });
-    expect(caretText(source, [string])).toBe(
+    assert.equal(
+      caretText(source, [string]),
       lines("> const s = 'one\\ntwo';", '#           -^^^^^^^^- string', '=            one\u240atwo'),
     );
   });
 
-  it('two ranges that overlap', () => {
+  test('two ranges that overlap', () => {
     const source = 'let total = 1;';
-    expect(caretText(source, [mark(source, 'let total', 'declaration'), mark(source, 'total = 1', 'assignment')])).toBe(
+    assert.equal(
+      caretText(source, [mark(source, 'let total', 'declaration'), mark(source, 'total = 1', 'assignment')]),
       lines('> let total = 1;', '# ^^^^^^^^^ declaration', '#     ^^^^^^^^^ assignment'),
     );
   });
 
-  it('an empty range where a parser inserts text', () => {
+  test('an empty range where a parser inserts text', () => {
     const semicolon: Annotation = { range: [12, 12], text: ';', labels: ['semicolon.inserted'] };
-    expect(caretText('return total', [semicolon])).toBe(
+    assert.equal(
+      caretText('return total', [semicolon]),
       lines('> return total', '#             ^ semicolon.inserted', '=             ;'),
     );
   });
 
   const say = 'Say caf&eacute;\ntwice.';
 
-  it('a transform row only under the line that differs', () => {
+  test('an `=` row only under the line that differs', () => {
     const text = mark(say, 'caf&eacute;\ntwice.', 'text', { text: 'café\ntwice.', map: [3, 3, 8, 1, 7, 7] });
-    expect(caretText(say, [text])).toBe(
+    assert.equal(
+      caretText(say, [text]),
       lines('> Say caf&eacute;', '#     ^^^^^^^^^^^ \\', '=     café', '> twice.', '# ^^^^^^ text'),
     );
   });
 
-  it('two lines joined into one transform row', () => {
+  test('two lines joined into one `=` row', () => {
     const text = mark(say, 'caf&eacute;\ntwice.', 'text', { text: 'cafétwice.', map: [3, 3, 8, 1, 1, 0, 6, 6] });
-    expect(caretText(say, [text])).toBe(
+    assert.equal(
+      caretText(say, [text]),
       lines('> Say caf&eacute;', '#     ^^^^^^^^^^^ \\', '=     cafétwice.', '> twice.', '# ^^^^^^ text'),
     );
   });
 
-  it.each([
+  testFor([
     { name: 'a combining accent', text: 'cafe\u0301', shown: 'cafe\u25cc\u0301' },
     { name: 'a precomposed letter', text: 'caf\u00e9', shown: 'caf\u00e9' },
   ])('a LaTeX accent that becomes $name', ({ text, shown }) => {
     const source = "caf\\'{e}";
-    expect(caretText(source, [mark(source, source, 'text', { text })])).toBe(
+    assert.equal(
+      caretText(source, [mark(source, source, 'text', { text })]),
       lines("> caf\\'{e}", '# ^^^^^^^^ text', `= ${shown}`),
     );
   });
 });
 
-it('the example in README.md', () => {
+test('the example in README.md', () => {
   const source = "let s = 'caf&eacute;';\n";
   const annotations: Annotation[] = [
     { range: [0, 3], labels: ['storage.type'] },
@@ -167,7 +179,8 @@ it('the example in README.md', () => {
       attributes: { quote: 'single' },
     },
   ];
-  expect(caretText(source, annotations, { header: 'example.ts' })).toBe(
+  assert.equal(
+    caretText(source, annotations, { header: 'example.ts' }),
     lines(
       '// example.ts',
       "> let s = 'caf&eacute;';",
@@ -180,7 +193,7 @@ it('the example in README.md', () => {
 });
 
 describe('source lines', () => {
-  it.each([
+  testFor([
     { name: 'an empty source', source: '', expected: '' },
     { name: 'no trailing line break', source: 'a\nb', expected: '> a\n> b\n' },
     { name: 'a trailing line break', source: 'a\nb\n', expected: '> a\n> b\n' },
@@ -190,12 +203,12 @@ describe('source lines', () => {
     { name: 'a CR before CRLF', source: 'a\r\r\nb', expected: '> a\u240d\n> b\n' },
     { name: 'trailing whitespace', source: 'a \t\u00a0\n  \nb', expected: '> a\n>\n> b\n' },
   ])('$name', ({ source, expected }) => {
-    expect(caretText(source, [], { collapse: false })).toBe(expected);
+    assert.equal(caretText(source, [], { collapse: false }), expected);
   });
 });
 
 describe('columns', () => {
-  it.each([
+  testFor([
     { name: 'a tab at the start', before: '\t', shown: '    ' },
     { name: 'a tab at the next multiple of 4', before: 'ab\t', shown: 'ab  ' },
     { name: 'a tab on a multiple of 4', before: 'abcd\t', shown: 'abcd    ' },
@@ -209,48 +222,50 @@ describe('columns', () => {
     { name: 'a wide character', before: '\u6f22', shown: '\u6f22' },
   ])('$name', ({ before, shown, options }) => {
     const source = `${before}x`;
-    expect(caretText(source, [mark(source, 'x', 'label')], options)).toBe(
+    assert.equal(
+      caretText(source, [mark(source, 'x', 'label')], options),
       lines(`> ${shown}x`, `# ${' '.repeat([...shown].length)}^ label`),
     );
   });
 
-  it('gives a combining mark one column, its placeholder included', () => {
+  test('gives a combining mark one column, its placeholder included', () => {
     const source = 'e\u0301x';
     const annotations = [mark(source, '\u0301', 'accent'), mark(source, 'x', 'letter')];
-    expect(caretText(source, annotations)).toBe(lines('> e\u25cc\u0301x', '#  ^ accent', '#   ^ letter'));
+    assert.equal(caretText(source, annotations), lines('> e\u25cc\u0301x', '#  ^ accent', '#   ^ letter'));
   });
 
-  it('marks every column of an expanded tab, and one for a surrogate pair', () => {
+  test('marks every column of an expanded tab, and one for a surrogate pair', () => {
     const source = '\t\u{1f600}';
-    expect(caretText(source, [mark(source, source, 'all')])).toBe(lines('>     \u{1f600}', '# ^^^^^ all'));
+    assert.equal(caretText(source, [mark(source, source, 'all')]), lines('>     \u{1f600}', '# ^^^^^ all'));
   });
 
-  it('marks trailing whitespace that is trimmed from the source line', () => {
-    expect(caretText('a  ', [{ range: [1, 3], labels: ['space'] }])).toBe(lines('> a', '#  ^^ space'));
+  test('marks trailing whitespace that is trimmed from the source line', () => {
+    assert.equal(caretText('a  ', [{ range: [1, 3], labels: ['space'] }]), lines('> a', '#  ^^ space'));
   });
 });
 
 describe('replacements', () => {
-  it('shows what the map returns, and the standard replacement otherwise', () => {
+  test('shows what the map returns, and the standard replacement otherwise', () => {
     const replacements = new Map([
       ['\u00a0', '\u237d'],
       ['\u200b', '<0>'],
       ['\t', '\u2192'],
     ]);
     const source = '\ta\u00a0b\u200b\u200dx';
-    expect(caretText(source, [mark(source, 'x', 'a\u00a0b')], { replacements })).toBe(
+    assert.equal(
+      caretText(source, [mark(source, 'x', 'a\u00a0b')], { replacements }),
       lines('> \u2192a\u237db<0>\u2b1ax', '#         ^ a\u237db'),
     );
   });
 
-  it('keeps the placeholder of a replaced combining mark', () => {
+  test('keeps the placeholder of a replaced combining mark', () => {
     const replacements = new Map([['\u0301', '\u00b4']]);
-    expect(caretText('e\u0301', [], { replacements })).toBe('> e\u25cc\u00b4\n');
+    assert.equal(caretText('e\u0301', [], { replacements }), '> e\u25cc\u00b4\n');
   });
 });
 
 describe('caret rows', () => {
-  it.each([
+  testFor([
     { name: 'at the start', source: 'ab\n\ncd\n', at: 0, expected: ['> ab', '# ^ here', '>', '> cd'] },
     { name: 'inside a line', source: 'ab\n\ncd\n', at: 1, expected: ['> ab', '#  ^ here', '>', '> cd'] },
     { name: 'at the end of a line', source: 'ab\n\ncd\n', at: 2, expected: ['> ab', '#   ^ here', '>', '> cd'] },
@@ -260,20 +275,21 @@ describe('caret rows', () => {
     { name: 'before a CRLF', source: 'ab\r\ncd', at: 2, expected: ['> ab', '#   ^ here', '> cd'] },
     { name: 'after trimmed whitespace', source: 'ab  ', at: 4, expected: ['> ab', '#     ^ here'] },
   ])('shows an empty range $name', ({ source, at, expected }) => {
-    expect(caretText(source, [{ range: [at, at], labels: ['here'] }])).toBe(lines(...expected));
+    assert.equal(caretText(source, [{ range: [at, at], labels: ['here'] }]), lines(...expected));
   });
 
-  it('shows nothing for an annotation on an empty source', () => {
-    expect(caretText('', [{ range: [0, 0], labels: ['here'] }])).toBe('');
+  test('shows nothing for an annotation on an empty source', () => {
+    assert.equal(caretText('', [{ range: [0, 0], labels: ['here'] }]), '');
   });
 
-  it('shows a range of only line breaks as an empty range', () => {
-    expect(caretText('ab\r\n\r\ncd', [{ range: [2, 6], labels: ['newline'] }])).toBe(
+  test('shows a range of only line breaks as an empty range', () => {
+    assert.equal(
+      caretText('ab\r\n\r\ncd', [{ range: [2, 6], labels: ['newline'] }]),
       lines('> ab', '#   ^ newline', '>', '> cd'),
     );
   });
 
-  it.each<{ name: string; annotation: Annotation; expected: string[] }>([
+  testFor<{ name: string; annotation: Annotation; expected: string[] }>([
     {
       name: 'a range of only the CR',
       annotation: { range: [2, 3], labels: ['x'] },
@@ -285,116 +301,119 @@ describe('caret rows', () => {
       expected: ['> ab', '#  ^ x', '#    name: value', '>', '> cd'],
     },
   ])('ends before a CRLF that the range splits: $name', ({ annotation, expected }) => {
-    expect(caretText('ab\r\n\r\ncd', [annotation])).toBe(lines(...expected));
+    assert.equal(caretText('ab\r\n\r\ncd', [annotation]), lines(...expected));
   });
 
-  it('gives an empty line inside a range no row', () => {
+  test('gives an empty line inside a range no row', () => {
     const source = 'ab\n\ncd\n';
-    expect(caretText(source, [mark(source, 'b\n\ncd\n', 'text')])).toBe(
+    assert.equal(
+      caretText(source, [mark(source, 'b\n\ncd\n', 'text')]),
       lines('> ab', '#  ^ \\', '>', '> cd', '# ^^ text'),
     );
   });
 
-  it('starts on the next line when the range starts with a line break', () => {
+  test('starts on the next line when the range starts with a line break', () => {
     const source = 'ab\ncd';
-    expect(caretText(source, [mark(source, '\ncd', 'text')])).toBe(lines('> ab', '> cd', '# ^^ text'));
+    assert.equal(caretText(source, [mark(source, '\ncd', 'text')]), lines('> ab', '> cd', '# ^^ text'));
   });
 
-  it('continues overlapping ranges in the order given', () => {
+  test('continues overlapping ranges in the order given', () => {
     const source = 'abc\ndef\nghi';
     const annotations = [mark(source, 'bc\ndef\ng', 'outer'), mark(source, 'c\nd', 'inner'), mark(source, 'e', 'e')];
-    expect(caretText(source, annotations)).toBe(
+    assert.equal(
+      caretText(source, annotations),
       lines('> abc', '#  ^^ \\', '#   ^ \\', '> def', '# ^^^ \\', '# ^ inner', '#  ^ e', '> ghi', '# ^ outer'),
     );
   });
 
-  it('keeps the given order on a line', () => {
+  test('keeps the given order on a line', () => {
     const annotations = [
       { range: [1, 2], labels: ['b'] },
       { range: [0, 1], labels: ['a'] },
     ] satisfies Annotation[];
-    expect(caretText('ab', annotations)).toBe(lines('> ab', '#  ^ b', '# ^ a'));
+    assert.equal(caretText('ab', annotations), lines('> ab', '#  ^ b', '# ^ a'));
   });
 
-  it('marks lines of only skipped characters with dashes', () => {
+  test('marks lines of only skipped characters with dashes', () => {
     const source = '"""\nab\n"""';
     const string = mark(source, source, 'string', { text: 'ab', map: [4, 0, 2, 2, 4, 0] });
-    expect(caretText(source, [string])).toBe(lines('> """', '# --- \\', '> ab', '# ^^ \\', '> """', '# --- string'));
+    assert.equal(caretText(source, [string]), lines('> """', '# --- \\', '> ab', '# ^^ \\', '> """', '# --- string'));
   });
 
-  it('does not count inserted text as an emitted character', () => {
+  test('does not count inserted text as an emitted character', () => {
     const annotation: Annotation = { range: [0, 3], text: 'xab', map: [0, 1, 1, 0, 2, 2], labels: ['text'] };
-    expect(caretText('"ab', [annotation])).toBe(lines('> "ab', '# -^^ text', '=  xab'));
+    assert.equal(caretText('"ab', [annotation]), lines('> "ab', '# -^^ text', '=  xab'));
   });
 
-  it('marks everything as skipped when nothing is emitted', () => {
-    expect(caretText('abc', [{ range: [0, 3], text: '', labels: ['ignored'] }])).toBe(lines('> abc', '# --- ignored'));
+  test('marks everything as skipped when nothing is emitted', () => {
+    assert.equal(caretText('abc', [{ range: [0, 3], text: '', labels: ['ignored'] }]), lines('> abc', '# --- ignored'));
   });
 
-  it('marks characters dropped in the middle with carets', () => {
+  test('marks characters dropped in the middle with carets', () => {
     const annotation: Annotation = { range: [0, 3], text: 'ac', map: [1, 1, 1, 0, 1, 1], labels: ['text'] };
-    expect(caretText('abc', [annotation])).toBe(lines('> abc', '# ^^^ text', '= ac'));
+    assert.equal(caretText('abc', [annotation]), lines('> abc', '# ^^^ text', '= ac'));
   });
 });
 
-describe('transform rows', () => {
-  it('writes no row for text that equals its source', () => {
+describe('`=` rows', () => {
+  test('writes no row for text that equals its source', () => {
     const expected = lines('> ab', '# ^^ \\', '>', '> cd', '# ^^ text');
     const source = 'ab\n\ncd\n';
-    expect(caretText(source, [mark(source, source, 'text', { text: source })])).toBe(expected);
-    expect(caretText(source, [mark(source, source, 'text')])).toBe(expected);
+    assert.equal(caretText(source, [mark(source, source, 'text', { text: source })]), expected);
+    assert.equal(caretText(source, [mark(source, source, 'text')]), expected);
   });
 
-  it('writes a row for a pair of equal lengths that changes the text', () => {
-    expect(caretText('abc', [{ range: [0, 3], text: 'ABC', labels: ['text'] }])).toBe(
+  test('writes a row for a pair of equal lengths that changes the text', () => {
+    assert.equal(
+      caretText('abc', [{ range: [0, 3], text: 'ABC', labels: ['text'] }]),
       lines('> abc', '# ^^^ text', '= ABC'),
     );
   });
 
-  it('copies the rest of the range when the map leaves out its last pair', () => {
+  test('copies the rest of the range when the map leaves out its last pair', () => {
     const source = '&amp;\nb&';
     const annotation = mark(source, source, 'text', { text: '&\nb&', map: [5, 1] });
-    expect(caretText(source, [annotation])).toBe(lines('> &amp;', '# ^^^^^ \\', '= &', '> b&', '# ^^ text'));
+    assert.equal(caretText(source, [annotation]), lines('> &amp;', '# ^^^^^ \\', '= &', '> b&', '# ^^ text'));
   });
 
-  it('does not split a pair marked as changed', () => {
+  test('does not split a pair marked as changed', () => {
     const source = 'ab\ncd';
     const details = { text: 'AB\nCD', map: [5, 5] };
     const split = mark(source, source, 'text', details);
     const whole = mark(source, source, 'text', { ...details, map: [0, 0, 5, 5] });
-    expect(caretText(source, [split])).toBe(lines('> ab', '# ^^ \\', '= AB', '> cd', '# ^^ text', '= CD'));
-    expect(caretText(source, [whole])).toBe(lines('> ab', '# ^^ \\', '= AB\u240aCD', '> cd', '# ^^ text'));
+    assert.equal(caretText(source, [split]), lines('> ab', '# ^^ \\', '= AB', '> cd', '# ^^ text', '= CD'));
+    assert.equal(caretText(source, [whole]), lines('> ab', '# ^^ \\', '= AB\u240aCD', '> cd', '# ^^ text'));
   });
 
-  it('shows every line break of text from one source line', () => {
+  test('shows every line break of text from one source line', () => {
     const source = 'x = "a\\nb"';
     const string = mark(source, '"a\\nb"', 'string', { text: 'a\nB\n', map: [1, 0, 1, 1, 2, 1, 1, 2, 1, 0] });
-    expect(caretText(source, [string])).toBe(lines('> x = "a\\nb"', '#     -^^^^- string', '=      a\u240aB\u240a'));
+    assert.equal(caretText(source, [string]), lines('> x = "a\\nb"', '#     -^^^^- string', '=      a\u240aB\u240a'));
   });
 
-  it('follows the attribute rows', () => {
+  test('follows the attribute rows', () => {
     const annotation: Annotation = { range: [0, 1], text: 'A', labels: ['x'], attributes: { name: 'value' } };
-    expect(caretText('a', [annotation])).toBe(lines('> a', '# ^ x', '#   name: value', '= A'));
+    assert.equal(caretText('a', [annotation]), lines('> a', '# ^ x', '#   name: value', '= A'));
   });
 
-  it('renders its text like a source line', () => {
+  test('renders its text like a source line', () => {
     const annotation: Annotation = { range: [1, 2], text: 'a\tb\u200b ', labels: ['text'] };
-    expect(caretText('xy', [annotation])).toBe(lines('> xy', '#  ^ text', '=  a  b\u2b1a'));
+    assert.equal(caretText('xy', [annotation]), lines('> xy', '#  ^ text', '=  a  b\u2b1a'));
   });
 
-  it('waits for a line with a caret when the text starts on skipped characters', () => {
+  test('waits for a line with a caret when the text starts on skipped characters', () => {
     const source = 'x = "\nfoo"';
     const string = mark(source, '"\nfoo"', 'string', { text: ' foo', map: [1, 0, 1, 1, 3, 3, 1, 0] });
-    expect(caretText(source, [string])).toBe(lines('> x = "', '#     - \\', '> foo"', '# ^^^- string', '=  foo'));
+    assert.equal(caretText(source, [string]), lines('> x = "', '#     - \\', '> foo"', '# ^^^- string', '=  foo'));
   });
 
-  it('waits for a line with a caret when the range starts with a line break', () => {
+  test('waits for a line with a caret when the range starts with a line break', () => {
     const source = 'ab\ncd';
     const text = mark(source, '\ncd', 'text', { text: ' cd', map: [1, 1, 2, 2] });
-    expect(caretText(source, [text])).toBe(lines('> ab', '> cd', '# ^^ text', '=  cd'));
+    assert.equal(caretText(source, [text]), lines('> ab', '> cd', '# ^^ text', '=  cd'));
   });
 
-  it.each<{ name: string; source: string; text: string; map?: number[]; expected: string[] }>([
+  testFor<{ name: string; source: string; text: string; map?: number[]; expected: string[] }>([
     {
       name: 'shows a decoded CRLF as two symbols',
       source: 'a\\r\\nb',
@@ -524,42 +543,46 @@ describe('transform rows', () => {
       expected: ['> foo<!--c-->', '# ^^^-------- \\', '> > bar', '# --^^^ x'],
     },
   ])('$name', ({ source, text, map, expected }) => {
-    expect(caretText(source, [mark(source, source, 'x', { text, map })])).toBe(lines(...expected));
+    assert.equal(caretText(source, [mark(source, source, 'x', { text, map })]), lines(...expected));
   });
 
-  it('gives a line break that becomes a space a bare row', () => {
-    expect(caretText('ab\ncd', [mark('ab\ncd', '\n', 'x', { text: ' ' })])).toBe(lines('> ab', '#   ^ x', '=', '> cd'));
+  test('gives a line break that becomes a space a bare row', () => {
+    assert.equal(
+      caretText('ab\ncd', [mark('ab\ncd', '\n', 'x', { text: ' ' })]),
+      lines('> ab', '#   ^ x', '=', '> cd'),
+    );
   });
 
-  it('stands under the first mark when nothing in the range is emitted', () => {
+  test('stands under the first mark when nothing in the range is emitted', () => {
     const annotation: Annotation = { range: [1, 3], text: ';', map: [0, 1, 2, 0], labels: ['text'] };
-    expect(caretText('abc', [annotation])).toBe(lines('> abc', '#  -- text', '=  ;'));
+    assert.equal(caretText('abc', [annotation]), lines('> abc', '#  -- text', '=  ;'));
   });
 });
 
 describe('labels and attributes', () => {
-  it('writes labels and attributes in the order given', () => {
+  test('writes labels and attributes in the order given', () => {
     const annotation: Annotation = { range: [1, 2], labels: ['b', 'a'], attributes: { z: '1', a: '2' } };
-    expect(caretText('xy', [annotation])).toBe(lines('> xy', '#  ^ b a', '#    z: 1', '#    a: 2'));
+    assert.equal(caretText('xy', [annotation]), lines('> xy', '#  ^ b a', '#    z: 1', '#    a: 2'));
   });
 
-  it('ends the row after the marks without labels', () => {
+  test('ends the row after the marks without labels', () => {
     const annotation: Annotation = { range: [0, 2], labels: [], attributes: { name: 'value' } };
-    expect(caretText('ab', [annotation])).toBe(lines('> ab', '# ^^', '#    name: value'));
+    assert.equal(caretText('ab', [annotation]), lines('> ab', '# ^^', '#    name: value'));
   });
 
-  it('writes labels and attributes only on the last line of a range', () => {
+  test('writes labels and attributes only on the last line of a range', () => {
     const annotation: Annotation = { range: [0, 3], labels: ['x'], attributes: { name: 'value' } };
-    expect(caretText('a\nb', [annotation])).toBe(lines('> a', '# ^ \\', '> b', '# ^ x', '#   name: value'));
+    assert.equal(caretText('a\nb', [annotation]), lines('> a', '# ^ \\', '> b', '# ^ x', '#   name: value'));
   });
 
-  it('renders them like a source line, with line breaks replaced too', () => {
+  test('renders them like a source line, with line breaks replaced too', () => {
     const annotation: Annotation = {
       range: [0, 1],
       labels: ['a\tb', 'e\u0301'],
       attributes: { text: 'a\r\n\tb\u200b ', empty: '' },
     };
-    expect(caretText('x', [annotation])).toBe(
+    assert.equal(
+      caretText('x', [annotation]),
       lines('> x', '# ^ a   b e\u25cc\u0301', '#   text: a\u240d\u240a b\u2b1a', '#   empty:'),
     );
   });
@@ -568,7 +591,7 @@ describe('labels and attributes', () => {
 describe('collapsing', () => {
   const source = lines('1', '2', '3', '4', '5', '6', '7', '8', '9');
 
-  it.each<{ name: string; at: string[]; options?: CaretTextOptions; expected: string[] }>([
+  testFor<{ name: string; at: string[]; options?: CaretTextOptions; expected: string[] }>([
     { name: 'a source without annotations', at: [], expected: ['@@ 9 lines @@'] },
     {
       name: 'the start and the end',
@@ -605,12 +628,12 @@ describe('collapsing', () => {
     },
   ])('omits $name', ({ at, options, expected }) => {
     const annotations = at.map((text) => mark(source, text, 'x'));
-    expect(caretText(source, annotations, options)).toBe(lines(...expected));
+    assert.equal(caretText(source, annotations, options), lines(...expected));
   });
 });
 
 describe('omitted lines before', () => {
-  it.each<{ name: string; options: CaretTextOptions; expected: string[] }>([
+  testFor<{ name: string; options: CaretTextOptions; expected: string[] }>([
     { name: 'nothing by default', options: {}, expected: ['> a', '> b', '# ^ x'] },
     { name: 'a marker', options: { omittedLinesBefore: 19 }, expected: ['@@ 19 lines @@', '> a', '> b', '# ^ x'] },
     {
@@ -629,21 +652,21 @@ describe('omitted lines before', () => {
       expected: ['@@ 4 lines @@', '> b', '# ^ x'],
     },
   ])('writes $name', ({ options, expected }) => {
-    expect(caretText('a\nb', [mark('a\nb', 'b', 'x')], options)).toBe(lines(...expected));
+    assert.equal(caretText('a\nb', [mark('a\nb', 'b', 'x')], options), lines(...expected));
   });
 
-  it('writes a marker before an empty source', () => {
-    expect(caretText('', [], { omittedLinesBefore: 4 })).toBe('@@ 4 lines @@\n');
+  test('writes a marker before an empty source', () => {
+    assert.equal(caretText('', [], { omittedLinesBefore: 4 }), '@@ 4 lines @@\n');
   });
 });
 
 describe('header', () => {
-  it.each([
+  testFor([
     { name: 'several lines', header: 'a.md\n\n  indented ', expected: '// a.md\n//\n//   indented\n> x\n' },
     { name: 'a trailing line break', header: 'a.md\n', expected: '// a.md\n> x\n' },
     { name: 'an empty header', header: '', expected: '> x\n' },
   ])('writes $name', ({ header, expected }) => {
-    expect(caretText('x', [], { header })).toBe(expected);
+    assert.equal(caretText('x', [], { header }), expected);
   });
 });
 
