@@ -74,6 +74,8 @@ describe('readTransform: changedLines', () => {
   it.each([
     { name: 'a character dropped in the middle', source: 'abc', text: 'ac', map: [1, 1, 1, 0, 1, 1] },
     { name: 'inserted text', source: 'ab', text: 'axb', map: [1, 1, 0, 1, 1, 1] },
+    { name: 'inserted text that equals skipped text after it', source: '-a', text: '-a', map: [0, 1, 1, 0, 1, 1] },
+    { name: 'inserted text that equals skipped text before it', source: 'a-', text: 'a-', map: [1, 1, 1, 0, 0, 1] },
     { name: 'joined lines', source: 'a\nb', text: 'a b', map: [1, 1, 1, 1, 1, 1] },
     { name: 'a line break that the source does not have', source: 'a;b', text: 'a\nb', map: [1, 1, 1, 1, 1, 1] },
     { name: 'a line break from the middle of a later line', source: 'a\nb;c', text: 'a b\nc', map: [5, 5] },
@@ -92,10 +94,10 @@ describe('readTransform: changedLines', () => {
   });
 
   it.each([
-    { name: 'spaces dropped with the line break', source: 'a \t\u00a0\n', text: 'a\n', map: [] },
-    { name: 'some spaces dropped with the line break', source: 'a  \n', text: 'a \n', map: [] },
-    { name: 'spaces added with the line break', source: 'a\n', text: 'a \n', map: [] },
+    { name: 'a backslash dropped with the line break', source: 'a\\\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
+    { name: 'spaces dropped with the line break', source: 'a  \nb', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
     { name: 'indentation dropped with the line break', source: 'a\n  b', text: 'a\nb', map: [1, 1, 3, 1, 1, 1] },
+    { name: 'a line break added to the line break', source: 'a\nb', text: 'a\n\nb', map: [1, 1, 1, 2, 1, 1] },
     { name: 'CRLF that becomes LF', source: 'a\r\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'text skipped before the line break', source: 'a-\nb', text: 'a\nb', map: [1, 1, 1, 0, 1, 1, 1, 1] },
     {
@@ -104,20 +106,15 @@ describe('readTransform: changedLines', () => {
       text: 'a\nb',
       map: [1, 1, 1, 0, 2, 1, 1, 1],
     },
-    { name: 'a blank line kept in a pair marked as changed', source: 'a\n \n', text: 'a\n \n', map: [0, 0, 4, 4] },
-    { name: 'a line break in a pair marked as changed', source: 'abc\n', text: 'abc\n', map: [1, 1, 1, 1, 0, 0, 2, 2] },
-    { name: 'spaces kept in a pair marked as changed', source: 'a \n', text: 'a \n', map: [0, 0, 3, 3] },
   ])('ignores $name', ({ source, text, map }) => {
     expect(changedLines(source, text, map)).toEqual([]);
   });
 
   it.each([
-    { name: 'a backslash dropped with the line break', source: 'a\\\nb', text: 'a\nb', map: [1, 1, 2, 1, 1, 1] },
     { name: 'spaces dropped between words', source: 'a  b\n', text: 'a b\n', map: [] },
-    { name: 'a form feed dropped with the line break', source: 'a\f\n', text: 'a\n', map: [] },
-    { name: 'a lone CR dropped with the line break', source: 'a\r\r\n', text: 'a\n', map: [] },
-    { name: 'a line separator dropped with the line break', source: 'a\u2028\n', text: 'a\n', map: [] },
-    { name: 'a byte order mark dropped with the line break', source: 'a\ufeff\n', text: 'a\n', map: [] },
+    { name: 'spaces dropped at the end of a line without a map', source: 'a  \n', text: 'a\n', map: [] },
+    { name: 'CRLF that becomes LF without a map', source: 'a\r\n', text: 'a\n', map: [] },
+    { name: 'a line in a pair marked as changed', source: 'a\n', text: 'a\n', map: [0, 0, 2, 2] },
     { name: 'text dropped before a changed pair', source: 'a-b\n', text: 'ab\n', map: [1, 1, 1, 0, 0, 0, 2, 2] },
   ])('notices $name', ({ source, text, map }) => {
     expect(changedLines(source, text, map)).toEqual([{ position: 0, text: text.slice(0, text.indexOf('\n')) }]);

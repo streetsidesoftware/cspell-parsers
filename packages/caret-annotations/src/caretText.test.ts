@@ -424,11 +424,11 @@ describe('transform rows', () => {
       expected: ['> ab', '# ^^ \\', '= ab\u240a  cd', '> cd', '# ^^ x'],
     },
     {
-      name: 'shows a doubled line break',
+      name: 'does not show a line break added to the one that a line ends at',
       source: 'a\nb',
       text: 'a\n\nb',
       map: [1, 1, 1, 2, 1, 1],
-      expected: ['> a', '# ^ \\', '= a\u240a', '> b', '# ^ x'],
+      expected: ['> a', '# ^ \\', '> b', '# ^ x'],
     },
     {
       name: 'does not show CRLF that becomes LF',
@@ -451,11 +451,11 @@ describe('transform rows', () => {
       expected: ['> one', '# ^^^ x', '= one\u240a'],
     },
     {
-      name: 'shows a hard break without its backslash',
+      name: 'does not show a backslash dropped together with the line break',
       source: 'one\\\ntwo',
       text: 'one\ntwo',
       map: [3, 3, 2, 1, 3, 3],
-      expected: ['> one\\', '# ^^^^ \\', '= one', '> two', '# ^^^ x'],
+      expected: ['> one\\', '# ^^^^ \\', '> two', '# ^^^ x'],
     },
     {
       name: 'does not show a hard break without its trailing spaces',
@@ -472,30 +472,10 @@ describe('transform rows', () => {
       expected: ['> a', '# ^ \\', '>   b', '# ^^^ x'],
     },
     {
-      name: 'does not show some of the trailing spaces dropped without a map',
-      source: 'a  \n',
-      text: 'a \n',
-      expected: ['> a', '# ^^^ x'],
-    },
-    {
-      name: 'does not show a trailing space added without a map',
+      name: 'shows a trailing space added without a map',
       source: 'a\n',
       text: 'a \n',
-      expected: ['> a', '# ^ x'],
-    },
-    {
-      name: 'does not show some of the trailing spaces dropped together with the line break',
-      source: 'a  \nb',
-      text: 'a \nb',
-      map: [1, 1, 3, 2, 1, 1],
-      expected: ['> a', '# ^^^ \\', '> b', '# ^ x'],
-    },
-    {
-      name: 'does not show text dropped before trailing spaces that change',
-      source: 'a-  \n',
-      text: 'a \n',
-      map: [1, 1, 1, 0, 3, 2],
-      expected: ['> a-', '# ^^^^ x'],
+      expected: ['> a', '# ^ x', '= a'],
     },
     {
       name: 'marks text dropped before a CRLF that becomes LF as skipped',
@@ -511,10 +491,10 @@ describe('transform rows', () => {
       expected: ['> a', '# ^ \\', '= a\u240a', '> b', '# ^ x'],
     },
     {
-      name: 'does not show trailing spaces dropped without a map',
+      name: 'shows trailing spaces dropped without a map',
       source: 'one  \n',
       text: 'one\n',
-      expected: ['> one', '# ^^^^^ x'],
+      expected: ['> one', '# ^^^^^ x', '= one'],
     },
     {
       name: 'shows spaces dropped between words without a map',
@@ -523,11 +503,11 @@ describe('transform rows', () => {
       expected: ['> a  b', '# ^^^^ x', '= a b'],
     },
     {
-      name: 'does not show a line that keeps its trailing spaces in a pair marked as changed',
+      name: 'shows a line in a pair marked as changed, together with its line break',
       source: 'one  \n',
       text: 'one  \n',
       map: [0, 0, 6, 6],
-      expected: ['> one', '# ^^^^^ x'],
+      expected: ['> one', '# ^^^^^ x', '= one'],
     },
     {
       name: 'shows text dropped before a pair that holds the end of the line',
@@ -552,34 +532,6 @@ describe('transform rows', () => {
     },
   ])('$name', ({ source, text, map, expected }) => {
     expect(caretText(source, [mark(source, source, 'x', { text, map })])).toBe(lines(...expected));
-  });
-
-  it.each([
-    { name: 'form feed', char: '\f', shown: '\u240c' },
-    { name: 'vertical tab', char: '\v', shown: '\u240b' },
-    { name: 'NEL', char: '\u0085', shown: '\u2424' },
-    { name: 'line separator', char: '\u2028', shown: '\u2424' },
-    { name: 'byte order mark', char: '\ufeff', shown: '\u2b1a' },
-  ])('shows a $name dropped or added before a line break', ({ char, shown }) => {
-    const changeText = (source: string, text: string) => caretText(source, [mark(source, source, 'x', { text })]);
-    expect(changeText(`a${char}\r\n`, 'a\n')).toBe(lines(`> a${shown}`, '# ^^ x', '= a'));
-    expect(changeText('a\n', `a${char}\n`)).toBe(lines('> a', '# ^ x', `= a${shown}`));
-  });
-
-  it('shows a lone CR dropped before a line break', () => {
-    const source = 'a\r\r\n';
-    expect(caretText(source, [mark(source, source, 'x', { text: 'a\n' })])).toBe(lines('> a\u240d', '# ^^ x', '= a'));
-  });
-
-  it.each([
-    { name: 'space', char: ' ' },
-    { name: 'tab', char: '\t' },
-    { name: 'no-break space', char: '\u00a0' },
-  ])('does not show a $name dropped or added before a line break', ({ char }) => {
-    const rowsOf = (source: string, text: string) =>
-      caretText(source, [mark(source, source, 'x', { text })]).match(/^=.*/gm);
-    expect(rowsOf(`a${char}\r\n`, 'a\n')).toBeNull();
-    expect(rowsOf('a\n', `a${char}\n`)).toBeNull();
   });
 
   it('gives a line break that becomes a space a bare row', () => {

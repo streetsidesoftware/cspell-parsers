@@ -33,14 +33,7 @@ interface MappedSpan extends SourceSpan {
 interface TextLine {
   start: number;
   end: number;
-  /** The span of the line break that the line ends at. */
-  lineBreakSpan: MappedSpan | undefined;
 }
-
-// Both leave out the characters of `\s` that are shown as a symbol. Dropping or adding one is a visible change.
-const regExpTrailingBlanks = /(?<![^\S\r\n\v\f\u2028\u2029\ufeff])[^\S\r\n\v\f\u2028\u2029\ufeff]+$/;
-const regExpTrailingBlanksAndLineBreaks =
-  /(?<![^\S\r\v\f\u2028\u2029\ufeff]|\r(?=\n))(?:\r\n|[^\S\r\v\f\u2028\u2029\ufeff])+$/;
 
 /** Works out which parts of its range an annotation emits, and which lines of its text differ from the source. */
 export function readTransform(source: string, annotation: Annotation): Transform {
@@ -89,8 +82,9 @@ function* changedLines(source: string, text: string, spans: MappedSpan[]): Gener
     let end = first;
     while (end < spans.length && spans[end].textStart < line.end) ++end;
 
-    if (!isChanged(source, text, line, spans.slice(first, end))) continue;
-    yield { position: sourceOffset(spans[first], line.start), text: text.slice(line.start, line.end) };
+    const lineText = text.slice(line.start, line.end);
+    if (lineText === sourceOfLine(source, spans.slice(first, end), line.start, line.end)) continue;
+    yield { position: sourceOffset(spans[first], line.start), text: lineText };
   }
 }
 
@@ -114,32 +108,10 @@ function* textLines(source: string, text: string, spans: MappedSpan[]): Generato
       isShared = source.slice(lineBreakStart, nextStart).includes('\n') && hasLineBreak(source, lineBreakSpan);
     }
     if (!isShared) continue;
-    yield { start, end, lineBreakSpan };
+    yield { start, end };
     start = next;
   }
-  if (start < text.length) yield { start, end: text.length, lineBreakSpan: undefined };
-}
-
-/** Checks a line of transformed text against the source that its spans cover. */
-function isChanged(source: string, text: string, line: TextLine, lineSpans: MappedSpan[]): boolean {
-  const { start, end, lineBreakSpan } = line;
-  if (!lineBreakSpan || lineBreakSpan.isOneToOne) {
-    return text.slice(start, end) !== sourceOfLine(source, lineSpans, start, end);
-  }
-
-  const { sourceStart, sourceEnd, textStart } = lineBreakSpan;
-  const ownStart = Math.min(Math.max(textStart, start), end);
-  const ownText = text.slice(ownStart, end);
-  const ownSource = source.slice(sourceStart, sourceEnd);
-  // A difference in the spaces next to the line break isn't a change, but an added line break is.
-  const shownText = ownText.replace(regExpTrailingBlanks, '');
-  const shownSource = ownSource.replace(regExpTrailingBlanksAndLineBreaks, '');
-  if (shownText !== shownSource && ownText !== ownSource.replace(/\r?\n$/, '')) return true;
-
-  const spansBefore = lineSpans.filter((span) => span !== lineBreakSpan);
-  const sourceBefore = sourceOfLine(source, spansBefore, start, ownStart);
-  const isPartDropped = shownText !== '' && (spansBefore.findLast(hasSource)?.sourceEnd ?? sourceStart) < sourceStart;
-  return isPartDropped || text.slice(start, ownStart) !== sourceBefore;
+  if (start < text.length) yield { start, end: text.length };
 }
 
 /** Returns the source from the first character that a part of the transformed text comes from to the last. */
