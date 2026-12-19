@@ -7,7 +7,7 @@ source of truth.
 
 ## To do
 
-- [ ] Settle the names in [the API](#api).
+- [ ] Settle the names in [the API](#api) that are still marked as placeholders.
 - [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
 
@@ -74,7 +74,7 @@ What each combination gives:
 There's no previous chunk in `caretText`, or for the first chunk of a stream. So `startLineNumberingAt` alone gives no
 marker there, and `omittedLinesBefore: 19` alone makes the first line number 20.
 
-Names are placeholders:
+The names `caretLines`, `Chunk`, `Placement` and `Options` are placeholders:
 
 ```ts
 interface Placement {
@@ -113,13 +113,13 @@ function caretLines(chunks: Iterable<Chunk>, options?: Options): Iterable<string
 
 ### Annotation
 
-The shape, for now. Names other than `labels` are placeholders:
+The shape:
 
 ```ts
 interface Annotation {
   /** Where the annotation is in the source, as [start, end] offsets. The end is exclusive. */
   range: [start: number, end: number];
-  /** The transformed text, when it differs from the source. */
+  /** The transformed text. Can be left out when it's the same as the source in the range. */
   text?: string;
   /** How the text maps to the source, as pairs of lengths, the same as cspell's map. */
   map?: number[];
@@ -146,7 +146,8 @@ interface Annotation {
 
 ### Options
 
-Names are placeholders.
+The options of the first version are `tabWidth`, `collapse`, `contextLines` and `replacements`, next to `header` and the
+two line options above. The others have no name yet.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
