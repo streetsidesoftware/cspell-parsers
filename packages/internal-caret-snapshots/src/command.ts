@@ -14,7 +14,7 @@ const HELP = `Usage: caret-snapshots [options] <plugin-module> <file>...
 Writes what a parser emits for each file to <file>${CARET_EXTENSION}. Files that end with ${CARET_EXTENSION} are skipped.
 
 Arguments:
-  <plugin-module>  The module that exports \`plugin\`, such as src/plugin.ts.
+  <plugin-module>  The module that exports \`plugin\`, such as dist/plugin.js.
   <file>...        The source files to parse.
 
 Options:

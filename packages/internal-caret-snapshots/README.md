@@ -15,10 +15,11 @@ This package is private. Parser packages use it as a dev dependency, and only in
 
 ## Write the files
 
-Run the command in the parser's package, with the module that exports `plugin` and the source files:
+Build first, with `pnpm run build`. Then run the command in the parser's package, with the module that exports `plugin`
+and the source files:
 
 ```sh
-pnpm exec caret-snapshots src/plugin.ts fixtures/*.php
+pnpm exec caret-snapshots dist/plugin.js fixtures/*.php
 ```
 
 It writes each file next to its source: `fixtures/strings.php` gives `fixtures/strings.php.caret`.
@@ -26,7 +27,7 @@ It writes each file next to its source: `fixtures/strings.php` gives `fixtures/s
 If the plugin has more than one parser, choose one by name:
 
 ```sh
-pnpm exec caret-snapshots --parser typescript-strings-comments src/plugin.ts fixtures/*.ts
+pnpm exec caret-snapshots --parser typescript-strings-comments dist/plugin.js fixtures/*.ts
 ```
 
 Files that end with `.caret` are skipped, so `fixtures/*` works too.
@@ -59,10 +60,3 @@ The test fails when a stored file doesn't match. Run the command, then review th
 - **Tags** are the labels. Only the enabled ones are shown.
 - **The scope and the delegate** are attributes, when the parser gives them.
 - **The header** is the file's name without its directory, so it's the same on every machine.
-
-## Stale builds
-
-- The parser is loaded from its TypeScript source, so it doesn't need a build. Its source must be TypeScript that plain
-  Node can load, with no syntax such as constructor parameter properties.
-- Other packages are loaded through their `exports`. Run `pnpm run build` after changing `caret-annotations`, or a parser
-  that the plugin takes from another package, as `parser-typescript` does.
