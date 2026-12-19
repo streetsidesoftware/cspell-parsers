@@ -17,23 +17,36 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   const { collapse = true, contextLines = 1 } = options;
   const { lineNumbers = false, startLineNumberingAt = omittedLinesBefore + 1, lineNumberMarginWidth = 3 } = options;
 
-  const lines = annotateLines(source, annotations, { tabWidth, replacements });
+  const { repeatSourceAfter = Infinity, mask = false, wrap = false, screenWidth = 120, labelWidth = 40 } = options;
+
+  const lines = annotateLines(source, annotations, {
+    tabWidth,
+    replacements,
+    repeatAfter: repeatSourceAfter,
+    mask,
+    screenWidth: wrap ? screenWidth : Infinity,
+    labelWidth,
+    marginWidth: (lineIndex) => (lineNumbers ? digitsAt(lineIndex) + 1 : 0),
+  });
   const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
 
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';
   for (const row of written) {
-    if (lineNumbers) segment += margin(row, startLineNumberingAt, lineNumberMarginWidth);
+    if (lineNumbers) segment += margin(row);
     segment += row.text + '\n';
   }
   return segment;
-}
 
-/** Returns the line number of a source line, or a blank of the same width for another row. */
-function margin(row: WrittenRow, firstLineNumber: number, minWidth: number): string {
-  const lineNumber = String(firstLineNumber + row.lineIndex);
-  const width = Math.max(lineNumber.length, minWidth);
-  return (row.isSourceLine ? lineNumber : '').padStart(width) + ' ';
+  function margin(row: WrittenRow): string {
+    const lineNumber = row.isSourceLine ? String(startLineNumberingAt + row.lineIndex) : '';
+    return lineNumber.padStart(digitsAt(row.lineIndex)) + ' ';
+  }
+
+  /** Returns the number of digits that the margin has room for at a line. */
+  function digitsAt(lineIndex: number): number {
+    return Math.max(String(startLineNumberingAt + lineIndex).length, lineNumberMarginWidth);
+  }
 }
 
 /** Puts a `---` line before and after the text. Returns an empty string for an empty text. */

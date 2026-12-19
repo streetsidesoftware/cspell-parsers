@@ -1,0 +1,118 @@
+import type { TextRange } from './types.ts';
+
+const regExpBreakableSpace = /[[\t\p{Zs}]--[\u00a0\u2007\u202f]]/v;
+const regExpNoBreakSpace = /[\u00a0\u2007\u202f]/;
+const regExpStartsWithMark = /^\p{Mark}/v;
+const regExpEndsWithPunctuation = /[\p{Punctuation}\p{Symbol}]$/v;
+
+/**
+ * Splits a line of text into parts that fit in a number of columns.
+ *
+ * A part ends at the last place that fits:
+ *
+ * - before a space
+ * - otherwise, after punctuation or a symbol
+ * - otherwise, anywhere but next to a no-break space or before a combining mark
+ *
+ * Each part has some text, even when only its indentation fits. Whitespace at the end of the line isn't shown, so it
+ * doesn't need to fit.
+ *
+ * @param columns - The column of each code unit of the text, and of its end.
+ */
+export function wrapText(text: string, columns: number[], maxColumns: number): TextRange[] {
+  const contentEnd = text.trimEnd().length;
+  const parts: TextRange[] = [];
+  let start = 0;
+
+  while (columns[contentEnd] - columns[start] > maxColumns) {
+    const end = partEnd(text, start, lastOffsetWithin(columns, start, maxColumns));
+    if (end >= contentEnd) break;
+    parts.push([start, end]);
+    start = end;
+  }
+
+  parts.push([start, text.length]);
+  return parts;
+}
+
+/**
+ * Splits a label into parts that fit in a number of columns.
+ *
+ * A part ends after the last `.` that fits, or else anywhere. Each part but the last leaves a column for the `\` after it.
+ *
+ * @param indent - The number of columns that each part after the first is indented by.
+ */
+export function wrapLabel(text: string, columns: number[], maxColumns: number, indent: number): TextRange[] {
+  const parts: TextRange[] = [];
+  let start = 0;
+  let available = maxColumns;
+
+  while (columns[text.length] - columns[start] > available) {
+    const limit = lastOffsetWithin(columns, start, available - 1);
+    const afterDot = text.lastIndexOf('.', limit - 1) + 1;
+    const end = afterDot > start ? afterDot : wholeCharacterEnd(text, start, limit);
+    if (end >= text.length) break;
+    parts.push([start, end]);
+    start = end;
+    available = maxColumns - indent;
+  }
+
+  parts.push([start, text.length]);
+  return parts;
+}
+
+function partEnd(text: string, start: number, limit: number): number {
+  let textStart = start;
+  while (regExpBreakableSpace.test(text[textStart])) ++textStart;
+  const first = wholeCharacterEnd(text, textStart, textStart);
+  const last = Math.max(first, limit);
+
+  return (
+    findLast(first, last, (offset) => isBeforeSpace(text, offset)) ??
+    findLast(first, last, (offset) => canBreak(text, offset) && isAfterPunctuation(text, offset)) ??
+    findLast(first, last, (offset) => canBreak(text, offset)) ??
+    wholeCharacterEnd(text, textStart, last)
+  );
+}
+
+function findLast(first: number, last: number, isMatch: (offset: number) => boolean): number | undefined {
+  for (let offset = last; offset >= first; --offset) {
+    if (isMatch(offset)) return offset;
+  }
+  return undefined;
+}
+
+/** Only the first space of several counts, so the others stay with it. */
+function isBeforeSpace(text: string, offset: number): boolean {
+  return regExpBreakableSpace.test(text[offset]) && !regExpBreakableSpace.test(text[offset - 1]);
+}
+
+function isAfterPunctuation(text: string, offset: number): boolean {
+  return regExpEndsWithPunctuation.test(text.slice(offset - 2, offset));
+}
+
+function canBreak(text: string, offset: number): boolean {
+  return (
+    !isInsidePair(text, offset) &&
+    !regExpStartsWithMark.test(text.slice(offset, offset + 2)) &&
+    !regExpNoBreakSpace.test(text.slice(offset - 1, offset + 1))
+  );
+}
+
+/** Returns the last offset up to `limit` that doesn't split a surrogate pair, after at least one character. */
+function wholeCharacterEnd(text: string, start: number, limit: number): number {
+  const end = Math.max(limit, start + 1);
+  if (!isInsidePair(text, end)) return end;
+  return end - 1 > start ? end - 1 : end + 1;
+}
+
+function isInsidePair(text: string, offset: number): boolean {
+  return (text.codePointAt(offset - 1) ?? 0) > 0xffff;
+}
+
+/** Returns the last offset that is at most `maxColumns` after the start. */
+function lastOffsetWithin(columns: number[], start: number, maxColumns: number): number {
+  let offset = start;
+  while (offset + 1 < columns.length && columns[offset + 1] - columns[start] <= maxColumns) ++offset;
+  return offset;
+}

@@ -121,7 +121,10 @@ describe('writeLines', () => {
 });
 
 function annotatedLines(letters: string): AnnotatedLine[] {
-  return [...letters].map((letter) => ({ sourceLine: letter, rows: /[A-Z]/.test(letter) ? [`# ${letter}`] : [] }));
+  return [...letters].map((letter) => {
+    const isAnnotated = /[A-Z]/.test(letter);
+    return { sourceLine: letter, rows: isAnnotated ? [`# ${letter}`] : [], isAnnotated };
+  });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {

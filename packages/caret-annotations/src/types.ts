@@ -90,6 +90,13 @@ export interface CaretTextOptions {
    */
   lineNumberMarginWidth?: number | undefined;
 
+  // TODO: the final names.
+  repeatSourceAfter?: number | undefined;
+  mask?: boolean | undefined;
+  wrap?: boolean | undefined;
+  screenWidth?: number | undefined;
+  labelWidth?: number | undefined;
+
   /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *

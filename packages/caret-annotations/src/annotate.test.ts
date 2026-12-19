@@ -6,14 +6,22 @@ import { testFor } from '@streetsidesoftware/test-each';
 import { annotateLines } from './annotate.ts';
 import type { Annotation } from './types.ts';
 
-const settings = { tabWidth: 4, replacements: undefined };
+const settings = {
+  tabWidth: 4,
+  replacements: undefined,
+  repeatAfter: Infinity,
+  mask: false,
+  screenWidth: Infinity,
+  labelWidth: 0,
+  marginWidth: () => 0,
+};
 
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { sourceLine: '> a', rows: [] },
-      { sourceLine: '>', rows: [] },
-      { sourceLine: '> b', rows: [] },
+      { sourceLine: '> a', rows: [], isAnnotated: false },
+      { sourceLine: '>', rows: [], isAnnotated: false },
+      { sourceLine: '> b', rows: [], isAnnotated: false },
     ]);
   });
 

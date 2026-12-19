@@ -24,17 +24,16 @@ export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSe
   const { collapse, contextLines, omittedLinesBefore } = settings;
   /** Omitted so far, and not written yet. */
   let omitted = omittedLinesBefore;
-  /** The last lines without rows, which are context if a line with rows follows. */
-  let waiting: WrittenRow[] = [];
+  /** The rows of the last lines without annotations, which are context if an annotated line follows. */
+  let waiting: WrittenRow[][] = [];
   let contextLeft = 0;
   let lineIndex = -1;
 
-  for (const { sourceLine, rows } of lines) {
+  for (const { sourceLine, rows, isAnnotated } of lines) {
     ++lineIndex;
-    const sourceRow: WrittenRow = { text: sourceLine, lineIndex, isSourceLine: true };
-    const hasRows = rows.length > 0;
-    if (collapse && !hasRows && contextLeft === 0) {
-      waiting.push(sourceRow);
+    const written = writtenRows(sourceLine, rows, lineIndex);
+    if (collapse && !isAnnotated && contextLeft === 0) {
+      waiting.push(written);
       // One more than the context is kept, since a run of one line is shown.
       if (waiting.length > contextLines + 1) {
         waiting.shift();
@@ -46,12 +45,16 @@ export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSe
     yield* writeWaiting(omitted, waiting, contextLines, lineIndex);
     omitted = 0;
     waiting = [];
-    yield sourceRow;
-    for (const text of rows) yield { text, lineIndex, isSourceLine: false };
-    contextLeft = hasRows ? contextLines : contextLeft - 1;
+    yield* written;
+    contextLeft = isAnnotated ? contextLines : contextLeft - 1;
   }
 
   yield* writeWaiting(omitted, waiting, 0, lineIndex + 1);
+}
+
+function writtenRows(sourceLine: string, rows: string[], lineIndex: number): WrittenRow[] {
+  const otherRows = rows.map((text) => ({ text, lineIndex, isSourceLine: false }));
+  return [{ text: sourceLine, lineIndex, isSourceLine: true }, ...otherRows];
 }
 
 /**
@@ -61,7 +64,7 @@ export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSe
  */
 function* writeWaiting(
   omitted: number,
-  waiting: WrittenRow[],
+  waiting: WrittenRow[][],
   contextLines: number,
   nextIndex: number,
 ): Generator<WrittenRow> {
@@ -74,5 +77,5 @@ function* writeWaiting(
     const text = `@@ ${total} ${total === 1 ? 'line' : 'lines'} @@`;
     yield { text, lineIndex: nextIndex - shown.length - 1, isSourceLine: false };
   }
-  yield* shown;
+  for (const rows of shown) yield* rows;
 }

@@ -1424,6 +1424,295 @@ describe('line numbers', () => {
   });
 });
 
+describe('repeated source lines', () => {
+  const source = 'abcd';
+  const annotations = ['a', 'b', 'c', 'd'].map((text) => mark(source, text, text));
+
+  test('the example in format.md', () => {
+    const code = 'export const total = price * count;';
+    const tokens = [
+      mark(code, 'export', 'keyword.export'),
+      mark(code, 'const', 'storage.type'),
+      mark(code, 'total', 'variable.constant'),
+      mark(code, '=', 'operator.assignment'),
+      mark(code, 'price', 'variable.read'),
+      mark(code, '*', 'operator.arithmetic'),
+      mark(code, 'count', 'variable.read'),
+    ];
+    assert.equal(
+      caretText(code, tokens, { repeatSourceAfter: 3 }),
+      unindent`\
+        > export const total = price * count;
+        # ^^^^^^ keyword.export
+        #        ^^^^^ storage.type
+        #              ^^^^^ variable.constant
+        ^ export const total = price * count;
+        #                    ^ operator.assignment
+        #                      ^^^^^ variable.read
+        #                            ^ operator.arithmetic
+        ^ export const total = price * count;
+        #                              ^^^^^ variable.read
+      `,
+    );
+  });
+
+  test('writes no repeat after the last annotation', () => {
+    assert.equal(
+      caretText(source, annotations, { repeatSourceAfter: 2 }),
+      unindent`\
+        > abcd
+        # ^ a
+        #  ^ b
+        ^ abcd
+        #   ^ c
+        #    ^ d
+      `,
+    );
+  });
+
+  test('keeps the rows of an annotation together', () => {
+    const changed = { ...annotations[0], text: 'A', attributes: { name: 'value' } };
+    assert.equal(
+      caretText(source, [changed, annotations[1]], { repeatSourceAfter: 1 }),
+      unindent`\
+        > abcd
+        # ^ a
+        #   name: value
+        = A
+        ^ abcd
+        #  ^ b
+      `,
+    );
+  });
+
+  test('gives a repeat no line number', () => {
+    const options = { header: 'a.md', lineNumbers: true, repeatSourceAfter: 1 };
+    assert.equal(
+      caretText(source, annotations.slice(0, 2), options),
+      unindent`\
+        // a.md
+          1 > abcd
+            # ^ a
+            ^ abcd
+            #  ^ b
+      `,
+    );
+  });
+});
+
+describe('mask', () => {
+  test('the example in format.md', () => {
+    const source = 'Two [guide](install.md)s say café.';
+    const annotations = [
+      mark(source, 'Two ', 'text'),
+      mark(source, 'guide', 'text.link.text'),
+      mark(source, 'install.md', 'url'),
+      mark(source, 's', 'text', {}, source.indexOf(')')),
+    ];
+    assert.equal(
+      caretText(source, annotations, { mask: true }),
+      unindent`\
+        > Two [guide](install.md)s say café.
+        #     -     --          -  ---------
+        # ^^^^ text
+        #      ^^^^^ text.link.text
+        #             ^^^^^^^^^^ url
+        #                        ^ text
+      `,
+    );
+  });
+
+  test('shows the characters that an annotation skips', () => {
+    const string = mark("'a-b'", "'a-b'", 'string', { text: 'ab', map: [1, 0, 1, 1, 1, 0, 1, 1, 1, 0] });
+    assert.equal(
+      caretText("'a-b'", [string], { mask: true }),
+      unindent`\
+        > 'a-b'
+        # - - -
+        # -^^^- string
+        =  ab
+      `,
+    );
+  });
+
+  test('is as wide as the characters it stands under', () => {
+    assert.equal(
+      caretText('a\tb', [], { mask: true }),
+      unindent`\
+        > a   b
+        # -----
+      `,
+    );
+  });
+
+  test('keeps a line from being omitted', () => {
+    const source = unindent`\
+      a
+      b
+      c
+      d
+    `;
+    const annotations = [mark(source, 'a\n', 'x'), mark(source, 'b\n', 'x'), mark(source, 'c\n', 'x')];
+    assert.equal(
+      caretText(source, annotations, { mask: true, contextLines: 0 }),
+      unindent`\
+        > a
+        # ^ x
+        > b
+        # ^ x
+        > c
+        # ^ x
+        > d
+        # -
+      `,
+    );
+  });
+
+  test('covers an annotation that started on an earlier line', () => {
+    const source = 'ab\ncd ef';
+    assert.equal(
+      caretText(source, [mark(source, 'b\ncd', 'x')], { mask: true }),
+      unindent`\
+        > ab
+        # -
+        #  ^ \\
+        > cd ef
+        #    --
+        # ^^ x
+      `,
+    );
+  });
+});
+
+describe('wrapping', () => {
+  const options = { wrap: true, screenWidth: 30, labelWidth: 10 };
+  const source = 'Read every comment and string in it.';
+
+  test('a long line, with labels below the marks', () => {
+    const annotations = [mark(source, 'comment', 'text.paragraph.list.item.strong')];
+    assert.equal(
+      caretText(source, annotations, options),
+      unindent`\
+        > Read every comment
+        #            ^^^^^^^
+        #            text.paragraph.\\
+        #              list.item.\\
+        #              strong
+        |  and string in it.
+      `,
+    );
+  });
+
+  test('an annotation over two parts', () => {
+    assert.equal(
+      caretText(source, [mark(source, 'comment and', 'text')], options),
+      unindent`\
+        > Read every comment
+        #            ^^^^^^^ \\
+        |  and string in it.
+        # ^^^^ text
+      `,
+    );
+  });
+
+  test('annotations that meet where a line wraps', () => {
+    const annotations = [
+      mark(source, 'comment', 'before'),
+      { range: [18, 18], labels: ['at'] },
+      mark(source, ' and', 'after'),
+    ] satisfies Annotation[];
+    assert.equal(
+      caretText(source, annotations, options),
+      unindent`\
+        > Read every comment
+        #            ^^^^^^^ before
+        |  and string in it.
+        # ^ at
+        # ^^^^ after
+      `,
+    );
+  });
+
+  test('every label below the marks when one does not fit', () => {
+    const annotation: Annotation = {
+      range: [11, 18],
+      labels: ['one', 'two'],
+      attributes: { key: 'a longer value' },
+    };
+    assert.equal(
+      caretText('Read every comment', [annotation], options),
+      unindent`\
+        > Read every comment
+        #            ^^^^^^^
+        #            one
+        #            two
+        #            key: a longer va\\
+        #              lue
+      `,
+    );
+  });
+
+  test('changed text, with the whole width of the screen', () => {
+    const changed = { text: 'comment, which is now a longer text' };
+    assert.equal(
+      caretText(source, [mark(source, 'comment', 'text', changed)], options),
+      unindent`\
+        > Read every comment
+        #            ^^^^^^^ text
+        =            comment, which is
+        =             now a longer
+        =             text
+        |  and string in it.
+      `,
+    );
+  });
+
+  test('the line number margin as part of the width', () => {
+    assert.equal(
+      caretText(source, [mark(source, 'every', 'x')], { ...options, header: 'a.md', lineNumbers: true }),
+      unindent`\
+        // a.md
+          1 > Read every
+            #      ^^^^^ x
+            |  comment and
+            |  string in it.
+      `,
+    );
+  });
+
+  test('a mask and a repeat for each part', () => {
+    const annotations = [mark(source, 'Read', 'a'), mark(source, 'every', 'b'), mark(source, 'string', 'c')];
+    assert.equal(
+      caretText(source, annotations, { ...options, mask: true, repeatSourceAfter: 1 }),
+      unindent`\
+        > Read every comment
+        #            -------
+        # ^^^^ a
+        ^ Read every comment
+        #      ^^^^^ b
+        |  and string in it.
+        # ----        ------
+        #      ^^^^^^ c
+      `,
+    );
+  });
+
+  test('a line without annotations as one line of context', () => {
+    const text = `${source}\n${source}\nx`;
+    assert.equal(
+      caretText(text, [{ range: [text.length - 1, text.length], labels: ['x'] }], options),
+      unindent`\
+        > Read every comment
+        |  and string in it.
+        > Read every comment
+        |  and string in it.
+        > x
+        # ^ x
+      `,
+    );
+  });
+});
+
 describe('front matter', () => {
   testFor([
     { name: 'a trailing line break', frontMatter: 'a: 1\n', expected: '---\na: 1\n---\n> x\n' },
