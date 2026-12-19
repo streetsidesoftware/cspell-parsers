@@ -1391,6 +1391,17 @@ describe('line numbers', () => {
       `,
     },
     {
+      name: 'in a margin that widens right after a marker',
+      options: { omittedLinesBefore: 999 },
+      expected: unindent`\
+        // a.md
+            @@ 999 lines @@
+        1000 > a
+        1001 > b
+             # ^ x
+      `,
+    },
+    {
       name: 'below front matter without a margin',
       options: { frontMatter: 'a: 1' },
       expected: unindent`\

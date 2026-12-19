@@ -68,8 +68,8 @@ Sort the annotations by where they start. The rows under a line are in the order
 | ----------------------- | ------- | --------------------------------------------------------------------------------- |
 | `omittedLinesBefore`    | `0`     | How many lines were left out before the source. They show as a marker.            |
 | `lineNumbers`           | `false` | Show the line number of each source line.                                         |
-| `startLineNumberingAt`  |         | The number of the first line. By default, the one after `omittedLinesBefore`.     |
-| `lineNumberMarginWidth` | `3`     | The number of digits the margin has room for. A longer number widens it.          |
+| `startLineNumberingAt`  |         | The number of the first line. By default, one more than `omittedLinesBefore`.     |
+| `lineNumberMarginWidth` | `3`     | The number of digits to leave room for. A longer number widens the margin.        |
 | `frontMatter`           |         | Text, such as YAML, to write between two `---` lines at the start of the segment. |
 | `header`                |         | Text to write as `//` comments, after any front matter.                           |
 | `tabWidth`              | `4`     | The number of columns between tab stops.                                          |

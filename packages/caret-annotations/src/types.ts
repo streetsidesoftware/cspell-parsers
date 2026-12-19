@@ -73,9 +73,11 @@ export interface CaretTextOptions {
   lineNumbers?: boolean | undefined;
 
   /**
-   * The line number of the source's first line. It only has an effect when `lineNumbers` is enabled.
+   * The line number of the source's first line.
    *
-   * By default, it's the line after those in `omittedLinesBefore`.
+   * By default, it's one more than `omittedLinesBefore`.
+   *
+   * It only has an effect when `lineNumbers` is enabled.
    */
   startLineNumberingAt?: number | undefined;
 
