@@ -43,8 +43,8 @@ There are two ways in.
   such as the source's path, written before the snapshot as `// ` comment lines. An empty line of it is written `//`. A
   caller can call it for each piece and join the results into one `.caret` file.
 - **A stream of chunks:** a function takes the source as an iterable of chunks and returns the snapshot as an iterable
-  of lines. It reads only as much input as the next line needs, plus the context lines that collapsing keeps. No option
-  has to be known ahead of time.
+  of lines. Each line ends with `\n`, so a caller can write it straight to a file. The function reads only as much input
+  as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of time.
 
 For the stream:
 
@@ -88,7 +88,7 @@ interface Chunk {
   annotations: Iterable<Annotation>;
 }
 
-/** Returns the snapshot of a stream of chunks, line by line. */
+/** Returns the snapshot of a stream of chunks, line by line. Each line ends with `\n`. */
 function caretLines(
   chunks: Iterable<Chunk>,
   options?: Options & {
@@ -100,7 +100,6 @@ function caretLines(
 
 ### Open questions
 
-- Whether each line returned ends with `\n`.
 - A gap of one line, between two chunks or between the from line and the start line: the line isn't there to show, but
   the format never omits a single line. Is a marker for one line allowed then?
 
