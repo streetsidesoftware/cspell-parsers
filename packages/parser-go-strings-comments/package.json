@@ -52,7 +52,6 @@
   },
   "devDependencies": {
     "@cspell/cspell-types": "catalog:",
-    "@internal/caret-snapshots": "workspace:*",
     "@internal/utils": "workspace:*"
   },
   "engines": {
