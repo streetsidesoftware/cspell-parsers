@@ -7,14 +7,17 @@ source of truth.
 
 ## To do
 
-- [ ] Build [what's left of the library](#not-built-yet).
-- [ ] Use it in the Markdown parser's tests.
+- [ ] [Move the package to the toolbox](#the-move-to-the-toolbox).
+- [ ] In the toolbox, build the tool that takes a source file and a TextMate grammar, and writes a caret file. It then
+      makes the fixtures of the grammar tests here, and replaces the code in those tests that does the same.
+- [ ] Use caret files in the Markdown parser's tests.
 
 ## Later
 
-- [Streaming segments](#streaming-segments).
-- A count of columns closer to the width on screen. Wide characters take about 1.7 columns in editors and on GitHub,
-  and exactly 2 in terminals.
+- Other ways to count columns than one per code point. None is needed now.
+  - One per extended grapheme cluster (UAX #29), or one per UTF-16 code unit.
+  - Closer to the width on screen. Wide characters take about 1.7 columns in editors and on GitHub, and exactly 2 in
+    terminals.
 - A mode that writes every line fully escaped, as a JSON string.
 - A test in the Markdown parser's suite that checks every stored caret file still has its input. vitest doesn't notice
   a stored file whose test is gone.
@@ -39,7 +42,7 @@ for each segment and join the results into one `.caret` file.
 
 Two options put something at the start of the segment, the front matter first:
 
-- **`frontMatter`:** a string, written as it is between two `---` lines.
+- **`frontMatter`:** a string, written as it is between two `---` lines. An empty string writes nothing.
 - **`header`:** text such as the source's path, written as `// ` comment lines. An empty line of it is written `//`.
 
 The source can be a part of a file. Two options say where it is. Neither skips any of the source.
@@ -62,25 +65,8 @@ So `omittedLinesBefore: 19` alone makes the first line number 20.
 
 ```ts
 /** Returns one segment: a source text and its annotations, in the caret format. */
-function caretText(source: string, annotations: Iterable<Annotation>, options?: CaretTextOptions): string;
+function caret(source: string, annotations: Iterable<Annotation>, options?: CaretOptions): string;
 ```
-
-### Streaming segments
-
-Not built for now. The function and its types have no names yet.
-
-- The function takes an iterable of segments, and returns an iterable of strings, one complete string for each segment.
-- It reads a segment only when the caller asks for its result.
-- A segment has a source, its annotations, its front matter, its header, and the two options that say where the source
-  is in its file. The other options, such as the tab width, are the same for all segments.
-- Offsets in the annotations are relative to the segment's source, so the caller doesn't need the rest of the file.
-- An annotation stays within its segment.
-- A segment is done before the next one is read. So lines left out at its end have their own marker, and those before
-  the next segment show at the start of that one.
-- Line numbers never continue from one segment to the next. When two segments come from the same file, the caller gives
-  the second one's first line number.
-- The caller also decides what `omittedLinesBefore` counts in a second segment: the lines since the previous segment, or
-  since the start of the file. When it's since the previous one, the first line number has to be given too.
 
 ### Annotation
 
@@ -117,33 +103,35 @@ interface Annotation {
 
 ### Options
 
-These options exist: `header`, `omittedLinesBefore`, `tabWidth`, `collapse`, `contextLines` and `replacements`. Two have
-a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others have no name yet.
+| Option                     | Default                  | What it sets                                        |
+| -------------------------- | ------------------------ | --------------------------------------------------- |
+| `frontMatter`              | None                     | The front matter                                    |
+| `header`                   | None                     | The comment above the source                        |
+| `omittedLinesBefore`       | 0                        | How many lines were left out before the source      |
+| `startLineNumberingAt`     | `omittedLinesBefore` + 1 | The number of the first line                        |
+| `showLineNumbers`          | Disabled                 | Line numbers                                        |
+| `lineNumberMarginWidth`    | 3                        | How many digits the line number margin has room for |
+| `collapse`                 | Enabled                  | Collapsing                                          |
+| `contextLines`             | 1                        | Lines of context                                    |
+| `annotationsPerSourceLine` | 0                        | When to repeat the source line                      |
+| `showMask`                 | Disabled                 | The mask                                            |
+| `useLineWrapping`          | Disabled                 | Wrapping                                            |
+| `lineWrappingWidth`        | 120                      | The width of a whole row, with both margins         |
+| `labelMarginWidth`         | 40                       | The columns kept free for labels, on the right      |
+| `tabWidth`                 | 4                        | Tab stops                                           |
+| `replacements`             | The standard ones        | What to show for a character                        |
 
-| Option                         | Default           |
-| ------------------------------ | ----------------- |
-| Character width                | Code point        |
-| Tab width                      | 4                 |
-| Collapsing                     | Enabled           |
-| Lines of context               | 1                 |
-| Line numbers                   | Disabled          |
-| Repeated source lines          | Disabled          |
-| Mask                           | Disabled          |
-| Wrapping                       | Disabled          |
-| Screen width, when wrapping    | 120               |
-| Room for labels, when wrapping | 40                |
-| Replacement map                | The standard ones |
-
-- **Character width:** one column per code point, or per extended grapheme cluster (UAX #29), or per
-  UTF-16 code unit. Per grapheme cluster, each cluster is written as it is, in one column. A cluster that is a lone mark
-  gets `◌` before it, a cluster that is a lone zero-width character becomes `⬚`, and a line never wraps inside a
-  cluster.
-- **Line numbers:** the library right-aligns them in a margin at least 4 digits wide, which widens from the first line
-  that needs more.
-- **Repeated source lines:** a number of annotations. The library repeats the source line after each group of that many,
-  when more annotations follow on the line. With 1, every annotation has the source line above it.
-- **Tab width:** tabs expand to the next multiple of it.
-- **Replacement map:** anything with a `get` method, such as a `Map`. The library calls it for each character, as it
+- **Names:** an option that enables something starts with `show` or `use`, so it reads as a statement. `collapse` is a
+  verb already. Where a number can disable something, 0 does.
+- **Repeated source lines:** with 1, every annotation has the source line above it. When the line is wrapped, only the
+  part above is repeated.
+- **Mask:** whitespace gets a `-` only when the text on both sides of it has one. So indentation stays blank, and a
+  dropped sentence is one solid run.
+- **Label margin:** a source line always leaves the 2 columns that a ` \` needs, even with a smaller margin.
+- **Where a line wraps:** before a space, or else after punctuation or a symbol, or else anywhere. It only wraps
+  at a no-break space, or between a letter and its accent, when nothing else fits.
+- **Tabs** expand to the next multiple of `tabWidth`.
+- **Replacements:** anything with a `get` method, such as a `Map`. The library calls it for each character, as it
   measures one, and shows what it returns. When it returns `undefined`, the standard replacement is used. It doesn't
   change placeholders.
 
@@ -157,46 +145,15 @@ a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others hav
 - **Empty lines, and comments other than the `header`,** aren't options. The library writes one segment. Whoever
   creates the file adds them around it.
 
-## Not built yet
+## The move to the toolbox
 
-What the library will do for the options that have no code yet. Each part goes once its code exists.
+What to know before moving the package:
 
-### Front matter
-
-- The library adds the `---` lines, and a line break after the text when it doesn't end with one.
-- With line numbers, front matter has no margin.
-
-### Line numbers
-
-- The margin is before the prefix: the number, then a space. A source line and the rows under it have margins of the
-  same width.
-- Rows, repeats, continuation lines and markers have a blank margin. The lines of the `header` have none.
-
-### Repeated source lines
-
-- A repeat goes between the rows of two annotations, not between the rows of one.
-- When the line is wrapped, it repeats only the part above it.
-
-### Mask
-
-- A source line with text that no annotation emits gets one mask row, directly under it.
-- Collapsing keeps a line that has a mask row, even when it has no annotations.
-- Whitespace gets a `-` only when the text on both sides of it has one. So indentation stays blank, and a dropped
-  sentence is one solid run.
-
-### Wrapping
-
-- A source line wraps when it's wider than the screen width minus the room for labels. The line number margin counts
-  toward the width.
-- It wraps at the last place that fits: before a space, or else after punctuation or a symbol, or else anywhere. It
-  doesn't wrap at a no-break space, or between a letter and its accent.
-- Each part has some text, not only whitespace. It gets its own rows, and starts at the same column as a source line.
-- An annotation that continues in the next part has `\` in place of its labels, as on separate lines.
-- If the labels don't all fit next to the marks, they all go below them, one per row, starting at the first mark.
-- A label that still doesn't fit is split, after a `.` where possible. The first part ends with `\`, and the rest is
-  indented two more columns.
-- An `=` row goes under the part where its text starts. It wraps the same way, with the whole screen width. Each
-  continuation is another `=` row, starting in the same column.
+- `@internal/caret-snapshots` uses the workspace package. It needs a published version afterwards.
+- The TypeScript and build configs extend files shared in this repository.
+- The `repository` field in `package.json` points here, and so does the link to the format in the package's README.
+- The toolbox's Prettier and spell checker must skip the fixtures, and git must keep their line endings as LF.
+- The package is private, at version `0.0.0`.
 
 ## Notes
 

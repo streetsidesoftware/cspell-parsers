@@ -58,7 +58,7 @@ annotation that runs over several lines, or long lines.
   other repositories.
 - **It writes no files.** It returns text. The caller's test runner compares and updates the stored file, so it works
   with vitest and with Node's own test runner.
-- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how to count columns, there's
+- **No setting is right for everyone.** Where nothing fits every viewer or file, such as how wide a line can be, there's
   a sensible default and an option.
 - **Symbols people already know.** `>` and `#` come from existing grammar snapshots, `\` means "goes on", `=` is what
   the text becomes, `^` points at what's above it, `@@` marks lines left out, as in a diff, and `//` is a comment. Each
@@ -103,8 +103,7 @@ The marks line up with the source only if each column holds one character.
 
 - **One column per code point,** since parsers, transforms and colorizers work on code points. Seeing every combining
   mark matters most in the scripts that have many of them. A combining mark is drawn on a dotted circle, so it gets a
-  column of its own, and a transformation that reorders a letter and its accent shows. Counting grapheme clusters, or
-  UTF-16 code units, is an option.
+  column of its own, and a transformation that reorders a letter and its accent shows.
 - **Zero-width characters are shown as `⬚`.** Kept as they are, they'd take a column but draw nothing, and every mark
   after them would shift. Dropping them would hide them. A dotted square doesn't look like an encoding error.
 - **A soft hyphen is shown as `‧`,** the hyphenation point. Shown as `-`, it would look like a real hyphen or a mask
@@ -126,13 +125,19 @@ Lines aren't wrapped by default. Editors scroll sideways, and the right width de
 
 When wrapping is enabled, a line wraps at a space, then after punctuation or a symbol, and only then inside a word, so
 every line can wrap, even a long URL. Where a line wraps depends only on the source and the settings, so a changed label
-never moves it. Labels that don't fit go below the marks, lined up with them, so each stays under the text it describes.
-The line number margin counts toward the width, so the output never runs past it.
+never moves it.
+
+- **The width is for the whole row.** It includes the margin for line numbers on the left, and the margin for labels on
+  the right, which source lines stay out of. So one number says how wide the output is.
+- **Labels and attributes stay together.** When one of them doesn't fit next to the marks, they all go below, lined up
+  with the marks. Each stays under the text it describes.
+- **Every part has some text.** When nothing else fits, such as after very deep indentation, a row is wider than the
+  width. A row that's too wide is easier to read than one without text.
 
 ## Collapsing
 
 Lines with no annotations are collapsed by default. Files can be large, and those lines would bury what matters. One
-line of context is kept on each side, and the count can be set.
+line of context is kept on each side, and the count can be set. It counts source lines, so a wrapped line counts as one.
 
 Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, so a line added near the top doesn't
 change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
@@ -142,8 +147,9 @@ A source can be a part of a file. The caller can say how many lines were left ou
 so the reader sees that something is missing. That's the one case where a marker stands for a single line, because the
 library doesn't have the line to show.
 
-Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide. A longer line number widens
-it from that line on, so only the lines past 9,999 shift, and nothing has to be known ahead of time.
+Line numbers are an option, in a margin on the left. The margin has room for 3 digits by default, and the
+width can be set. A longer line number widens it from that line on, so only the lines past 999 shift, and nothing has to
+be known ahead of time.
 
 ## Text that isn't emitted
 
@@ -169,10 +175,9 @@ one. Segments can come from different files, so everything a parser made of a fo
 
 - **Each segment stands on its own.** It has its own front matter and comments, and its line numbers can start again
   at 1. Nothing in it depends on the segment before it.
-- **Segments can be streamed.** The caller hands over one segment at a time, and gets the text of each one back. Nobody
-  needs all the files, or the whole caret file, in memory. This isn't built for now.
-- **One segment in, one complete text out,** never a part of one. Whoever consumes the results sees where each segment
-  starts, and can put an empty line or anything else between them.
+- **One segment in, one complete text out.** The caller hands over one segment at a time, and joins the results or
+  writes them out as they come. Nobody needs all the files, or the whole caret file, in memory. Joining text is simple,
+  so the library has no function for several segments or for streaming.
 - **Comments belong to whoever creates the file.** The library only writes a comment that the caller gives it, above the
   source's lines.
 - **Comments don't depend on line numbers.** Whoever adds them doesn't know the margin's width, so a comment can start
@@ -192,11 +197,10 @@ Turning a tool's output into annotations belongs to the caller, not to this pack
 
 ## The package
 
-- **Built here first.** The first user is the Markdown parser's tests in this repository. The package isn't published
-  from here.
+- **Built here first,** for the tests of this repository's parsers. The package isn't published from here.
 - **Moved to the toolbox,** and published there, once it's mature. Grammar repositories can then use it instead of their
   own copies. This design moves with it.
 - **No runtime dependencies,** like most toolbox packages.
 - **It comes with a TextMate grammar for caret files,** so that each kind of line is colored on its own.
-- **A tool that runs any TextMate grammar over a file** and writes a caret file could come later, as a package of its
-  own.
+- **A tool for TextMate grammars is a package of its own,** built in the toolbox after the move. It takes a source file
+  and any TextMate grammar, and writes a caret file. This package's own grammar tests will use it too.
