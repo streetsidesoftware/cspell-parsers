@@ -109,12 +109,12 @@ describe('segmentRows', () => {
     assert.equal(rows.map((row) => `${row.lineIndex}${row.hasLineNumber ? '>' : ''}`).join(','), expected);
   });
 
-  test('numbers only the first part of a wrapped line', () => {
-    const parts = [
+  test('numbers only the first line segment of a wrapped line', () => {
+    const lineSegments = [
       { text: 'a', rows: ['# a'] },
       { text: 'b', rows: ['# b'] },
     ];
-    const rows = [...segmentRows([{ parts, hasMarks: true }], defaults)];
+    const rows = [...segmentRows([{ lineSegments, hasMarks: true }], defaults)];
     assert.deepEqual(
       rows.map(({ text, hasLineNumber }) => [text, hasLineNumber]),
       [
@@ -140,13 +140,13 @@ describe('segmentRows', () => {
 function annotatedLines(letters: string): AnnotatedLine[] {
   return [...letters].map((letter) => {
     const hasMarks = /[A-Z]/.test(letter);
-    return { parts: [{ text: letter, rows: hasMarks ? [`# ${letter}`] : [] }], hasMarks };
+    return { lineSegments: [{ text: letter, rows: hasMarks ? [`# ${letter}`] : [] }], hasMarks };
   });
 }
 
 function* recordReads(lines: AnnotatedLine[], read: string[]): Generator<AnnotatedLine> {
   for (const line of lines) {
-    read.push(line.parts[0].text);
+    read.push(line.lineSegments[0].text);
     yield line;
   }
 }
