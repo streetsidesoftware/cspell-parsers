@@ -2,8 +2,10 @@
 
 A trial of a Markdown parser for cspell. It isn't published, and its API and output will change.
 
-The parser gives cspell the text of a Markdown file without the formatting, so `**un**believable` is checked as
-"unbelievable". Mistakes are reported where they're written in the file.
+The parser splits a Markdown file into pieces, such as text, link addresses, inline code, and code blocks. Mistakes are
+reported where they're written in the file.
+
+Text is split at formatting and at line breaks. In `**un**believable`, "un" and "believable" are two pieces.
 
 ## Usage
 

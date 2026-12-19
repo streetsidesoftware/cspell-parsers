@@ -5,6 +5,7 @@ import { commonmark } from 'commonmark.json';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { findProblems } from './findProblems.ts';
+import type { MarkdownNode } from './markdownTree.ts';
 import { parse } from './parsers.ts';
 import { collectPieces } from './pieces.ts';
 import { parseMarkdown } from './satteri/index.ts';
@@ -18,37 +19,53 @@ function readFixture(name: string): string {
   return readFileSync(join(import.meta.dirname, '../fixtures', name), 'utf8');
 }
 
-/** Checks the properties that hold for any input, and that every piece was found in the source. */
+/** Checks the properties that hold for any input, and that the pieces have all the text the library found. */
 function check(content: string): string[] {
   const source = content.toWellFormed();
   const root = parseMarkdown(source);
+  const found: Record<string, string> = {};
   const pieces = [...collectPieces(source, root)];
-  const words = pieces
-    .filter((piece) => piece.kind === 'text' || piece.kind === 'linkText')
-    .map((piece) => textOf(piece.units))
-    .join('')
-    .replace(/\s+/g, '');
-  return [
-    ...findProblems(content, parse(content, 'README.md').parsedTexts),
-    ...pieces.filter((piece) => piece.isAsWritten).map((piece) => `not found: ${JSON.stringify(piece)}`),
-    ...(words === wordsOfTree(source) ? [] : [`text was lost: ${JSON.stringify(content)}`]),
-  ];
+  for (const piece of pieces) addText(found, piece.kind, textOf(piece.units));
+  const problems = findProblems(content, parse(content, 'README.md').parsedTexts);
+  for (const [kind, text] of Object.entries(textOfTree(source, root))) {
+    if (found[kind] !== text) problems.push(`${kind} differs: ${JSON.stringify([content, text, found[kind]])}`);
+  }
+  const urls = pieces.filter((piece) => piece.kind === 'url').map((piece) => textOf(piece.units));
+  const missing = urlsOfTree(source, root).filter((url) => !urls.includes(url));
+  return problems.concat(missing.map((url) => `address not found: ${JSON.stringify([content, url])}`));
 }
 
-/**
- * All words of the tree's text nodes, in order, to check that none is lost.
- *
- * Skips what becomes a URL or alt text.
- */
-function wordsOfTree(source: string): string {
-  const stack = [parseMarkdown(source)];
-  let text = '';
+/** The text of the tree for each kind of piece, except alt texts, which have no positions. */
+function textOfTree(source: string, root: MarkdownNode): Record<string, string> {
+  const texts: Record<string, string> = {};
+  const stack = [root];
   for (let node = stack.pop(); node; node = stack.pop()) {
-    if (node.type === 'text') text += node.value ?? '';
-    if (node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[') continue;
-    for (const child of node.children?.toReversed() ?? []) stack.push(child);
+    const isWrittenOut = node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[';
+    if (node.value) addText(texts, kinds[node.type] ?? node.type, node.value);
+    if (node.title) addText(texts, 'title', node.title);
+    if (!isWrittenOut) stack.push(...(node.children?.toReversed() ?? []));
   }
-  return text.replace(/\s+/g, '');
+  return texts;
+}
+
+/** The addresses of the tree, except those written out in a sentence, which the library can change. */
+function urlsOfTree(source: string, root: MarkdownNode): string[] {
+  const urls: string[] = [];
+  const stack = [root];
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    const isWrittenOut = node.type === 'link' && source[node.position?.start.offset ?? 0] !== '[';
+    if (node.url?.trim() && !isWrittenOut) urls.push(node.url);
+    stack.push(...(node.children ?? []));
+  }
+  return urls;
+}
+
+const kinds: Record<string, string> = { yaml: 'frontMatter', toml: 'frontMatter' };
+
+/** Leaves out white space and `>`, which can be a quote marker or text. */
+function addText(texts: Record<string, string>, kind: string, text: string): void {
+  const words = text.replace(/[\s>]+/g, '');
+  if (words) texts[kind] = (texts[kind] ?? '') + words;
 }
 
 /** Puts `first` before the first line, and `rest` before the others. */

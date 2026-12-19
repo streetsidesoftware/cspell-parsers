@@ -48,10 +48,8 @@ function* checkPiece(content: string, parsedText: ParsedText): Generator<string>
  *
  * - A character reference.
  * - A tab read as spaces, which can be before the piece.
- * - A hard line break written as a lone carriage return.
  */
 function endsWithDecoded(written: string, clean: string): boolean {
-  if (clean === '\n' && written.endsWith('\r')) return true;
   return written.endsWith(clean) || /&[#\w]+;$|\t$|^$/.test(written);
 }
 

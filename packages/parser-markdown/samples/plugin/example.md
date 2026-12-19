@@ -1,4 +1,4 @@
-# A beau**tiful** day
+# A **beautiful** day
 
-> Words that are joined again, such as fan**tas**tic, pass without
-> an entry in a dictionary.
+> A quote with a [link](https://example.com), some `code`, and
+> a second line.
