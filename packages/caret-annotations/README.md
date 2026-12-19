@@ -3,9 +3,9 @@
 > [!WARNING]
 > This package is a work in progress. It has no usable API yet, and it isn't published.
 
-A library for the `.caret` format. A `.caret` file shows a source file with carets under it that mark what a parser or
-a TextMate grammar made of each part. Commit these files next to a parser's tests, and a pull request's diff shows what
-a parser change did.
+A file format and a library for visualizing the output of parsers, grammars, colorizers, etc. A `.caret` file shows the
+source text, with carets under each annotated part and its labels next to them. Commit these files next to a parser's
+tests, and a pull request's diff shows what a parser change did.
 
 The package:
 

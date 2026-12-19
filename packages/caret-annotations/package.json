@@ -2,7 +2,7 @@
   "name": "@streetsidesoftware/caret-annotations",
   "version": "0.0.0",
   "private": true,
-  "description": "Defines the .caret format, which shows what a parser or grammar made of a file, with functions that generate it and a TextMate grammar to colorize it.",
+  "description": "A file format and a library for visualizing the output of parsers, grammars, colorizers, etc.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/streetsidesoftware/cspell-parsers.git",
