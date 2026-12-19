@@ -138,9 +138,8 @@ Omitted lines become `@@ <n> lines @@`, with a count rather than line numbers, s
 change every marker after it. A single line is never collapsed: the marker would take as much room as the line, and
 only cost the reader a look.
 
-A source can be a part of a file. The caller can say how many lines were left out before it, and they get a marker too,
-so the reader sees that something is missing. That's the one case where a marker stands for a single line, because the
-library doesn't have the line to show.
+A caller can pass only parts of a file. The lines in between get a marker too, so the reader sees that something is
+missing. That's the one case where a marker stands for a single line, because the library doesn't have the line to show.
 
 Line numbers are an option, in a margin on the left. The margin is at least 4 digits wide. A longer line number widens
 it from that line on, so only the lines past 9,999 shift, and nothing has to be known ahead of time.
@@ -162,21 +161,10 @@ file type, or the parser's settings. When a changed setting changes the annotati
 - **The caller writes what's in it,** as YAML, TOML or anything else. The library puts the text between the `---` lines
   as it is. It doesn't choose a notation, format anything or check it.
 
-## Segments
-
-A caret file can be put together from segments. A segment is a source with its annotations: a whole file, or a part of
-one. Segments can come from different files. A stream of them, such as from a parser that works through many files, can
-then go into one caret file. This isn't built for now.
-
-- **One segment in, one complete snapshot out,** never a part of one. Whoever consumes the results sees where each one
-  starts, and can put an empty line or anything else between them.
-- **Each segment has its own start.** Its front matter goes there, then its comments, and its line numbers
-  can start again at 1.
-
 ## Comments and several snapshots
 
-- **Comments belong to whoever creates the file.** The library only writes a comment that the caller gives it, above the
-  source's lines. One file can then hold several snapshots, each with a comment such as its source's path.
+- **Comments belong to whoever creates the file,** not to the library. One file can then hold several snapshots, each
+  with a comment above it, such as its source's path.
 - **Comments don't depend on line numbers.** Whoever adds them doesn't know the margin's width, so a comment can start
   at column 0 or be indented with any whitespace.
 - **Empty lines have no meaning,** so they can separate parts of a file freely.

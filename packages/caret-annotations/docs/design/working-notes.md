@@ -7,12 +7,12 @@ source of truth.
 
 ## To do
 
-- [ ] Build [what's left of the library](#not-built-yet), and the grammar.
+- [ ] Settle the names in [the API](#api) that are still marked as placeholders.
+- [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
 
 ## Later
 
-- A stream of [segments](./README.md#segments), one snapshot for each. Its functions and types have no names yet.
 - A count of columns closer to the width on screen. Wide characters take about 1.7 columns in editors and on GitHub,
   and exactly 2 in terminals.
 - A mode that writes every line fully escaped, as a JSON string.
@@ -34,15 +34,28 @@ means. This says what the library writes, and what a caller can change.
 
 ### Writing a snapshot
 
-A function takes a source, its annotations and the options, and returns the snapshot as a string. A caller can call it
-for each source and join the results into one `.caret` file.
+There are two ways in.
 
-Two options put something at the start of the snapshot, the front matter first:
+- **One piece of text:** a function takes the source, its annotations and the options, and returns the snapshot as a
+  string. An option gives a header, such as the source's path, written before the snapshot as `// ` comment lines. An
+  empty line of it is written `//`. Another gives front matter: a string, written as it is between two `---` lines,
+  before the header. A caller can call it for each piece and join the results into one `.caret` file.
+- **A stream of chunks:** a function takes a document as an iterable of chunks and returns the snapshot as an iterable
+  of lines. Each line ends with `\n`, so a caller can write it straight to a file. The function reads only as much input
+  as the next line needs, plus the context lines that collapsing keeps. No option has to be known ahead of time.
 
-- **`frontMatter`:** a string, written as it is between two `---` lines.
-- **`header`:** text such as the source's path, written as `// ` comment lines. An empty line of it is written `//`.
+For the stream:
 
-The source can be a part of a file. Two options say where it is. Neither skips any of the source.
+- A chunk is a piece of a document: its source, the annotations on it, and where it is in the document. Offsets in the
+  annotations are relative to the chunk's source, so the caller doesn't need the rest of the document.
+- A caller that has the whole document can pass it as a single chunk.
+- Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
+  chunk.
+- Lines between two chunks show as `@@ <n> lines @@`, or `@@ 1 line @@` for one. They're omitted lines, so they join
+  any lines collapsing omits next to them into one marker.
+
+The source can be a piece of a larger document. Two options say where it is, in `caretText` and on each chunk. Neither
+skips any of the source.
 
 - **`startLineNumberingAt`:** the number of the source's first line, such as 40. It doesn't enable line numbers, which
   are an option of their own.
@@ -51,18 +64,50 @@ The source can be a part of a file. Two options say where it is. Neither skips a
 
 What each combination gives:
 
-| Given                  | Number of the first line         | Lines left out before it |
-| ---------------------- | -------------------------------- | ------------------------ |
-| Neither                | 1                                | None                     |
-| `omittedLinesBefore`   | The one after the lines left out | As given                 |
-| `startLineNumberingAt` | As given                         | None                     |
-| Both                   | As given                         | As given                 |
+| Given                  | Number of the first line                     | Lines left out before it               |
+| ---------------------- | -------------------------------------------- | -------------------------------------- |
+| Neither                | The next one, or 1 if there's none before it | None                                   |
+| `omittedLinesBefore`   | The next one, plus the lines left out        | As given                               |
+| `startLineNumberingAt` | As given                                     | Those since the previous chunk, if any |
+| Both                   | As given                                     | As given                               |
 
-So `omittedLinesBefore: 19` alone makes the first line number 20.
+There's no previous chunk in `caretText`, or for the first chunk of a stream. So `startLineNumberingAt` alone gives no
+marker there, and `omittedLinesBefore: 19` alone makes the first line number 20.
+
+The names `caretLines`, `Chunk`, `Placement` and `Options` are placeholders:
 
 ```ts
-/** Returns the snapshot of a source text and its annotations. */
+interface Placement {
+  /**
+   * The number of the source's first line.
+   * By default, the next number after the previous chunk and any lines left out. Without a previous chunk, counting
+   * starts at 1.
+   */
+  startLineNumberingAt?: number;
+  /**
+   * How many lines were left out before the source, shown as a marker.
+   * By default, the lines between the previous chunk and `startLineNumberingAt`. Without a previous chunk, none.
+   */
+  omittedLinesBefore?: number;
+}
+
+interface CaretTextOptions extends Options, Placement {
+  /** Written as it is between two `---` lines, at the start of the snapshot. */
+  frontMatter?: string;
+  /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
+  header?: string;
+}
+
+/** Returns the snapshot of one piece of source text. */
 function caretText(source: string, annotations: Iterable<Annotation>, options?: CaretTextOptions): string;
+
+interface Chunk extends Placement {
+  source: string;
+  annotations: Iterable<Annotation>;
+}
+
+/** Returns the snapshot of a stream of chunks, line by line. Each line ends with `\n`. */
+function caretLines(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
 ```
 
 ### Annotation
@@ -90,8 +135,8 @@ interface Annotation {
 - The library doesn't check its input. Bad input gives bad output, such as from a range outside its source, a map that
   doesn't add up to its range, or an offset inside a surrogate pair.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
-  the source is a whole file, a caller can pass cspell's values as they are. When it's a part of one, the caller
-  subtracts the part's offset in the file from `range`.
+  the source is the whole document, a caller can pass cspell's values as they are. For a later piece, it subtracts the
+  piece's offset in the document from `range`.
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map`, its tags as `labels`, and anything else, such as `delegate`, as
   `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
@@ -100,8 +145,8 @@ interface Annotation {
 
 ### Options
 
-These options exist: `header`, `omittedLinesBefore`, `tabWidth`, `collapse`, `contextLines` and `replacements`. Two have
-a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others have no name yet.
+The options of the first version are `tabWidth`, `collapse`, `contextLines` and `replacements`, next to `header` and the
+two line options above. The others have no name yet.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
@@ -137,8 +182,8 @@ a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others hav
   }
   ```
 
-- **Empty lines, and comments other than the `header`,** aren't options. The library writes one snapshot. Whoever
-  creates the file adds them around it.
+- **Comments and empty lines** aren't options. The library writes one snapshot. Whoever creates the file adds comments
+  and empty lines around it.
 
 ## Not built yet
 

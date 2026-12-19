@@ -260,8 +260,8 @@ fileType: markdown
 
 ## Comments and several snapshots
 
-A file can hold several snapshots, of different sources or of parts of the same one. Comments and empty lines separate
-them. A comment can say where a source comes from:
+A file can hold the snapshots of several sources. Comments and empty lines separate them. A comment can say where a
+source comes from:
 
 ```text
 // fixtures/markdown/intro.md
