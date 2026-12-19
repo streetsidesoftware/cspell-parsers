@@ -112,7 +112,7 @@ interface Annotation {
   subtracts the part's offset in the file from `range`.
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map`, its tags as `labels`, and anything else, such as `delegate`, as
-  `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
+  `attributes`. In cspell-parsers, that conversion is in `@internal/caret-snapshots`.
 - In cspell's map, a pair of two zeros means the next pair isn't verbatim, even when its two lengths are equal. See the
   doc comment of `SourceMap` in `@cspell/cspell-types`.
 
