@@ -1,3 +1,6 @@
-// unterminated-raw-string.cpp
+---
+source: unterminated-raw-string.cpp
+parser: c-cpp-strings-comments
+---
 > const char *pattern = R"DELIM(this raw string never finds its closer
 #                       --------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.raw

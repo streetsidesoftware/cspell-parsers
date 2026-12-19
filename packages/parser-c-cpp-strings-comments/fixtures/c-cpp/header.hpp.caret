@@ -1,4 +1,7 @@
-// header.hpp
+---
+source: header.hpp
+parser: c-cpp-strings-comments
+---
 > #pragma once
 >
 > // Represents a rectangle with a width and a height.

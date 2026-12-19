@@ -1,4 +1,7 @@
-// comments-and-strings.c
+---
+source: comments-and-strings.c
+parser: c-cpp-strings-comments
+---
 > // running total
 # ---^^^^^^^^^^^^^ comment comment.line
 > int total = 0; // trailing note

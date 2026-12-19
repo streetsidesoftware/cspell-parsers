@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/c-cpp');
 
 const [parser] = parsers;
 
@@ -16,7 +16,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string, parseFn = parser.parse): ParsedText[] {
   const content = readFixture(name);
-  return [...parseFn(content, `fixtures/${name}`).parsedTexts];
+  return [...parseFn(content, `fixtures/c-cpp/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -26,9 +26,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('c-cpp-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.c');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.c');
+    const result = parser.parse(content, 'fixtures/c-cpp/comments-and-strings.c');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.c');
+    expect(result.filename).toBe('fixtures/c-cpp/comments-and-strings.c');
     expect(result.content).toBe(content);
   });
 

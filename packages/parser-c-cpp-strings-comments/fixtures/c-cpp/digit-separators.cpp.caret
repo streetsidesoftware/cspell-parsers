@@ -1,4 +1,7 @@
-// digit-separators.cpp
+---
+source: digit-separators.cpp
+parser: c-cpp-strings-comments
+---
 > // Digit separators (C++14, C23) are part of the number, not the start of a char literal.
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > const long million = 1'000'000;
