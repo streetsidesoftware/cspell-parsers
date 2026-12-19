@@ -1,4 +1,7 @@
-// char-literals-and-backticks.rb
+---
+source: char-literals-and-backticks.rb
+parser: ruby-strings-comments
+---
 > # ?'/?"/?# are one-character-string literals whose second character would otherwise be misread as the
 # --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > # start of a real string or comment - see CONTRIBUTING.md. A plain ?a needs no special handling at all.

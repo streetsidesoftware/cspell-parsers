@@ -1,4 +1,7 @@
-// unterminated.rb
+---
+source: unterminated.rb
+parser: ruby-strings-comments
+---
 > message = <<~EOS
 >   This heredoc never finds its closing marker before the file ends.
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc

@@ -1,4 +1,7 @@
-// percent-literals.rb
+---
+source: percent-literals.rb
+parser: ruby-strings-comments
+---
 > # Percent-literals are recognized and skipped as opaque units, exactly like a regex literal - none of their
 # --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > # content below should ever be spell checked.

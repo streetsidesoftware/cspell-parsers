@@ -1,4 +1,7 @@
-// heredocs.rb
+---
+source: heredocs.rb
+parser: ruby-strings-comments
+---
 > squiggly = <<~SQL
 >   SELECT *
 # ^^^^^^^^^^ \

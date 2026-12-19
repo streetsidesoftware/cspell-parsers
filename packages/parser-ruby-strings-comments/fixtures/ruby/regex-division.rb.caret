@@ -1,4 +1,7 @@
-// regex-division.rb
+---
+source: regex-division.rb
+parser: ruby-strings-comments
+---
 > # A character class containing a quote is recognized as a regex, never misread as a string.
 # --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > quote_class = /['"]/

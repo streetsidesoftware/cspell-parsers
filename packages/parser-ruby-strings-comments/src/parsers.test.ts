@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/ruby');
 
 const [parser] = parsers;
 
@@ -16,7 +16,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/ruby/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -26,9 +26,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('ruby-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.rb');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.rb');
+    const result = parser.parse(content, 'fixtures/ruby/comments-and-strings.rb');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.rb');
+    expect(result.filename).toBe('fixtures/ruby/comments-and-strings.rb');
     expect(result.content).toBe(content);
   });
 
@@ -393,7 +393,9 @@ describe('ruby-strings-comments parser', () => {
   });
 
   it('tags the unhandled Ruby code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('comments-and-strings.rb'), 'fixtures/comments-and-strings.rb').parsedTexts];
+    const rawTexts = [
+      ...parse(readFixture('comments-and-strings.rb'), 'fixtures/ruby/comments-and-strings.rb').parsedTexts,
+    ];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -422,7 +424,7 @@ describe('ruby-strings-comments parser', () => {
       const emittedTags = new Set<string>();
       for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/ruby/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

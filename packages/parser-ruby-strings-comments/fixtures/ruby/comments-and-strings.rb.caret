@@ -1,4 +1,7 @@
-// comments-and-strings.rb
+---
+source: comments-and-strings.rb
+parser: ruby-strings-comments
+---
 > # running total
 # --^^^^^^^^^^^^^ comment comment.line
 > total = 0 # trailing note
