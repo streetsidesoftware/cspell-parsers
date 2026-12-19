@@ -100,9 +100,6 @@ function caretLines(
 
 ### Open questions
 
-- What a range's offsets count: UTF-16 code units, as JavaScript strings and cspell do, or code points? Is the end
-  exclusive?
-- What the map's lengths count. They should match the range.
 - What happens with bad input, such as a range outside its chunk or a map that doesn't add up to its range.
 - How an empty range, such as an insertion point, is shown. The format doesn't say yet.
 - Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
@@ -116,7 +113,7 @@ The shape, for now. Names other than `labels` are placeholders:
 
 ```ts
 interface Annotation {
-  /** Where the annotation is in the source, as [start, end] offsets. */
+  /** Where the annotation is in the text, as [start, end] offsets. The end is exclusive. */
   range: [start: number, end: number];
   /** The transformed text, when it differs from the source. */
   text?: string;
@@ -129,6 +126,8 @@ interface Annotation {
 }
 ```
 
+- Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. So a
+  caller can pass cspell's values as they are.
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map` as they are, its tags as `labels`, and anything else, such as
   `delegate`, as `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
