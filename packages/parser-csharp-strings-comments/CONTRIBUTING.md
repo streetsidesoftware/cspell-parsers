@@ -69,7 +69,7 @@ after the prefix isn't a `"`, and `scanCode` falls through to treating `@` as an
 
 Both only affect formatting/identifier-checking of an already-rare form, not whether the literal's own
 boundaries (open/close delimiter matching) are found correctly, so this is a reasonable, documented scope
-limit rather than a bug. See `fixtures/raw-strings.cs` and its coverage in `parsers.test.ts` for what is and
+limit rather than a bug. See `fixtures/csharp/raw-strings.cs` and its coverage in `parsers.test.ts` for what is and
 isn't split out.
 
 ### The `///` vs `////` doc-comment boundary
@@ -99,15 +99,15 @@ computed per segment. See `README.md`'s [Tags](README.md#tags) table for what ea
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
+- `parsers.test.ts` reads fixtures out of `fixtures/csharp/` (via `readFixture`/`parseFixture` helpers) rather than
   embedding source strings inline - a fixture is real, syntactically valid C# content, which both exercises
   real file content and makes intent easier to read than an escaped string literal. `fixtures/` is excluded
   from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes - quote style, spacing, an
   unterminated literal's missing closing delimiter - are frequently what's being asserted on; don't let a
   formatter "fix" one.
-- `fixtures/interpolation-holes.cs` specifically exercises recursion into a `{...}` hole (a nested ternary's
+- `fixtures/csharp/interpolation-holes.cs` specifically exercises recursion into a `{...}` hole (a nested ternary's
   string branches, and a line comment placed on its own line inside a hole).
-- `fixtures/raw-strings.cs` and `fixtures/verbatim-interpolated.cs` cover the trickiest forms: a raw string
+- `fixtures/csharp/raw-strings.cs` and `fixtures/csharp/verbatim-interpolated.cs` cover the trickiest forms: a raw string
   literal with a longer quote-run delimiter (tolerating a too-short quote run inside its body), an
   interpolated raw string (hole kept inline, not split out), and both `$@`/`@$` prefix orderings.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
