@@ -100,7 +100,6 @@ function caretLines(
 
 ### Open questions
 
-- How an empty range, such as an insertion point, is shown. The format doesn't say yet.
 - Whether attributes are a list of pairs, so their order is the caller's, rather than a `Record`.
 - Whether each line returned ends with `\n`.
 - A gap of one line, between two chunks or between the from line and the start line: the line isn't there to show, but
