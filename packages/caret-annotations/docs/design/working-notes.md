@@ -92,7 +92,7 @@ interface Placement {
 }
 
 interface CaretTextOptions extends Options, Placement {
-  /** Written as it is between two `---` lines, at the start of the snapshot. */
+  /** Written before the header, as it is, between two `---` lines. */
   frontMatter?: string;
   /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
   header?: string;
@@ -146,7 +146,7 @@ interface Annotation {
 ### Options
 
 The options of the first version are `tabWidth`, `collapse`, `contextLines` and `replacements`, next to `header` and the
-two line options above. The others have no name yet.
+two line options above. The option `frontMatter` has a name but no code yet. The others have no name yet.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
