@@ -21,7 +21,8 @@ and its WebAssembly grammars into this package.
 The parsing behavior is tested in `packages/parser-typescript-tree-sitter-wasm`. What's specific to this
 package, and tested here, is: the plugin has exactly the two JavaScript parsers, they're the same objects as
 `@cspell/parser-typescript`'s, and `recommended` only covers the JavaScript file types. A few fixture-backed
-smoke tests (`fixtures/tags.js`, `fixtures/jsx.jsx`) show the parsers read real JavaScript and JSX.
+smoke tests (`fixtures/javascript/tags.js`, `fixtures/javascriptreact/jsx.jsx`) show the parsers read
+real JavaScript and JSX.
 
 `samples/` mirrors `@cspell/parser-typescript/samples` with `.js`/`.jsx` files, so `pnpm run test:cspell`
 still runs every usage pattern end to end.

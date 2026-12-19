@@ -1,4 +1,7 @@
-// jsx.jsx
+---
+source: jsx.jsx
+parser: javascriptreact
+---
 > export function Greeting() {
 #                 ^^^^^^^^ identifier identifier.variable
 >   return <div>hello world</div>;

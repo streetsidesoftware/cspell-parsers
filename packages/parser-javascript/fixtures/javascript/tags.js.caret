@@ -1,4 +1,7 @@
-// tags.js
+---
+source: tags.js
+parser: javascript
+---
 > // leading comment
 # ---^^^^^^^^^^^^^^^ comment comment.line
 > /** doc comment */
