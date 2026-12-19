@@ -5,11 +5,11 @@ import { testFor } from '@streetsidesoftware/test-each';
 
 import type { AnnotatedLine } from './annotate.ts';
 import type { SegmentRow } from './collapse.ts';
-import { collapseLines } from './collapse.ts';
+import { segmentRows } from './collapse.ts';
 
 const defaults = { collapse: true, contextLines: 1, omittedLinesBefore: 0 };
 
-describe('collapseLines', () => {
+describe('segmentRows', () => {
   // In `lines`, an uppercase letter is a line with a row under it.
   testFor([
     { name: 'nothing for no lines', lines: '', settings: {}, expected: '' },
@@ -87,7 +87,7 @@ describe('collapseLines', () => {
       expected: '@@ 3 lines @@,a,b',
     },
   ])('writes $name', ({ lines, settings, expected }) => {
-    const rows = [...collapseLines(annotatedLines(lines), { ...defaults, ...settings })];
+    const rows = [...segmentRows(annotatedLines(lines), { ...defaults, ...settings })];
     assert.equal(rows.map((row) => row.text).join(','), expected);
   });
 
@@ -105,7 +105,7 @@ describe('collapseLines', () => {
       expected: '0,1>,2>,2',
     },
   ])('gives the line of $name', ({ lines, settings, expected }) => {
-    const rows = [...collapseLines(annotatedLines(lines), { ...defaults, ...settings })];
+    const rows = [...segmentRows(annotatedLines(lines), { ...defaults, ...settings })];
     assert.equal(rows.map((row) => `${row.lineIndex}${row.hasLineNumber ? '>' : ''}`).join(','), expected);
   });
 
@@ -114,7 +114,7 @@ describe('collapseLines', () => {
       { text: 'a', rows: ['# a'] },
       { text: 'b', rows: ['# b'] },
     ];
-    const rows = [...collapseLines([{ parts, hasMarks: true }], defaults)];
+    const rows = [...segmentRows([{ parts, hasMarks: true }], defaults)];
     assert.deepEqual(
       rows.map(({ text, hasLineNumber }) => [text, hasLineNumber]),
       [
@@ -128,7 +128,7 @@ describe('collapseLines', () => {
 
   test('writes a line and its rows before it reads the next line', () => {
     const read: string[] = [];
-    const written = collapseLines(recordReads(annotatedLines('aBcdE'), read), defaults);
+    const written = segmentRows(recordReads(annotatedLines('aBcdE'), read), defaults);
     assert.deepEqual(
       take(written, 3).map((row) => row.text),
       ['a', 'B', '# B'],

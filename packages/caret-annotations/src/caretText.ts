@@ -1,6 +1,6 @@
 import { annotateLines } from './annotate.ts';
 import type { SegmentRow } from './collapse.ts';
-import { collapseLines } from './collapse.ts';
+import { segmentRows } from './collapse.ts';
 import { splitLines } from './lines.ts';
 import { formatRow } from './render.ts';
 import type { Annotation, CaretTextOptions } from './types.ts';
@@ -30,7 +30,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
     labelMarginWidth,
     lineNumberMarginWidthAt: (lineIndex) => (showLineNumbers ? marginDigitsAt(lineIndex) + 1 : 0),
   });
-  const rows = collapseLines(lines, { collapse, contextLines, omittedLinesBefore });
+  const rows = segmentRows(lines, { collapse, contextLines, omittedLinesBefore });
 
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';

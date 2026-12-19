@@ -44,34 +44,34 @@ function* mappedSpans(annotation: Annotation, text: string): Generator<MappedSpa
   const { range, map = [] } = annotation;
   let sourceRange: TextRange = [range[0], range[0]];
   let textRange: TextRange = [0, 0];
-  let isMarkedAsTransformed = false;
+  let followsZeroPair = false;
 
   for (let i = 0; i < map.length; i += 2) {
     const sourceLength = map[i];
     const textLength = map[i + 1];
     if (!sourceLength && !textLength) {
-      isMarkedAsTransformed = true;
+      followsZeroPair = true;
       continue;
     }
     sourceRange = [sourceRange[1], sourceRange[1] + sourceLength];
     textRange = [textRange[1], textRange[1] + textLength];
-    const isOneToOne = sourceLength === textLength && !isMarkedAsTransformed;
+    const isOneToOne = sourceLength === textLength && !followsZeroPair;
     if (textLength) yield { sourceRange, textRange, isOneToOne };
-    isMarkedAsTransformed = false;
+    followsZeroPair = false;
   }
 
   // A map can leave out its last pair.
   if (textRange[1] < text.length) {
     sourceRange = [sourceRange[1], range[1]];
     textRange = [textRange[1], text.length];
-    const isOneToOne = lengthOf(sourceRange) === lengthOf(textRange) && !isMarkedAsTransformed;
+    const isOneToOne = lengthOf(sourceRange) === lengthOf(textRange) && !followsZeroPair;
     yield { sourceRange, textRange, isOneToOne };
   }
 }
 
 function* transformedLines(source: string, text: string, spans: MappedSpan[]): Generator<TransformedLine> {
   let firstIndex = 0;
-  for (const lineRange of transformedLineRanges(source, text, spans)) {
+  for (const lineRange of textLineRanges(source, text, spans)) {
     const [lineStart, lineEnd] = lineRange;
     firstIndex = indexOfSpanAt(spans, lineStart, firstIndex);
 
@@ -85,7 +85,7 @@ function* transformedLines(source: string, text: string, spans: MappedSpan[]): G
 }
 
 /** Splits the transformed text at each line break that it shares with the source. */
-function* transformedLineRanges(source: string, text: string, spans: MappedSpan[]): Generator<TextRange> {
+function* textLineRanges(source: string, text: string, spans: MappedSpan[]): Generator<TextRange> {
   let start = 0;
   let spanIndex = 0;
   for (const { range, nextLineStart } of splitLines(text)) {

@@ -108,7 +108,9 @@ export function* annotateLines(
       const rows = [...maskRow(mask, line, part), ...rowsUnder(openAnnotations, part, rowWidth, settings)];
       annotatedParts.push({ text, rows });
       hasMarks ||= rows.length > 0;
-      openAnnotations = openAnnotations.filter((opened) => startsAfter(opened, part) || !endsInPart(opened, part));
+      openAnnotations = openAnnotations.filter(
+        (openAnnotation) => startsAfter(openAnnotation, part) || !endsInPart(openAnnotation, part),
+      );
     }
 
     yield { parts: annotatedParts, hasMarks };
@@ -173,9 +175,9 @@ function* rowsUnder(
 ): Generator<string> {
   const { repeatAfter } = settings;
   let annotationCount = 0;
-  for (const opened of openAnnotations) {
-    if (startsAfter(opened, part)) continue;
-    const rows = [...annotationRows(opened, part, rowWidth, settings)];
+  for (const openAnnotation of openAnnotations) {
+    if (startsAfter(openAnnotation, part)) continue;
+    const rows = [...annotationRows(openAnnotation, part, rowWidth, settings)];
     if (!rows.length) continue;
     const isRepeatDue = repeatAfter > 0 && annotationCount > 0 && annotationCount % repeatAfter === 0;
     if (isRepeatDue) yield formatRow('^', 0, part.text);
@@ -221,23 +223,23 @@ function toOpenAnnotation(source: string, annotation: Annotation): OpenAnnotatio
 }
 
 function* annotationRows(
-  opened: OpenAnnotation,
+  openAnnotation: OpenAnnotation,
   part: LinePart,
   rowWidth: number,
   settings: RenderSettings,
 ): Generator<string> {
-  const [start, end] = opened.range;
+  const [start, end] = openAnnotation.range;
   const [partStart, partEnd] = part.range;
   const isEmpty = start === end;
   const markedRange: TextRange = [Math.max(start, partStart), Math.min(end, partEnd)];
   if (!isEmpty && markedRange[0] >= markedRange[1]) return;
 
-  const marks = isEmpty ? '^' : marksUnder(opened, part, markedRange);
+  const marks = isEmpty ? '^' : marksUnder(openAnnotation, part, markedRange);
   const column = columnAt(part, markedRange[0]);
-  const endsHere = endsInPart(opened, part);
+  const endsHere = endsInPart(openAnnotation, part);
 
   if (endsHere) {
-    yield* labelAndAttributeRows(opened.annotation, marks, column, rowWidth, settings);
+    yield* labelAndAttributeRows(openAnnotation.annotation, marks, column, rowWidth, settings);
   } else {
     yield formatRow('#', column, `${marks} \\`);
   }
@@ -246,7 +248,7 @@ function* annotationRows(
   const firstCaret = marks.indexOf('^');
   if (firstCaret < 0 && !endsHere) return;
   const stopOffset = endsHere ? undefined : part.nextStart;
-  yield* transformRows(opened, stopOffset, column + Math.max(firstCaret, 0), rowWidth, settings);
+  yield* transformedTextRows(openAnnotation, stopOffset, column + Math.max(firstCaret, 0), rowWidth, settings);
 }
 
 /** Writes the labels and attributes next to the marks, or below them when they don't all fit. */
@@ -305,38 +307,41 @@ function* wrappedLabelRows(
  *
  * Without a `stopOffset`, it writes all that are left.
  */
-function* transformRows(
-  opened: OpenAnnotation,
+function* transformedTextRows(
+  openAnnotation: OpenAnnotation,
   stopOffset: number | undefined,
   column: number,
   rowWidth: number,
   settings: RenderSettings,
 ): Generator<string> {
-  const { transformedLines } = opened;
-  while (opened.writtenTransformedLineCount < transformedLines.length) {
-    const { sourceStart, text } = transformedLines[opened.writtenTransformedLineCount];
+  const { transformedLines } = openAnnotation;
+  while (openAnnotation.writtenTransformedLineCount < transformedLines.length) {
+    const { sourceStart, text } = transformedLines[openAnnotation.writtenTransformedLineCount];
     if (stopOffset !== undefined && sourceStart >= stopOffset) return;
     const rendered = renderText(text, column, settings);
     const parts = rowWidth ? wrapText(text, rendered, rowWidth - column) : [[0, text.length]];
     for (const [start, end] of parts) {
       yield formatRow('=', column, renderText(text.slice(start, end), rendered.columns[start], settings).text);
     }
-    ++opened.writtenTransformedLineCount;
+    ++openAnnotation.writtenTransformedLineCount;
   }
 }
 
 /** Returns the marks under a part of a line. */
-function marksUnder(opened: OpenAnnotation, part: LinePart, markedRange: TextRange): string {
-  const { emittedRanges } = opened;
+function marksUnder(openAnnotation: OpenAnnotation, part: LinePart, markedRange: TextRange): string {
+  const { emittedRanges } = openAnnotation;
   const [start, end] = markedRange;
-  while (opened.passedRangeCount < emittedRanges.length && emittedRanges[opened.passedRangeCount][1] <= start) {
-    ++opened.passedRangeCount;
+  while (
+    openAnnotation.passedRangeCount < emittedRanges.length &&
+    emittedRanges[openAnnotation.passedRangeCount][1] <= start
+  ) {
+    ++openAnnotation.passedRangeCount;
   }
 
   let caretStart = end;
   let caretEnd = end;
-  for (let i = opened.passedRangeCount; i < emittedRanges.length && emittedRanges[i][0] < end; ++i) {
-    if (i === opened.passedRangeCount) caretStart = Math.max(emittedRanges[i][0], start);
+  for (let i = openAnnotation.passedRangeCount; i < emittedRanges.length && emittedRanges[i][0] < end; ++i) {
+    if (i === openAnnotation.passedRangeCount) caretStart = Math.max(emittedRanges[i][0], start);
     caretEnd = Math.min(emittedRanges[i][1], end);
   }
 
@@ -347,12 +352,12 @@ function marksUnder(opened: OpenAnnotation, part: LinePart, markedRange: TextRan
   );
 }
 
-function endsInPart(opened: OpenAnnotation, part: LinePart): boolean {
-  return part.endsSource || opened.range[1] <= part.maxAnnotationEnd;
+function endsInPart(openAnnotation: OpenAnnotation, part: LinePart): boolean {
+  return part.endsSource || openAnnotation.range[1] <= part.maxAnnotationEnd;
 }
 
-function startsAfter(opened: OpenAnnotation, part: LinePart): boolean {
-  return !part.endsSource && opened.range[0] >= part.nextStart;
+function startsAfter(openAnnotation: OpenAnnotation, part: LinePart): boolean {
+  return !part.endsSource && openAnnotation.range[0] >= part.nextStart;
 }
 
 /**
