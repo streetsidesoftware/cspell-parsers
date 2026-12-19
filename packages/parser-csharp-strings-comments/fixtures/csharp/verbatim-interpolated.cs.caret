@@ -1,4 +1,7 @@
-// verbatim-interpolated.cs
+---
+source: verbatim-interpolated.cs
+parser: csharp-strings-comments
+---
 > public class Paths
 > {
 >     // Both prefix orderings are legal C# and must be recognized identically: doubled "" for a literal

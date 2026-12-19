@@ -1,0 +1,6 @@
+---
+source: unterminated.cs
+parser: csharp-strings-comments
+---
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

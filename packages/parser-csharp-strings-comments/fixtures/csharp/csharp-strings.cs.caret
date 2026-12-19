@@ -1,4 +1,7 @@
-// csharp-strings.cs
+---
+source: csharp-strings.cs
+parser: csharp-strings-comments
+---
 > /// <summary>
 # ----^^^^^^^^^ comment comment.line comment.line.doc
 > /// Formats a greeting for display.

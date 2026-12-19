@@ -1,4 +1,7 @@
-// interpolation-holes.cs
+---
+source: interpolation-holes.cs
+parser: csharp-strings-comments
+---
 > public class Notifier
 > {
 >     // Builds a message describing how many unread notifications a visitor has.

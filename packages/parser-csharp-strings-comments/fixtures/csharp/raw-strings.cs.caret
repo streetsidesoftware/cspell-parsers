@@ -1,4 +1,7 @@
-// raw-strings.cs
+---
+source: raw-strings.cs
+parser: csharp-strings-comments
+---
 > public class RawStrings
 > {
 >     // A plain (non-interpolated) raw string literal - three double quotes open and close it.
