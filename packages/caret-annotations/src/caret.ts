@@ -3,7 +3,7 @@ import type { SegmentRow } from './collapse.ts';
 import { segmentRows } from './collapse.ts';
 import { splitLines } from './lines.ts';
 import { formatRow } from './render.ts';
-import type { Annotation, CaretTextOptions } from './types.ts';
+import type { Annotation, CaretOptions } from './types.ts';
 
 /**
  * Returns one segment of a `.caret` file, which shows a source text with its annotations.
@@ -12,7 +12,7 @@ import type { Annotation, CaretTextOptions } from './types.ts';
  *
  * Every line of the segment ends with a line break, so segments can be joined into one `.caret` file.
  */
-export function caretText(source: string, annotations: Iterable<Annotation>, options: CaretTextOptions = {}): string {
+export function caret(source: string, annotations: Iterable<Annotation>, options: CaretOptions = {}): string {
   const { frontMatter = '', header = '' } = options;
   const { omittedLinesBefore = 0, startLineNumberingAt = omittedLinesBefore + 1 } = options;
   const { showLineNumbers = false, lineNumberMarginWidth = 3 } = options;

@@ -9,14 +9,14 @@ tests, and a pull request's diff shows what a parser change did.
 
 ## Usage
 
-Use `caretText` to turn a source text and its annotations into a segment of a `.caret` file:
+Use `caret` to turn a source text and its annotations into a segment of a `.caret` file:
 
 ```ts
-import { caretText } from '@streetsidesoftware/caret-annotations';
+import { caret } from '@streetsidesoftware/caret-annotations';
 
 const source = "let s = 'caf&eacute;';\n";
 
-const segment = caretText(
+const segment = caret(
   source,
   [
     { range: [0, 3], labels: ['storage.type'] },

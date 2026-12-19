@@ -54,8 +54,8 @@ export interface ReplacementMap {
   get(char: string): string | undefined;
 }
 
-/** The options of `caretText`. */
-export interface CaretTextOptions {
+/** The options of `caret`. */
+export interface CaretOptions {
   /**
    * Facts about the segment, such as the path of the source, to write at its start between two `---` lines.
    *

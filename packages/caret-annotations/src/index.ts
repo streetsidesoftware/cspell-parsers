@@ -1,2 +1,2 @@
-export { caretText } from './caretText.ts';
-export type { Annotation, CaretTextOptions, ReplacementMap, TextRange } from './types.ts';
+export { caret } from './caret.ts';
+export type { Annotation, CaretOptions, ReplacementMap, TextRange } from './types.ts';

@@ -31,7 +31,7 @@ export interface AnnotateSettings extends RenderSettings {
 
 /** A source line and the rows under it, as they're written. */
 export interface AnnotatedLine {
-  /** The parts the line is split into. A line that isn't wrapped is a single part. */
+  /** The parts the line is split into, or a single part when it isn't wrapped. */
   parts: AnnotatedPart[];
   /** Whether there are any marks, for an annotation or the mask. */
   hasMarks: boolean;
