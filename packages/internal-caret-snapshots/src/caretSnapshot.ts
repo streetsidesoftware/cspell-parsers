@@ -3,7 +3,7 @@ import Path from 'node:path';
 import type { ParsedText } from '@cspell/cspell-types';
 import type { IParser } from '@internal/utils';
 import type { Annotation } from '@streetsidesoftware/caret-annotations';
-import { caretText } from '@streetsidesoftware/caret-annotations';
+import { caret } from '@streetsidesoftware/caret-annotations';
 
 export const CARET_EXTENSION = '.caret';
 
@@ -19,7 +19,7 @@ export function caretSnapshot(parser: Pick<IParser, 'name' | 'parse'>, content: 
   const annotations = Array.from(parser.parse(content, name).parsedTexts, toAnnotation);
   // The sort is stable, so texts that start at the same place stay in the order the parser emits them.
   annotations.sort((a, b) => a.range[0] - b.range[0]);
-  return caretText(content, annotations, { frontMatter: `source: ${name}\nparser: ${parser.name}` });
+  return caret(content, annotations, { frontMatter: `source: ${name}\nparser: ${parser.name}` });
 }
 
 function toAnnotation(parsedText: ParsedText): Annotation {
