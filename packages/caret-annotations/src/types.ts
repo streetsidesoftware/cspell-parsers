@@ -1,5 +1,7 @@
 /**
- * The start and end offsets of the text range in UTF-16 code units. The end is exclusive.
+ * The start and end offsets of the text range in UTF-16 code units.
+ *
+ * The end is exclusive.
  */
 export type TextRange = readonly [start: number, end: number];
 
