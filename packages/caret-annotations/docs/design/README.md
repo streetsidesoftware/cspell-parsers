@@ -5,7 +5,7 @@
 The package `@streetsidesoftware/caret-annotations` is a file format and a library for visualizing the output of
 parsers, grammars, colorizers, etc. It has three parts:
 
-- **A file format,** `.caret`, defined in [The caret file format](../format.md).
+- **A file format,** `.caret`, described in [The caret file format](../format.md).
 - **A library** that takes a source and its annotations, and returns the text of a caret file.
 - **A TextMate grammar** that colors caret files.
 
@@ -48,8 +48,11 @@ annotation that runs over several lines, or long lines.
 ## Decisions
 
 - **It's for people to read, not to be read back.** A caret file is written one way. Nothing has to be rebuilt from it,
-  so it can leave out what would only add noise, and it doesn't aim to be exact. A change in what a tool produces must
-  still show up in the diff.
+  so it can leave out what would only add noise, and it doesn't aim to be exact.
+- **It shows real changes, not every detail.** It gives people an idea of what a tool did with their text. It doesn't
+  replace the tool's own tests, so rare cases aren't worth extra rules or code.
+- **Annotations are a flat list.** They aren't nested, and most cover part of one line. The aim is to show how source
+  becomes text, not to rebuild the original from the annotations.
 - **It knows nothing about cspell or TextMate.** A parser's tags and a grammar's scopes are both labels. Anything else
   is an attribute, with a name and a value the caller chooses. So the same package serves parsers here and grammars in
   other repositories.
@@ -68,7 +71,7 @@ annotation that runs over several lines, or long lines.
 - **Marks cover an annotation's whole range.** Everything inside the range gets the label, so the row shows where the
   annotation starts and ends.
 - **Dashes show what the map skips at either end of a line.** A string's range includes its quotes, but its text
-  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without a transform row
+  doesn't. A `-` under the skipped ends shows both the range and the part that became text, without an `=` row
   under every string. The same goes for each line of a longer annotation, such as the `*` in a doc comment or the `>` of
   a quote. Only the map decides this, never the characters themselves, so a parser that changes what it skips changes
   the row.
@@ -88,9 +91,9 @@ annotation that runs over several lines, or long lines.
 - **It's written like a source line,** with no quotes or escapes. Quoting brought a chain of escaping rules for line
   breaks, quotes and wrapping, and a reader doesn't need them. A line break that the source doesn't have, such as one
   from a decoded escape, is shown as `␊`, like any other control character.
-- **Each transformed line goes under the source line where it starts,** and only where it differs. A paragraph a parser
-  joins into one line shows once, under its first line. When wrapping is enabled, a long transform row wraps too, so a
-  joined paragraph stays readable.
+- **Each transformed line goes under the source line where it starts,** and only where it differs. Text that
+  covers several source lines but has no line breaks of its own shows once, under the first of them. When wrapping is
+  enabled, a long `=` row wraps too.
 - **Each annotation gets its own row,** so a change stays next to the annotation it belongs to, and overlapping
   annotations need no extra rule.
 
