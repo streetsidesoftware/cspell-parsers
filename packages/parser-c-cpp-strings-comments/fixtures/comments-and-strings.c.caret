@@ -1,0 +1,26 @@
+// comments-and-strings.c
+> // running total
+# ---^^^^^^^^^^^^^ comment comment.line
+> int total = 0; // trailing note
+#                ---^^^^^^^^^^^^^ comment comment.line
+>
+> /* approximate */
+# ---^^^^^^^^^^^--- comment comment.block
+> double pi = 3.14;
+>
+> /**
+# --- \
+>  * Adds two numbers together.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> int add(int a, int b) {
+@@ 2 lines @@
+>
+> const char *url = "see http://example.com"; // not a real comment: "/* nope */"
+#                   -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+#                                             ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> char initial = 'A';
+#                -^- string string.singleQuote
+> const char *quoteInside = "she said \"hi\" then left";
+#                           -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote

@@ -1,0 +1,3 @@
+// unterminated.c
+> /* never closed
+# ---^^^^^^^^^^^^ comment comment.block

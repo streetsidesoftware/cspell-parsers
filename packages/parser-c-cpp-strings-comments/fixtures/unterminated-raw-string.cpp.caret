@@ -1,0 +1,3 @@
+// unterminated-raw-string.cpp
+> const char *pattern = R"DELIM(this raw string never finds its closer
+#                       --------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.raw

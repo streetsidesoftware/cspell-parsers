@@ -1,0 +1,12 @@
+// digit-separators.cpp
+> // Digit separators (C++14, C23) are part of the number, not the start of a char literal.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const long million = 1'000'000;
+@@ 3 lines @@
+> const double tiny = .000'001;
+> const char quote = '\'';
+#                    -^^- string string.singleQuote
+> const char16_t wide = u'w';
+#                        -^- string string.singleQuote
+> const char *after = "a real string after the numbers";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
