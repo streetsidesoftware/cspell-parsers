@@ -223,7 +223,7 @@ A file can have the source's line numbers on the left:
 ## The mask
 
 A file can have a mask, which shows the source text that was dropped. It's a row of `-` without a label, directly under
-the source line. The text above it is in no annotation, or an annotation covers it but leaves it out, such as the quotes
+the source line. Text with a `-` under it is either in no annotation, or in one that leaves it out, such as the quotes
 around a string. Here, the parser dropped the link's punctuation and the last words:
 
 ```text
@@ -234,7 +234,8 @@ around a string. Here, the parser dropped the link's punctuation and the last wo
 ## Long lines
 
 A long source line can be split into pieces. Each piece after the first starts with `|`, and has its own marks. When
-the labels and attributes don't all fit next to the marks, they're all below them. A long label is split with a `\`:
+the labels and attributes don't all fit next to the marks, they're all below the marks, each on its own line. A
+long label is split with a `\`:
 
 ```text
 > Spell checking reads every
@@ -243,6 +244,15 @@ the labels and attributes don't all fit next to the marks, they're all below the
 #  text.paragraph.list.item.blockquote.emphasis.\
 #    strong
 |  file.
+```
+
+Long transformed text is split too, into more lines with `=`. Here, one line of text takes two:
+
+```text
+> %SUMMARY% Done.
+# ^^^^^^^^^^^^^^^ text
+= The parser checked twelve files
+=  and found no errors. Done.
 ```
 
 ## Front matter

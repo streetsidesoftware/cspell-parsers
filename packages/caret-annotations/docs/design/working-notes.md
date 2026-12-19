@@ -9,7 +9,8 @@ source of truth.
 
 - [ ] [Move the package to the toolbox](#the-move-to-the-toolbox).
 - [ ] In the toolbox, build the tool that takes a source file and a TextMate grammar, and writes a caret file. It then
-      makes the fixtures of the grammar tests here, and replaces the code in those tests that does the same.
+      makes the fixtures of the grammar tests here, and replaces the code in those tests that does the same. Still to
+      decide: the tool depends on this package, so a test here that uses the tool makes the two depend on each other.
 - [ ] Use caret files in the Markdown parser's tests.
 
 ## Later
@@ -91,7 +92,8 @@ interface Annotation {
   line in the order it's given.
 - Ranges can overlap, and one can start in the middle of another. It isn't common, but the library handles it.
 - The library doesn't check its input. Bad input gives bad output, such as from a range outside its source, a map that
-  doesn't add up to its range, or an offset inside a surrogate pair.
+  goes past its range, or an offset inside a surrogate pair.
+- The last pair of a map can be left out when it copies the rest of the range.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
   the source is a whole file, a caller can pass cspell's values as they are. When it's a part of one, the caller
   subtracts the part's offset in the file from `range`.
@@ -150,6 +152,8 @@ interface Annotation {
 What to know before moving the package:
 
 - `@internal/caret-snapshots` uses the workspace package. It needs a published version afterwards.
+- Files that stay here link to this package's docs: `docs/designs/README.md`, `docs/feature-design.md` and the README of
+  `@internal/caret-snapshots`.
 - The TypeScript and build configs extend files shared in this repository.
 - The `repository` field in `package.json` points here, and so does the link to the format in the package's README.
 - The toolbox's Prettier and spell checker must skip the fixtures, and git must keep their line endings as LF.

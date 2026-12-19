@@ -203,4 +203,4 @@ Turning a tool's output into annotations belongs to the caller, not to this pack
 - **No runtime dependencies,** like most toolbox packages.
 - **It comes with a TextMate grammar for caret files,** so that each kind of line is colored on its own.
 - **A tool for TextMate grammars is a package of its own,** built in the toolbox after the move. It takes a source file
-  and any TextMate grammar, and writes a caret file. This package's own grammar tests will use it too.
+  and any TextMate grammar, and writes a caret file.
