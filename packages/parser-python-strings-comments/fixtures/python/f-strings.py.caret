@@ -1,4 +1,7 @@
-// f-strings.py
+---
+source: f-strings.py
+parser: python-strings-comments
+---
 > name = "world"
 #        -^^^^^- string string.doubleQuote
 > count = 3

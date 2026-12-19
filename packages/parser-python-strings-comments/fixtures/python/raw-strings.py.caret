@@ -1,4 +1,7 @@
-// raw-strings.py
+---
+source: raw-strings.py
+parser: python-strings-comments
+---
 > plain_raw = r"C:\Users\test"
 #             --^^^^^^^^^^^^^- string string.doubleQuote string.raw
 > raw_single_quote = r'no escapes here \n stays literal'

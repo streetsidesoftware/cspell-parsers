@@ -1,4 +1,7 @@
-// comments-and-strings.py
+---
+source: comments-and-strings.py
+parser: python-strings-comments
+---
 > # running total
 # --^^^^^^^^^^^^^ comment comment.line
 > total = 0  # trailing note

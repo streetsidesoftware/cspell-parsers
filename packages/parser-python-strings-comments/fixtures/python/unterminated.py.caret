@@ -1,4 +1,7 @@
-// unterminated.py
+---
+source: unterminated.py
+parser: python-strings-comments
+---
 > closed = "this one is fine"
 #          -^^^^^^^^^^^^^^^^- string string.doubleQuote
 >
