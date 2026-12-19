@@ -7,7 +7,7 @@ source of truth.
 
 ## To do
 
-- [ ] Build the package and its grammar.
+- [ ] Build [what's left of the library](#not-built-yet), and the grammar.
 - [ ] Use it in the Markdown parser's tests.
 
 ## Later
@@ -61,7 +61,7 @@ What each combination gives:
 So `omittedLinesBefore: 19` alone makes the first line number 20.
 
 ```ts
-/** Returns the snapshot of one piece of source text. */
+/** Returns the snapshot of a source text and its annotations. */
 function caretText(source: string, annotations: Iterable<Annotation>, options?: CaretTextOptions): string;
 ```
 
@@ -90,8 +90,8 @@ interface Annotation {
 - The library doesn't check its input. Bad input gives bad output, such as from a range outside its source, a map that
   doesn't add up to its range, or an offset inside a surrogate pair.
 - Offsets in `range` and lengths in `map` count UTF-16 code units, as JavaScript string indices and cspell do. When
-  the source is the whole document, a caller can pass cspell's values as they are. For a later piece, it subtracts the
-  piece's offset in the document from `range`.
+  the source is a whole file, a caller can pass cspell's values as they are. When it's a part of one, the caller
+  subtracts the part's offset in the file from `range`.
 - A grammar token gives a `range` and its scopes as `labels`.
 - A cspell `ParsedText` gives `range`, `text` and `map`, its tags as `labels`, and anything else, such as `delegate`, as
   `attributes`. In cspell-parsers, that conversion goes in `@internal/utils`.
@@ -100,8 +100,8 @@ interface Annotation {
 
 ### Options
 
-The options of the first version are `tabWidth`, `collapse`, `contextLines` and `replacements`, next to the options
-above. The others have no name yet.
+These options exist: `header`, `omittedLinesBefore`, `tabWidth`, `collapse`, `contextLines` and `replacements`. Two have
+a name but no code yet: `frontMatter` and `startLineNumberingAt`. The others have no name yet.
 
 | Option                         | Default           |
 | ------------------------------ | ----------------- |
