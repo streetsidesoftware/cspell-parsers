@@ -2,8 +2,8 @@
 
 ## What
 
-The package `@streetsidesoftware/caret-annotations` shows what a tool made of a source file, as text that people can
-read. The tool can be a parser, a TextMate grammar, a colorizer or a compiler's tokenizer. The package has three parts:
+The package `@streetsidesoftware/caret-annotations` is a file format and a library for visualizing the output of
+parsers, grammars, colorizers, etc. It has three parts:
 
 - **A file format,** `.caret`, defined in [The caret file format](../format.md).
 - **A library** that takes a source and its annotations, and returns the text of a caret file.

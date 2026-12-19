@@ -7,7 +7,6 @@ source of truth.
 
 ## To do
 
-- [ ] Agree on the whole overview.
 - [ ] Settle the names in [the API](#api).
 - [ ] Build the package and its grammar.
 - [ ] Use it in the Markdown parser's tests.
