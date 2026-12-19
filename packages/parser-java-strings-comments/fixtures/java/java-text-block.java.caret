@@ -1,4 +1,7 @@
-// java-text-block.java
+---
+source: java-text-block.java
+parser: java-strings-comments
+---
 > // Renders a greeting.
 # ---^^^^^^^^^^^^^^^^^^^ comment comment.line
 > /**

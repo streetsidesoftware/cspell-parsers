@@ -1,4 +1,7 @@
-// comments-and-strings.java
+---
+source: comments-and-strings.java
+parser: java-strings-comments
+---
 > // running total
 # ---^^^^^^^^^^^^^ comment comment.line
 > public class Accumulator { // trailing note
