@@ -138,16 +138,17 @@ function marksUnder(item: OpenAnnotation, line: PlacedLine, part: TextRange): st
   const [start, end] = part;
   while (item.emittedPassed < emitted.length && emitted[item.emittedPassed][1] <= start) ++item.emittedPassed;
 
-  let carets: TextRange = [end, end];
+  let caretStart = end;
+  let caretEnd = end;
   for (let i = item.emittedPassed; i < emitted.length && emitted[i][0] < end; ++i) {
-    const caretStart = i === item.emittedPassed ? Math.max(emitted[i][0], start) : carets[0];
-    carets = [caretStart, Math.min(emitted[i][1], end)];
+    if (i === item.emittedPassed) caretStart = Math.max(emitted[i][0], start);
+    caretEnd = Math.min(emitted[i][1], end);
   }
 
   return (
-    '-'.repeat(columnAt(line, carets[0]) - columnAt(line, start)) +
-    '^'.repeat(columnAt(line, carets[1]) - columnAt(line, carets[0])) +
-    '-'.repeat(columnAt(line, end) - columnAt(line, carets[1]))
+    '-'.repeat(columnAt(line, caretStart) - columnAt(line, start)) +
+    '^'.repeat(columnAt(line, caretEnd) - columnAt(line, caretStart)) +
+    '-'.repeat(columnAt(line, end) - columnAt(line, caretEnd))
   );
 }
 
