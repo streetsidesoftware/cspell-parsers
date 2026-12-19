@@ -58,7 +58,9 @@ function writtenRows(sourceLine: string, rows: string[], lineIndex: number): Wri
 }
 
 /**
- * Writes a run of lines without annotations: a marker for the omitted ones, then those shown as context.
+ * Writes a run of lines without annotations.
+ *
+ * A marker for the omitted lines comes first, then the lines that are shown.
  *
  * The run stops just before the line with the index `stopIndex`.
  */
