@@ -355,6 +355,53 @@ describe('typescript parser', () => {
     expect(find(parsedTexts, 'name').tags).toEqual({ identifier: true, 'identifier.variable': true });
   });
 
+  describe('String.raw templates', () => {
+    const templateTags = { string: true, 'string.templateLiteral': true };
+
+    function templateRuns(content: string, fileType = 'typescript'): ParsedText[] {
+      return parseWith(fileType, content, 'file').filter((p) => p.tags?.['string.templateLiteral']);
+    }
+
+    it.each(plugin.parserNames())('keeps the backslashes with the %s parser', (fileType) => {
+      const content = 'const dir = String.raw`C:\\new`;\n';
+      expect(templateRuns(content, fileType)).toEqual([
+        { text: 'C:\\new', rawText: 'C:\\new', map: [2, 2, 2, 2, 2, 2], range: [23, 29], tags: templateTags },
+      ]);
+    });
+
+    it.each([
+      ['a space', 'const dir = String.raw `C:\\new`;\n'],
+      ['a line break', 'const dir = String.raw\n  `C:\\new`;\n'],
+      ['a comment', 'const dir = String.raw /* path */ `C:\\new`;\n'],
+    ])('keeps the backslashes when %s comes before the backtick', (_, content) => {
+      const [run] = templateRuns(content);
+      expect(run.text).toBe('C:\\new');
+      expect(content.slice(...run.range)).toBe('C:\\new');
+    });
+
+    it('keeps the backslashes in every part around substitutions', () => {
+      const content = 'const dir = String.raw`C:\\new ${a} \\temp ${b} \\root`;\n';
+      const runs = templateRuns(content);
+      expect(runs.map((run) => run.text)).toEqual(['C:\\new ', ' \\temp ', ' \\root']);
+      expect(runs.map((run) => content.slice(...run.range))).toEqual(runs.map((run) => run.text));
+    });
+
+    it('still decodes a template or string nested in a substitution', () => {
+      const content = 'const dir = String.raw`C:\\new ${f(`for\\never`, "the\\train")} \\temp`;\n';
+      expect(templateRuns(content).map((run) => run.text)).toEqual(['C:\\new ', 'for\never', ' \\temp']);
+      expect(findByRawText(parseWith('typescript', content, 'file.ts'), '"the\\train"').text).toBe('the\train');
+    });
+
+    it.each([
+      ['another tag', 'const s = html`for\\never`;\n'],
+      ['a raw function of another object', 'const s = Other.raw`for\\never`;\n'],
+      ['another function of String', 'const s = String.other`for\\never`;\n'],
+      ['a template passed to String.raw as an argument', 'const s = String.raw(`for\\never`);\n'],
+    ])('decodes the escapes with %s', (_, content) => {
+      expect(templateRuns(content).map((run) => run.text)).toEqual(['for\never']);
+    });
+  });
+
   it('tags the gaps between visited nodes (punctuation, keywords) as code', () => {
     const content = 'const x = 1;\n';
     const parsedTexts = [...parse(content, 'file.ts').parsedTexts];

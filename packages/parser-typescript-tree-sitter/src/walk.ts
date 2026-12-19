@@ -359,6 +359,15 @@ function makeTemplateRun(parts: StringPart[], start: number, end: number): Parse
   return { text, rawText, map, range: [start, end], tags: TAGS.STRING_TEMPLATE_LITERAL };
 }
 
+/** True when `node` is a `String.raw` template literal, where a backslash is plain text. */
+function isStringRawTemplate(node: SyntaxNode): boolean {
+  const call = node.parent;
+  if (call?.type !== 'call_expression') return false;
+  const fn = call.childForFieldName('function');
+  if (fn?.type !== 'member_expression') return false;
+  return fn.childForFieldName('object')?.text === 'String' && fn.childForFieldName('property')?.text === 'raw';
+}
+
 function childrenToStringParts(children: readonly SyntaxNode[]): StringPart[] {
   return children.map((child) => ({ text: child.text, isEscape: child.type === 'escape_sequence' }));
 }
@@ -420,6 +429,7 @@ function* walk(
       return;
     }
     case 'template_string': {
+      const isRaw = isStringRawTemplate(node);
       let runParts: StringPart[] = [];
       let runStart = 0;
       let runEnd = 0;
@@ -427,7 +437,7 @@ function* walk(
         if (child.type === 'string_fragment' || child.type === 'escape_sequence') {
           if (runParts.length === 0) runStart = child.startIndex;
           runEnd = child.endIndex;
-          runParts.push({ text: child.text, isEscape: child.type === 'escape_sequence' });
+          runParts.push({ text: child.text, isEscape: !isRaw && child.type === 'escape_sequence' });
         } else if (child.type === 'template_substitution') {
           const run = makeTemplateRun(runParts, runStart, runEnd);
           if (run) yield run;
