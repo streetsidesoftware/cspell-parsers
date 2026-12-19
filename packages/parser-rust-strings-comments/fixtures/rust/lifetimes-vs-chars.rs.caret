@@ -1,4 +1,7 @@
-// lifetimes-vs-chars.rs
+---
+source: lifetimes-vs-chars.rs
+parser: rust-strings-comments
+---
 @@ 11 lines @@
 >
 > pub static GREETING: &'static str = "hello";

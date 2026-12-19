@@ -1,4 +1,7 @@
-// comments-and-strings.rs
+---
+source: comments-and-strings.rs
+parser: rust-strings-comments
+---
 > //! Module-level inner doc comment.
 # ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line comment.line.doc
 >

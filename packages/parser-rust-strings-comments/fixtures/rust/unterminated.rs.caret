@@ -1,3 +1,6 @@
-// unterminated.rs
+---
+source: unterminated.rs
+parser: rust-strings-comments
+---
 > /* never closed, even with a nested /* inner */ inside it
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.block

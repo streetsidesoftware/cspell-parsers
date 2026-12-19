@@ -1,4 +1,7 @@
-// raw-strings.rs
+---
+source: raw-strings.rs
+parser: rust-strings-comments
+---
 > pub fn plain() -> &'static str {
 >     r"plain raw string with a backslash \ and no escapes"
 #     --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.raw

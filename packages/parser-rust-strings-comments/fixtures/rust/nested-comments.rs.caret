@@ -1,4 +1,7 @@
-// nested-comments.rs
+---
+source: nested-comments.rs
+parser: rust-strings-comments
+---
 > /* outer /* inner */ still open */
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- comment comment.block
 > pub fn nested() {}
