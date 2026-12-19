@@ -54,8 +54,15 @@ For the stream:
 - Chunks come in line order, don't overlap, and each starts at the start of a line. An annotation stays within its
   chunk.
 - Lines between two chunks show as `@@ <n> lines @@`. They're omitted lines, so they join any lines collapsing omits
-  next to them into one marker. Lines before the first chunk get no marker, so the output of separate calls can be
-  joined.
+  next to them into one marker.
+
+For both, two line numbers say where the text is in its source:
+
+- **Start line:** the number of the text's first line, such as 40.
+- **From line:** the first line the snapshot covers, such as 21 when the previous piece ended at line 20. The lines from
+  there up to the start line show as a marker before the text, `@@ 19 lines @@`. They're omitted lines, like the lines
+  between two chunks. Without a from line, nothing is written before the text.
+- In a stream, the from line applies to the first chunk. Each later chunk follows from the one before it.
 
 Names are placeholders:
 
@@ -66,7 +73,9 @@ function caretText(
   annotations: Iterable<Annotation>,
   options?: Options & {
     /** The number of the text's first line in its source. Default 1. */
-    firstLine?: number;
+    startLine?: number;
+    /** The first line the snapshot covers. Lines from here to `startLine` show as omitted. Default `startLine`. */
+    fromLine?: number;
     /** Written before the snapshot, each of its lines as a `// ` comment, and an empty line as `//`. */
     header?: string;
   },
@@ -75,12 +84,18 @@ function caretText(
 interface Chunk {
   text: string;
   /** The number of the chunk's first line in its source. */
-  firstLine: number;
+  startLine: number;
   annotations: Iterable<Annotation>;
 }
 
 /** Returns the snapshot of a stream of chunks, line by line. */
-function caretLines(chunks: Iterable<Chunk>, options?: Options): Iterable<string>;
+function caretLines(
+  chunks: Iterable<Chunk>,
+  options?: Options & {
+    /** The first line the snapshot covers. Default: the first chunk's `startLine`. */
+    fromLine?: number;
+  },
+): Iterable<string>;
 ```
 
 ### Open questions
