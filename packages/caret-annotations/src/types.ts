@@ -70,14 +70,14 @@ export interface CaretTextOptions {
    *
    * @default false
    */
-  lineNumbers?: boolean | undefined;
+  showLineNumbers?: boolean | undefined;
 
   /**
    * The line number of the source's first line.
    *
    * By default, it's one more than `omittedLinesBefore`.
    *
-   * It only has an effect when `lineNumbers` is enabled.
+   * It only has an effect when `showLineNumbers` is enabled.
    */
   startLineNumberingAt?: number | undefined;
 

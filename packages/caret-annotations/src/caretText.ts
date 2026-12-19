@@ -15,7 +15,7 @@ import type { Annotation, CaretTextOptions } from './types.ts';
 export function caretText(source: string, annotations: Iterable<Annotation>, options: CaretTextOptions = {}): string {
   const { frontMatter = '', header = '', omittedLinesBefore = 0, tabWidth = 4, replacements } = options;
   const { collapse = true, contextLines = 1 } = options;
-  const { lineNumbers = false, startLineNumberingAt = omittedLinesBefore + 1, lineNumberMarginWidth = 3 } = options;
+  const { showLineNumbers = false, startLineNumberingAt = omittedLinesBefore + 1, lineNumberMarginWidth = 3 } = options;
 
   const lines = annotateLines(source, annotations, { tabWidth, replacements });
   const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
@@ -23,7 +23,7 @@ export function caretText(source: string, annotations: Iterable<Annotation>, opt
   let segment = frontMatterBlock(frontMatter);
   for (const line of headerLines(header)) segment += line + '\n';
   for (const row of written) {
-    if (lineNumbers) segment += margin(row, startLineNumberingAt, lineNumberMarginWidth);
+    if (showLineNumbers) segment += margin(row, startLineNumberingAt, lineNumberMarginWidth);
     segment += row.text + '\n';
   }
   return segment;
