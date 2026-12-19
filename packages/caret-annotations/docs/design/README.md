@@ -48,8 +48,9 @@ annotation that runs over several lines, or long lines.
 ## Decisions
 
 - **It's for people to read, not to be read back.** A caret file is written one way. Nothing has to be rebuilt from it,
-  so it can leave out what would only add noise, and it doesn't aim to be exact. A change in what a tool produces must
-  still show up in the diff.
+  so it can leave out what would only add noise, and it doesn't aim to be exact.
+- **It shows real changes, not every detail.** It gives people an idea of what a tool did with their text. It doesn't
+  replace the tool's own tests, so rare cases aren't worth extra rules or code.
 - **It knows nothing about cspell or TextMate.** A parser's tags and a grammar's scopes are both labels. Anything else
   is an attribute, with a name and a value the caller chooses. So the same package serves parsers here and grammars in
   other repositories.
