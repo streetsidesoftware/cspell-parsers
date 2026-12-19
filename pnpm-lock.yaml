@@ -181,6 +181,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(supports-color@9.4.0))
+      '@internal/caret-snapshots':
+        specifier: workspace:*
+        version: link:packages/internal-caret-snapshots
       '@internal/scripts':
         specifier: workspace:*
         version: link:scripts
@@ -485,9 +488,6 @@ importers:
       '@cspell/cspell-types':
         specifier: 'catalog:'
         version: 10.7.0
-      '@internal/caret-snapshots':
-        specifier: workspace:*
-        version: link:../internal-caret-snapshots
       '@internal/utils':
         specifier: workspace:*
         version: link:../internal-utils
