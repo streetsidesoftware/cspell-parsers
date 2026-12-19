@@ -1,4 +1,7 @@
-// comments-and-strings.ts
+---
+source: comments-and-strings.ts
+parser: typescript-strings-comments
+---
 > // running total
 # ---^^^^^^^^^^^^^ comment comment.line
 > let total = 0; // trailing note

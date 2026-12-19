@@ -1,4 +1,7 @@
-// escapes.ts
+---
+source: escapes.ts
+parser: typescript-strings-comments
+---
 > const newline = "for\never";
 #                 -^^^^^^^^^- string string.doubleQuote
 =                  for␊ever

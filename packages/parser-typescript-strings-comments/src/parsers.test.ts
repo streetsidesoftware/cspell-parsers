@@ -41,7 +41,7 @@ describe('parsers', () => {
   });
 
   it('gives the same result from both parsers, since they share the scanner', () => {
-    const content = readFixture('comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
     const javascript = [...getParser('javascript-strings-comments').parse(content, 'file.js').parsedTexts];
     expect(javascript).toEqual([...parser.parse(content, 'file.js').parsedTexts]);
   });
@@ -49,16 +49,16 @@ describe('parsers', () => {
 
 describe('typescript-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
-    const content = readFixture('comments-and-strings.ts');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
+    const result = parser.parse(content, 'fixtures/typescript/comments-and-strings.ts');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.ts');
+    expect(result.filename).toBe('fixtures/typescript/comments-and-strings.ts');
     expect(result.content).toBe(content);
   });
 
   describe('comments-and-strings.ts', () => {
-    const content = readFixture('comments-and-strings.ts');
-    const parsedTexts = parseFixture('comments-and-strings.ts');
+    const content = readFixture('typescript/comments-and-strings.ts');
+    const parsedTexts = parseFixture('typescript/comments-and-strings.ts');
 
     it('extracts a line comment and tags it', () => {
       const comment = parsedTexts[0];
@@ -105,8 +105,8 @@ describe('typescript-strings-comments parser', () => {
   });
 
   it('extends an unterminated block comment to the end of the file', () => {
-    const content = readFixture('unterminated.ts');
-    const [comment] = parseFixture('unterminated.ts');
+    const content = readFixture('typescript/unterminated.ts');
+    const [comment] = parseFixture('typescript/unterminated.ts');
 
     expect(comment?.text).toBe('never closed');
     expect(comment?.rawText).toBe('/* never closed');
@@ -115,7 +115,7 @@ describe('typescript-strings-comments parser', () => {
   });
 
   describe('template-literal.ts', () => {
-    const parsedTexts = parseFixture('template-literal.ts');
+    const parsedTexts = parseFixture('typescript/template-literal.ts');
 
     it('extracts single- and double-quoted strings', () => {
       expect(byText(parsedTexts, 'friend')?.tags).toEqual({ string: true, 'string.singleQuote': true });
@@ -141,7 +141,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('component.tsx', () => {
     it('parses .tsx the same way as .ts', () => {
-      const parsedTexts = parseFixture('component.tsx');
+      const parsedTexts = parseFixture('typescript/component.tsx');
       expect(byText(parsedTexts, '!')?.tags).toEqual({ string: true, 'string.singleQuote': true });
       const fragments = parsedTexts.filter((p) => p.tags?.['string.templateLiteral']);
       expect(fragments.map((f) => f.text)).toEqual(['Welcome, ']);
@@ -150,7 +150,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('component.jsx', () => {
     it('parses .jsx the same way as .tsx', () => {
-      const parsedTexts = parseFixture('component.jsx');
+      const parsedTexts = parseFixture('javascript/component.jsx');
       expect(byText(parsedTexts, '!')?.tags).toEqual({ string: true, 'string.singleQuote': true });
       const fragments = parsedTexts.filter((p) => p.tags?.['string.templateLiteral']);
       expect(fragments.map((f) => f.text)).toEqual(['Welcome, ']);
@@ -163,7 +163,7 @@ describe('typescript-strings-comments parser', () => {
     // at all. canPrecedeString/sawSlash (see their own doc comments) remain a fallback for the cases this
     // can't tell apart from division (see README's "Known limitations"), but every case in this fixture is
     // fully and cleanly recognized as a regex, with nothing spurious emitted from inside any of them.
-    const parsedTexts = parseFixture('regex-literals.ts');
+    const parsedTexts = parseFixture('typescript/regex-literals.ts');
 
     it("emits only the file's // comments and its two real strings - nothing from inside any regex", () => {
       // Every regex body in the fixture (a contraction, a class opening right after "[", a class containing
@@ -232,7 +232,7 @@ describe('typescript-strings-comments parser', () => {
     // the whole module/module.specifier/module.specifier.literal chain, plus ".module" appended to its own
     // quote-style tag - same convention as @cspell/parser-typescript - so customizePlugin can filter module
     // specifiers out independently of ordinary strings.
-    const parsedTexts = parseFixture('module-specifiers.ts');
+    const parsedTexts = parseFixture('typescript/module-specifiers.ts');
     const MODULE_SINGLE_QUOTE_TAGS = {
       string: true,
       'string.singleQuote': true,
@@ -469,7 +469,7 @@ describe('typescript-strings-comments parser', () => {
 
   describe('tags', () => {
     it('declares every tag the scanner can emit', () => {
-      const content = readFixture('comments-and-strings.ts');
+      const content = readFixture('typescript/comments-and-strings.ts');
       const parsedTexts = [...parse(content, 'file.ts').parsedTexts];
       const emittedTags = new Set(parsedTexts.flatMap((p) => Object.keys(p.tags ?? {})));
 
