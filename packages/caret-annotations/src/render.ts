@@ -37,7 +37,12 @@ export function renderText(text: string, startColumn: number, settings: RenderSe
 
 /** Writes one output line: the prefix, then the text at its column. */
 export function formatRow(prefix: string, column: number, text: string): string {
-  return `${prefix} ${' '.repeat(column)}${text}`.replace(regExpTrailingSpace, '');
+  return trimEndSpace(`${prefix} ${' '.repeat(column)}${text}`);
+}
+
+/** Removes the White_Space characters at the end of a text. `trimEnd` uses a slightly different set. */
+export function trimEndSpace(text: string): string {
+  return text.replace(regExpTrailingSpace, '');
 }
 
 function standardReplacement(char: string, column: number, tabWidth: number): string {

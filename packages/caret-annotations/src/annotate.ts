@@ -18,6 +18,8 @@ interface OpenAnnotation extends Transform {
   start: number;
   /** The end of the range, before any line breaks it ends with. */
   end: number;
+  /** How many of `emitted` end before the line being written. */
+  emittedPassed: number;
   /** How many of `changedLines` are written already. */
   changedLinesWritten: number;
 }
@@ -66,7 +68,7 @@ function openAnnotation(source: string, annotation: Annotation): OpenAnnotation 
     --end;
     if (end > start && source[end - 1] === '\r') --end;
   }
-  return { annotation, start, end, ...readTransform(source, annotation), changedLinesWritten: 0 };
+  return { annotation, start, end, ...readTransform(source, annotation), emittedPassed: 0, changedLinesWritten: 0 };
 }
 
 function* annotationRows(item: OpenAnnotation, line: PlacedLine, settings: RenderSettings): Generator<string> {
@@ -132,8 +134,16 @@ function* transformRows(
 
 /** Returns the marks under the part of a line between two source offsets. */
 function marksBetween(item: OpenAnnotation, line: PlacedLine, from: number, to: number): string {
-  const emittedFrom = Math.min(Math.max(item.emittedStart, from), to);
-  const emittedTo = Math.max(Math.min(item.emittedEnd, to), emittedFrom);
+  const { emitted } = item;
+  while (item.emittedPassed < emitted.length && emitted[item.emittedPassed].sourceEnd <= from) ++item.emittedPassed;
+
+  let emittedFrom = to;
+  let emittedTo = to;
+  for (let i = item.emittedPassed; i < emitted.length && emitted[i].sourceStart < to; ++i) {
+    if (i === item.emittedPassed) emittedFrom = Math.max(emitted[i].sourceStart, from);
+    emittedTo = Math.min(emitted[i].sourceEnd, to);
+  }
+
   return (
     '-'.repeat(columnAt(line, emittedFrom) - columnAt(line, from)) +
     '^'.repeat(columnAt(line, emittedTo) - columnAt(line, emittedFrom)) +

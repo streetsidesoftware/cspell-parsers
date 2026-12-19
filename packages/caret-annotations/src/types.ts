@@ -7,7 +7,11 @@ export interface Annotation {
    */
   readonly range: readonly [start: number, end: number];
 
-  /** The text the range is transformed into, when it differs from the source. */
+  /**
+   * The text the range is transformed into.
+   *
+   * It can be left out when it's the same as the source.
+   */
   readonly text?: string | undefined;
 
   /**
@@ -48,20 +52,13 @@ export interface ReplacementMap {
 /** The options of `caretText`. */
 export interface CaretTextOptions {
   /**
-   * The number the source's first line has in its file.
+   * The number of lines that were left out before the source.
    *
-   * @default 1
+   * They show as a marker, such as `@@ 19 lines @@`. None of the source is skipped.
+   *
+   * @default 0
    */
-  startLine?: number | undefined;
-
-  /**
-   * The first line the snapshot covers.
-   *
-   * The lines from here to `startLine` show as omitted.
-   *
-   * @default startLine
-   */
-  fromLine?: number | undefined;
+  omittedLinesBefore?: number | undefined;
 
   /**
    * Text to write before the snapshot, such as the path of the source.

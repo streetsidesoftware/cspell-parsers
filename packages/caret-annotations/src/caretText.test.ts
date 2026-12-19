@@ -83,6 +83,37 @@ describe('examples in format.md', () => {
     );
   });
 
+  it('a doc comment', () => {
+    const source = lines('/**', ' * one', ' * two', ' */');
+    const comment: Annotation = {
+      range: [0, source.length - 1],
+      text: '\n one\n two\n',
+      map: [3, 0, 1, 1, 2, 0, 5, 5, 2, 0, 5, 5, 3, 0],
+      labels: ['comment.block.doc'],
+    };
+    const withoutDelimiters: Annotation = { ...comment, text: 'one\ntwo', map: [7, 0, 4, 4, 3, 0, 3, 3, 4, 0] };
+    const expected = lines(
+      '> /**',
+      '# --- \\',
+      '>  * one',
+      '# ---^^^ \\',
+      '>  * two',
+      '# ---^^^ \\',
+      '>  */',
+      '# --- comment.block.doc',
+    );
+    expect(caretText(source, [withoutDelimiters])).toBe(expected);
+    expect(caretText(source, [comment])).toBe(expected.replaceAll('---^^^', '--^^^^'));
+  });
+
+  it('a decoded escape', () => {
+    const source = "const s = 'one\\ntwo';";
+    const string = mark(source, "'one\\ntwo'", 'string', { text: 'one\ntwo', map: [1, 0, 3, 3, 2, 1, 3, 3, 1, 0] });
+    expect(caretText(source, [string])).toBe(
+      lines("> const s = 'one\\ntwo';", '#           -^^^^^^^^- string', '=            one\u240atwo'),
+    );
+  });
+
   it('two ranges that overlap', () => {
     const source = 'let total = 1;';
     expect(caretText(source, [mark(source, 'let total', 'declaration'), mark(source, 'total = 1', 'assignment')])).toBe(
@@ -308,13 +339,10 @@ describe('caret rows', () => {
 
 describe('transform rows', () => {
   it('writes no row for text that equals its source', () => {
-    expect(caretText('abc', [{ range: [0, 3], text: 'abc', labels: ['text'] }])).toBe(lines('> abc', '# ^^^ text'));
-  });
-
-  it('writes no row for several lines that equal their source', () => {
-    expect(caretText('ab\ncd', [{ range: [0, 5], text: 'ab\ncd', labels: ['text'] }])).toBe(
-      lines('> ab', '# ^^ \\', '> cd', '# ^^ text'),
-    );
+    const expected = lines('> ab', '# ^^ \\', '>', '> cd', '# ^^ text');
+    const source = 'ab\n\ncd\n';
+    expect(caretText(source, [mark(source, source, 'text', { text: source })])).toBe(expected);
+    expect(caretText(source, [mark(source, source, 'text')])).toBe(expected);
   });
 
   it('writes a row for a pair of equal lengths that changes the text', () => {
@@ -335,13 +363,13 @@ describe('transform rows', () => {
     const split = mark(source, source, 'text', details);
     const whole = mark(source, source, 'text', { ...details, map: [0, 0, 5, 5] });
     expect(caretText(source, [split])).toBe(lines('> ab', '# ^^ \\', '= AB', '> cd', '# ^^ text', '= CD'));
-    expect(caretText(source, [whole])).toBe(lines('> ab', '# ^^ \\', '= AB', '= CD', '> cd', '# ^^ text'));
+    expect(caretText(source, [whole])).toBe(lines('> ab', '# ^^ \\', '= AB\u240aCD', '> cd', '# ^^ text'));
   });
 
-  it('puts each line of text from one source line in the same column', () => {
+  it('shows every line break of text from one source line', () => {
     const source = 'x = "a\\nb"';
     const string = mark(source, '"a\\nb"', 'string', { text: 'a\nB\n', map: [1, 0, 1, 1, 2, 1, 1, 2, 1, 0] });
-    expect(caretText(source, [string])).toBe(lines('> x = "a\\nb"', '#     -^^^^- string', '=      B'));
+    expect(caretText(source, [string])).toBe(lines('> x = "a\\nb"', '#     -^^^^- string', '=      a\u240aB\u240a'));
   });
 
   it('follows the attribute rows', () => {
@@ -350,7 +378,7 @@ describe('transform rows', () => {
   });
 
   it('renders its text like a source line', () => {
-    const annotation: Annotation = { range: [1, 2], text: 'a\tb\u200b \n', labels: ['text'] };
+    const annotation: Annotation = { range: [1, 2], text: 'a\tb\u200b ', labels: ['text'] };
     expect(caretText('xy', [annotation])).toBe(lines('> xy', '#  ^ text', '=  a  b\u2b1a'));
   });
 
@@ -364,6 +392,124 @@ describe('transform rows', () => {
     const source = 'ab\ncd';
     const text = mark(source, '\ncd', 'text', { text: ' cd', map: [1, 1, 2, 2] });
     expect(caretText(source, [text])).toBe(lines('> ab', '> cd', '# ^^ text', '=  cd'));
+  });
+
+  it.each<{ name: string; source: string; text: string; map?: number[]; expected: string[] }>([
+    {
+      name: 'shows a decoded CRLF as two symbols',
+      source: 'a\\r\\nb',
+      text: 'a\r\nb',
+      map: [1, 1, 4, 2, 1, 1],
+      expected: ['> a\\r\\nb', '# ^^^^^^ x', '= a\u240d\u240ab'],
+    },
+    {
+      name: 'does not split at a break that the source has no break for, before a continued line',
+      source: 'one\\n\\\ntwo',
+      text: 'one\ntwo',
+      map: [3, 3, 2, 1, 2, 0, 3, 3],
+      expected: ['> one\\n\\', '# ^^^^^- \\', '= one\u240atwo', '> two', '# ^^^ x'],
+    },
+    {
+      name: 'does not split at a break that comes from the middle of a later line',
+      source: 'a\nb<br>c',
+      text: 'a b\nc',
+      map: [1, 1, 1, 1, 1, 1, 4, 1, 1, 1],
+      expected: ['> a', '# ^ \\', '= a b\u240ac', '> b<br>c', '# ^^^^^^ x'],
+    },
+    {
+      name: 'does not split at a break whose pair adds text after it',
+      source: 'ab\ncd',
+      text: 'ab\n  cd',
+      map: [2, 2, 1, 3, 2, 2],
+      expected: ['> ab', '# ^^ \\', '= ab\u240a  cd', '> cd', '# ^^ x'],
+    },
+    {
+      name: 'shows a doubled line break',
+      source: 'a\nb',
+      text: 'a\n\nb',
+      map: [1, 1, 1, 2, 1, 1],
+      expected: ['> a', '# ^ \\', '= a\u240a', '> b', '# ^ x'],
+    },
+    {
+      name: 'does not show CRLF that becomes LF',
+      source: 'a\r\nb\r\n',
+      text: 'a\nb\n',
+      map: [1, 1, 2, 1, 1, 1, 2, 1],
+      expected: ['> a', '# ^ \\', '> b', '# ^ x'],
+    },
+    {
+      name: 'does not show the final line break of text without a map',
+      source: 'a&amp;b\n',
+      text: 'a&b\n',
+      expected: ['> a&amp;b', '# ^^^^^^^ x', '= a&b'],
+    },
+    {
+      name: 'shows a final line break that the source does not have',
+      source: 'one',
+      text: 'one\n',
+      map: [3, 3, 0, 1],
+      expected: ['> one', '# ^^^ x', '= one\u240a'],
+    },
+    {
+      name: 'shows a hard break without its backslash',
+      source: 'one\\\ntwo',
+      text: 'one\ntwo',
+      map: [3, 3, 2, 1, 3, 3],
+      expected: ['> one\\', '# ^^^^ \\', '= one', '> two', '# ^^^ x'],
+    },
+    {
+      name: 'does not show a hard break without its trailing spaces',
+      source: 'one  \ntwo',
+      text: 'one\ntwo',
+      map: [3, 3, 3, 1, 3, 3],
+      expected: ['> one', '# ^^^^^ \\', '> two', '# ^^^ x'],
+    },
+    {
+      name: 'does not show trailing spaces dropped without a map',
+      source: 'one  \n',
+      text: 'one\n',
+      expected: ['> one', '# ^^^^^ x'],
+    },
+    {
+      name: 'shows spaces dropped between words without a map',
+      source: 'a  b\n',
+      text: 'a b\n',
+      expected: ['> a  b', '# ^^^^ x', '= a b'],
+    },
+    {
+      name: 'does not show a line that keeps its trailing spaces in a pair marked as changed',
+      source: 'one  \n',
+      text: 'one  \n',
+      map: [0, 0, 6, 6],
+      expected: ['> one', '# ^^^^^ x'],
+    },
+    {
+      name: 'shows text dropped before a pair that holds the end of the line',
+      source: 'a-b&\nc',
+      text: 'ab+\nc',
+      map: [1, 1, 1, 0, 3, 3, 1, 1],
+      expected: ['> a-b&', '# ^^^^ \\', '= ab+', '> c', '# ^ x'],
+    },
+    {
+      name: 'shows a dropped character before an unchanged pair marked as changed',
+      source: 'a-b\nc',
+      text: 'ab\nc',
+      map: [1, 1, 1, 0, 0, 0, 2, 2, 1, 1],
+      expected: ['> a-b', '# ^^^ \\', '= ab', '> c', '# ^ x'],
+    },
+    {
+      name: 'marks text dropped next to a line break as skipped',
+      source: 'foo<!--c-->\n> bar',
+      text: 'foo\nbar',
+      map: [3, 3, 8, 0, 1, 1, 2, 0, 3, 3],
+      expected: ['> foo<!--c-->', '# ^^^-------- \\', '> > bar', '# --^^^ x'],
+    },
+  ])('$name', ({ source, text, map, expected }) => {
+    expect(caretText(source, [mark(source, source, 'x', { text, map })])).toBe(lines(...expected));
+  });
+
+  it('gives a line break that becomes a space a bare row', () => {
+    expect(caretText('ab\ncd', [mark('ab\ncd', '\n', 'x', { text: ' ' })])).toBe(lines('> ab', '#   ^ x', '=', '> cd'));
   });
 
   it('stands under the first mark when nothing in the range is emitted', () => {
@@ -444,36 +590,32 @@ describe('collapsing', () => {
   });
 });
 
-describe('start line and from line', () => {
+describe('omitted lines before', () => {
   it.each<{ name: string; options: CaretTextOptions; expected: string[] }>([
-    { name: 'nothing without a from line', options: { startLine: 40 }, expected: ['> a', '> b', '# ^ x'] },
-    {
-      name: 'a marker for the lines before the text',
-      options: { startLine: 40, fromLine: 21 },
-      expected: ['@@ 19 lines @@', '> a', '> b', '# ^ x'],
-    },
+    { name: 'nothing by default', options: {}, expected: ['> a', '> b', '# ^ x'] },
+    { name: 'a marker', options: { omittedLinesBefore: 19 }, expected: ['@@ 19 lines @@', '> a', '> b', '# ^ x'] },
     {
       name: 'a marker for a single line',
-      options: { startLine: 2, fromLine: 1 },
+      options: { omittedLinesBefore: 1 },
       expected: ['@@ 1 line @@', '> a', '> b', '# ^ x'],
     },
     {
       name: 'a marker when collapsing is disabled',
-      options: { startLine: 4, fromLine: 1, collapse: false },
+      options: { omittedLinesBefore: 3, collapse: false },
       expected: ['@@ 3 lines @@', '> a', '> b', '# ^ x'],
     },
     {
       name: 'one marker with a collapsed line',
-      options: { startLine: 4, fromLine: 1, contextLines: 0 },
+      options: { omittedLinesBefore: 3, contextLines: 0 },
       expected: ['@@ 4 lines @@', '> b', '# ^ x'],
     },
   ])('writes $name', ({ options, expected }) => {
     expect(caretText('a\nb', [mark('a\nb', 'b', 'x')], options)).toBe(lines(...expected));
   });
-});
 
-it('writes a marker for the lines before an empty source', () => {
-  expect(caretText('', [], { startLine: 5, fromLine: 1 })).toBe('@@ 4 lines @@\n');
+  it('writes a marker before an empty source', () => {
+    expect(caretText('', [], { omittedLinesBefore: 4 })).toBe('@@ 4 lines @@\n');
+  });
 });
 
 describe('header', () => {

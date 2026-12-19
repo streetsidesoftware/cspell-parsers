@@ -4,14 +4,14 @@ interface CollapseSettings {
   collapse: boolean;
   contextLines: number;
   /** The number of lines before the first one that the caller left out. */
-  missingLines: number;
+  omittedLinesBefore: number;
 }
 
 /** Writes the lines of a snapshot, with a marker in place of each run of omitted lines. */
 export function* writeLines(lines: Iterable<AnnotatedLine>, settings: CollapseSettings): Generator<string> {
-  const { collapse, contextLines, missingLines } = settings;
+  const { collapse, contextLines, omittedLinesBefore } = settings;
   /** Omitted so far, and not written yet. */
-  let omitted = missingLines;
+  let omitted = omittedLinesBefore;
   /** The last lines without rows, which are context if a line with rows follows. */
   let waiting: string[] = [];
   let contextLeft = 0;

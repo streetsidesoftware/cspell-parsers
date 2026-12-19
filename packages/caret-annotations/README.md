@@ -55,7 +55,7 @@ await expect(snapshot).toMatchFileSnapshot('snapshots/example.ts.caret');
 | ------------ | ---------------------------------------------------------------------------------- |
 | `range`      | Where it is in the source, as `[start, end]` string offsets. The end is exclusive. |
 | `labels`     | What the text is, shown after the marks.                                           |
-| `text`       | The text the range is transformed into, when it differs from the source.           |
+| `text`       | The text the range is transformed into. Leave it out when it's the same.           |
 | `map`        | Pairs of lengths: a span of the source, then the span of `text` it becomes.        |
 | `attributes` | Anything else to show, as `name: value` rows.                                      |
 
@@ -63,15 +63,14 @@ Sort the annotations by where they start. The rows under a line are in the order
 
 ### Options
 
-| Option         | Default     | Meaning                                                                        |
-| -------------- | ----------- | ------------------------------------------------------------------------------ |
-| `startLine`    | `1`         | The number the source's first line has in its file.                            |
-| `fromLine`     | `startLine` | The first line the snapshot covers. Lines before the source show as omitted.   |
-| `header`       |             | Text to write before the snapshot, as `//` comments.                           |
-| `tabWidth`     | `4`         | The number of columns between tab stops.                                       |
-| `collapse`     | `true`      | Omit the source lines that have no annotations.                                |
-| `contextLines` | `1`         | The number of lines to keep around each annotated line when collapsing.        |
-| `replacements` |             | A `Map` from a character to what to show for it, in place of the standard one. |
+| Option               | Default | Meaning                                                                        |
+| -------------------- | ------- | ------------------------------------------------------------------------------ |
+| `omittedLinesBefore` | `0`     | How many lines were left out before the source. They show as a marker.         |
+| `header`             |         | Text to write before the snapshot, as `//` comments.                           |
+| `tabWidth`           | `4`     | The number of columns between tab stops.                                       |
+| `collapse`           | `true`  | Omit the source lines that have no annotations.                                |
+| `contextLines`       | `1`     | The number of lines to keep around each annotated line when collapsing.        |
+| `replacements`       |         | A `Map` from a character to what to show for it, in place of the standard one. |
 
 ## The format
 

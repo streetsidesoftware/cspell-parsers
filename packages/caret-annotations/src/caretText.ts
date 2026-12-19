@@ -12,11 +12,11 @@ import type { Annotation, CaretTextOptions } from './types.ts';
  * Every line of the snapshot ends with a line break, so snapshots can be joined into one `.caret` file.
  */
 export function caretText(source: string, annotations: Iterable<Annotation>, options: CaretTextOptions = {}): string {
-  const { startLine = 1, fromLine = startLine, header = '' } = options;
-  const { tabWidth = 4, replacements, collapse = true, contextLines = 1 } = options;
+  const { header = '', omittedLinesBefore = 0, tabWidth = 4, replacements } = options;
+  const { collapse = true, contextLines = 1 } = options;
 
   const lines = annotateLines(source, annotations, { tabWidth, replacements });
-  const written = writeLines(lines, { collapse, contextLines, missingLines: startLine - fromLine });
+  const written = writeLines(lines, { collapse, contextLines, omittedLinesBefore });
 
   let snapshot = '';
   for (const line of headerLines(header)) snapshot += line + '\n';
