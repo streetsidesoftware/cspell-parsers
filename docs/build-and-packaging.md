@@ -13,8 +13,7 @@ This isn't the typical `tsc`-only setup.
 - **TypeScript only type-checks** (`tsc --noEmit`). It never emits.
 - **No project references.** `tsconfig.base.json` sets `noEmit: true`, and each package has its own flat
   `tsconfig.json` extending it. There's intentionally no root `tsconfig.json`.
-- **vitest runs the tests.** The exception is `packages/caret-annotations`, which uses `node:test` because it will move
-  to the toolbox repository. There's no separate test tsconfig.
+- **vitest runs the tests.** There's no separate test tsconfig.
 - **Tools are root dev dependencies.** `tsdown`, `vitest`, and `typescript` are declared once at the root and
   resolve into packages through Node's ancestor `node_modules` lookup, which works even with
   `nodeLinker: isolated`.

@@ -45,8 +45,7 @@ Each package:
 
 - builds its `dist/` output with [tsdown](https://tsdown.dev)
 - is type-checked with `tsc --noEmit` (TypeScript is used for type-checking only, not for emitting output)
-- is tested with [vitest](https://vitest.dev), except `packages/caret-annotations`, which uses
-  [`node:test`](https://nodejs.org/api/test.html)
+- is tested with [vitest](https://vitest.dev)
 
 Shared dependency versions (TypeScript, tsdown, vitest, `@cspell/cspell-types`) are pinned once via the pnpm
 [catalog](https://pnpm.io/catalogs) in `pnpm-workspace.yaml`.
@@ -57,7 +56,7 @@ Shared dependency versions (TypeScript, tsdown, vitest, `@cspell/cspell-types`) 
 pnpm install
 pnpm run build       # pnpm -r run build     — tsdown, per package
 pnpm run typecheck   # pnpm -r run typecheck — tsc --noEmit, per package
-pnpm test            # pnpm -r run test      — each package's tests
+pnpm test            # pnpm -r run test      — vitest run, per package
 pnpm run lint         # eslint + prettier --write — auto-fixes what it can
 pnpm run lint-ci      # --max-warnings 0, what CI runs
 pnpm run clean        # pnpm -r run clean
@@ -72,14 +71,6 @@ Run a single test file or test case with vitest directly from inside a package:
 cd packages/parser-example
 pnpm exec vitest run src/index.test.ts
 pnpm exec vitest run -t 'excludes a leading YAML front-matter block'
-```
-
-In `packages/caret-annotations`, use Node instead:
-
-```sh
-cd packages/caret-annotations
-node --test src/index.test.ts
-node --test --test-name-pattern='exports only caretText' src/index.test.ts
 ```
 
 CI runs `build` + `typecheck` + `test` in `.github/workflows/test.yml` and `lint-ci` in
