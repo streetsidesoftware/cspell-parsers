@@ -109,14 +109,11 @@ describe('joinDecodedParts', () => {
       { rawText: '\\a', text: '\x07' },
       { rawText: '"', text: '' },
     ];
-    expect(joinDecodedParts(parts)).toEqual({
-      text: 'café\x07',
-      map: [0, 0, 1, 0, 3, 3, 0, 0, 6, 1, 0, 0, 2, 1, 0, 0, 1, 0],
-    });
+    expect(joinDecodedParts(parts)).toEqual({ text: 'café\x07', map: [1, 0, 3, 3, 6, 1, 2, 1, 1, 0] });
   });
 
   it('maps a part that decodes to a surrogate pair', () => {
-    expect(joinDecodedParts([{ rawText: '\\U0001F600', text: '😀' }])).toEqual({ text: '😀', map: [0, 0, 10, 2] });
+    expect(joinDecodedParts([{ rawText: '\\U0001F600', text: '😀' }])).toEqual({ text: '😀', map: [10, 2] });
   });
 
   it('marks a part that decodes to different text of the same length', () => {
@@ -135,7 +132,7 @@ describe('joinDecodedParts', () => {
       { rawText: 'hello', text: 'hello' },
       { rawText: '"', text: '' },
     ];
-    expect(joinDecodedParts(parts)).toEqual({ text: 'hello', map: [0, 0, 1, 0, 5, 5, 0, 0, 1, 0] });
+    expect(joinDecodedParts(parts)).toEqual({ text: 'hello', map: [1, 0, 5, 5, 1, 0] });
   });
 
   it('keeps text that has no source text', () => {
@@ -144,7 +141,7 @@ describe('joinDecodedParts', () => {
       { rawText: '', text: 'x' },
       { rawText: 'b', text: 'b' },
     ];
-    expect(joinDecodedParts(parts)).toEqual({ text: 'axb', map: [1, 1, 0, 0, 0, 1, 1, 1] });
+    expect(joinDecodedParts(parts)).toEqual({ text: 'axb', map: [1, 1, 0, 1, 1, 1] });
   });
 
   it('accepts a generator', () => {
@@ -152,6 +149,6 @@ describe('joinDecodedParts', () => {
       yield { rawText: 'a', text: 'a' };
       yield { rawText: '""', text: '"' };
     }
-    expect(joinDecodedParts(parts())).toEqual({ text: 'a"', map: [1, 1, 0, 0, 2, 1] });
+    expect(joinDecodedParts(parts())).toEqual({ text: 'a"', map: [1, 1, 2, 1] });
   });
 });
