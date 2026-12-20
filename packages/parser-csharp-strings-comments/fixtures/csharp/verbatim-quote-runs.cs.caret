@@ -15,12 +15,14 @@ parser: csharp-strings-comments
 #                          ^^ string string.verbatim string.interpolated
 #                                  ^^^^^^^ string string.verbatim string.interpolated
 #                                                                   -^^^^^^- string string.doubleQuote
+^     string dollarAt = $@"""{name}"" said"; string afterDollarAt = "second"; // after dollar-at
 #                                                                             ---^^^^^^^^^^^^^^^ comment comment.line
 >
 >     string atDollar = @$"""{name}"" said"; string afterAtDollar = "third"; // after at-dollar
 #                          ^^ string string.verbatim string.interpolated
 #                                  ^^^^^^^ string string.verbatim string.interpolated
 #                                                                   -^^^^^- string string.doubleQuote
+^     string atDollar = @$"""{name}"" said"; string afterAtDollar = "third"; // after at-dollar
 #                                                                            ---^^^^^^^^^^^^^^^ comment comment.line
 >
 >     string twoPairs = @"""""twice"""""; string afterTwoPairs = "fourth"; // after two pairs
