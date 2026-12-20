@@ -141,6 +141,9 @@ parser: rust-strings-comments
 >     "C:\users",
 #     -^^^^^^^^- string
 =      C:�users
+>     "C:\ubuntu",
+#     -^^^^^^^^^- string
+=      C:�ubuntu
 >     "\xZ \u{} \u{zz} \400 word",
 #     -^^^^^^^^^^^^^^^^^^^^^^^^^- string
 =      �xZ �u{} �u{zz} �400 word

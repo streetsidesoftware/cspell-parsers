@@ -21,8 +21,10 @@ const HIGH_BYTES = `(?<highBytes>${HIGH_BYTE}(?:(?:${LINE_BREAK})*${HIGH_BYTE})*
  *
  * - With digits, it's the whole escape: `\x4`, `\u{1234567}`, `\u{41` without its brace, or `\u0041` without any.
  * - With an unknown letter or no digits, it's only the backslash, because the letters after it are most likely part of a word.
+ *
+ * Without its braces, `\u` only takes digits when the first one is 0 to 9, so `C:\ubuntu` keeps its word.
  */
-const BROKEN = String.raw`(?<broken>\\x[0-9a-fA-F]{1,2}|\\u\{_*[0-9a-fA-F][0-9a-fA-F_]*\}?|\\u[0-9a-fA-F]{1,4}|\\)`;
+const BROKEN = String.raw`(?<broken>\\x[0-9a-fA-F]{1,2}|\\u\{_*[0-9a-fA-F][0-9a-fA-F_]*\}?|\\u[0-9][0-9a-fA-F]{0,3}|\\)`;
 
 /**
  * Matches one escape, or a run of high bytes.
@@ -42,7 +44,7 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 /**
  * Splits a string's content into plain text and decoded escapes.
  *
- * A broken escape becomes U+FFFD.
+ * The broken part of an escape becomes U+FFFD.
  */
 export function* decodeEscapes(content: string, kind: StringKind): Generator<DecodedPart> {
   let end = 0;

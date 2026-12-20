@@ -59,6 +59,7 @@ pub const BROKEN_C: &std::ffi::CStr = c"\x4 \u{1234567} visit";
 pub const NO_DIGITS: &[&str] = &[
     "a \question",
     "C:\users",
+    "C:\ubuntu",
     "\xZ \u{} \u{zz} \400 word",
     "after \q\never",
 ];

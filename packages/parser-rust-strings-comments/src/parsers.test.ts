@@ -294,6 +294,7 @@ describe('rust-strings-comments parser', () => {
       ${String.raw`a \u12 b`}     | ${'a \uFFFD b'}       | ${'no braces'}
       ${String.raw`a\u00e9b`}     | ${'a\uFFFDb'}         | ${'no braces, next to text'}
       ${String.raw`\\x4 \n\x4\n`} | ${'\\x4 \n\uFFFD\n'}  | ${'next to valid escapes'}
+      ${String.raw`C:\ubuntu`}    | ${'C:\uFFFDubuntu'}   | ${'a word that starts like hex digits'}
     `('replaces a broken escape in every kind of string, $content: $comment', ({ content, expected }) => {
       for (const prefix of ['', 'b', 'c']) {
         expect(parseString(`${prefix}"${content}"`).text).toBe(expected);
