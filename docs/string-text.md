@@ -30,8 +30,26 @@ The table shows the most specific tag. Each string also has the more general tag
   if the language tags that: `string.singleQuote.byte` for `b'...'` in Python, `string.byte` in Rust.
 - **The text is always valid Unicode.** Use U+FFFD, the replacement character, for anything that isn't a valid
   character, such as half of a surrogate pair.
+- **A broken escape is still an escape.** People check code while they are typing it, so broken strings are normal
+  input. See [Broken escapes](#broken-escapes).
 - **The `map` leads back to the source**, so an issue is reported at the right place in the file.
 
 How a string should be decoded is a fact to look up in the language's reference, not a design choice.
+
+## Broken escapes
+
+A broken escape is one that the language rejects, such as `\x4` in Go, which needs two digits. Don't send it to cspell
+as if it were text, and don't give up on the rest of the string. Replace the broken part with U+FFFD, and decode
+everything around it as usual.
+
+| What is wrong                        | Replace                  | Source in Go | `text`     |
+| ------------------------------------ | ------------------------ | ------------ | ---------- |
+| Too few digits, or a value too large | the escape               | `"\x4 word"` | `� word`   |
+| An unknown letter, or no digits      | only the backslash (`\`) | `"C:\users"` | `C:�users` |
+
+In the second case, the letters after the backslash are most likely part of a word, so they stay.
+
+An escape isn't broken when the language says what it means. Python keeps the backslash in `"\question"`, and JavaScript
+drops it, so `text` is `\question` in Python and `question` in JavaScript.
 
 <!-- cspell:ignore tudes -->
