@@ -132,7 +132,7 @@ export class Scanner {
 function stripQuotes(
   rawText: string,
   hasClose: boolean,
-  splitContent: (content: string) => DecodedPart[],
+  splitContent: (content: string) => Iterable<DecodedPart>,
 ): DecodedText {
   const contentEnd = hasClose ? rawText.length - 1 : rawText.length;
   return joinDecodedParts([
@@ -148,34 +148,57 @@ function keepAsWritten(content: string): DecodedPart[] {
 }
 
 /** Decodes the escapes in a rune, where a byte escape is a whole character: `'\xe9'` is `é`. */
-function decodeRune(content: string): DecodedPart[] {
+function decodeRune(content: string): Iterable<DecodedPart> {
   return decodeEscapes(content, (escapes) =>
     escapes.map((rawText) => ({ rawText, text: String.fromCharCode(byteValue(rawText)) })),
   );
 }
 
 /** Decodes the escapes in a string, where byte escapes are UTF-8: `"\xc3\xa9"` is `é`. */
-function decodeString(content: string): DecodedPart[] {
+function decodeString(content: string): Iterable<DecodedPart> {
   return decodeEscapes(content, decodeUtf8);
 }
 
 /**
- * The form of the escapes in the Go specification: a run of byte escapes, or any other single escape.
+ * Every escape, starting with the forms in the Go specification.
  *
- * - Text that doesn't have this form, such as `\q` or `\x4`, stays as written.
- * - The value of a `\u` or `\U` escape is checked by `decodeCodePoint`.
+ * - `bytes`: a run of byte escapes.
+ * - `simple`: an escape such as `\n`, without its backslash.
+ * - `codePoint`: a `\u` or `\U` escape, without its backslash.
+ * - No group: a broken escape. It has too few digits, such as `\x4`, or is too large, such as `\400`. With no digits, as in
+ *   `\question`, it is only the backslash, because the letters most likely belong to a word.
  */
-const ESCAPES = /((?:\\(?:[0-3][0-7]{2}|x[0-9a-fA-F]{2}))+|\\(?:[abfnrtv\\'"]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
+const ESCAPES =
+  /(?<bytes>(?:\\(?:[0-3][0-7]{2}|x[0-9a-fA-F]{2}))+)|\\(?<simple>[abfnrtv\\'"])|\\(?<codePoint>u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})|\\(?:[0-7]{1,3}|x[0-9a-fA-F]|u[0-9a-fA-F]{1,3}|U[0-9a-fA-F]{1,7})?/g;
+
+/** Takes the place of anything that isn't a valid character. It isn't a letter, so it ends a word. */
+const REPLACEMENT_CHARACTER = '\ufffd';
 
 /** Splits `content` into plain text and decoded escapes, with `decodeBytes` for each run of byte escapes. */
-function decodeEscapes(content: string, decodeBytes: (escapes: string[]) => DecodedPart[]): DecodedPart[] {
-  // Splitting on a capture group puts the escapes at the odd indexes.
-  return content.split(ESCAPES).flatMap((rawText, i) => {
-    if (i % 2 === 0) return [{ rawText, text: rawText }];
-    if (/^\\[0-3x]/.test(rawText)) return decodeBytes(splitByteEscapes(rawText));
-    return [{ rawText, text: decodeEscape(rawText) }];
-  });
+function* decodeEscapes(content: string, decodeBytes: (escapes: string[]) => DecodedPart[]): Generator<DecodedPart> {
+  let end = 0;
+  for (const match of content.matchAll(ESCAPES)) {
+    const [rawText] = match;
+    const { bytes, simple, codePoint } = match.groups as EscapeGroups;
+    const plainText = content.slice(end, match.index);
+    yield { rawText: plainText, text: plainText };
+    if (bytes) {
+      yield* decodeBytes(splitByteEscapes(bytes));
+    } else if (simple) {
+      yield { rawText, text: SIMPLE_ESCAPES[simple] };
+    } else if (codePoint) {
+      yield { rawText, text: decodeCodePoint(codePoint) };
+    } else {
+      yield { rawText, text: REPLACEMENT_CHARACTER };
+    }
+    end = match.index + rawText.length;
+  }
+  const plainText = content.slice(end);
+  yield { rawText: plainText, text: plainText };
 }
+
+/** The named groups of `ESCAPES`. */
+type EscapeGroups = Partial<Record<'bytes' | 'simple' | 'codePoint', string>>;
 
 /** Splits a run of byte escapes, each of which is 4 characters long. */
 function splitByteEscapes(run: string): string[] {
@@ -196,7 +219,7 @@ function decodeUtf8(escapes: string[]): DecodedPart[] {
       parts.push({ rawText: escapes.slice(i, end).join(''), text });
       i = end;
     } else {
-      parts.push({ rawText: escapes[i], text: '\ufffd' });
+      parts.push({ rawText: escapes[i], text: REPLACEMENT_CHARACTER });
       i++;
     }
   }
@@ -216,7 +239,7 @@ function byteValue(escape: string): number {
   return escape[1] === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
 }
 
-const SIMPLE_ESCAPES: Readonly<Record<string, string | undefined>> = {
+const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   a: '\u0007',
   b: '\b',
   f: '\f',
@@ -229,20 +252,15 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string | undefined>> = {
   '"': '"',
 };
 
-/** Decodes one escape that isn't a byte escape. */
-function decodeEscape(escape: string): string {
-  return SIMPLE_ESCAPES[escape[1]] ?? decodeCodePoint(escape);
-}
-
 /**
- * Decodes a `\u` or `\U` escape.
+ * Decodes a `\u` or `\U` escape, given without its backslash.
  *
  * A surrogate or a value past U+10FFFF isn't a valid character, so it becomes U+FFFD.
  */
 function decodeCodePoint(escape: string): string {
-  const codePoint = parseInt(escape.slice(2), 16);
+  const codePoint = parseInt(escape.slice(1), 16);
   const isValid = codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
-  return isValid ? String.fromCodePoint(codePoint) : '\ufffd';
+  return isValid ? String.fromCodePoint(codePoint) : REPLACEMENT_CHARACTER;
 }
 
 // cspell:ignore abfnrtv

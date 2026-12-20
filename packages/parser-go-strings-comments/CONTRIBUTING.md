@@ -47,13 +47,18 @@ in the combined package, found by Copilot's review of `@cspell/parser-strings-co
 
 The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. It
 follows [What a parser sends for a string](../../docs/string-text.md) and the
-[Go specification](https://go.dev/ref/spec#Rune_literals). The specification rejects some escapes that the parser can
-still meet:
+[Go specification](https://go.dev/ref/spec#Rune_literals).
 
-- A malformed escape stays in the text as written, backslash included. That covers an unknown letter, too few
-  digits, an octal value above `\377`, and a backslash before a line break.
-- A `\u` or `\U` escape for a surrogate or a value past U+10FFFF becomes U+FFFD, the replacement character.
-- Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
+A broken escape affects only itself, the way a syntax colorizer handles one. Code is often checked while someone is
+still typing it, so the words around the escape must still be checked. The escape becomes U+FFFD, the replacement
+character, which separates words:
+
+- With too few digits, such as `\x4`, or a value that is too large, such as `\400`, the whole escape is replaced.
+- With no digits, such as `\question` or `C:\users`, only the backslash is replaced. The letters most likely belong to
+  a word. A backslash before a line break is handled the same way.
+- A `\u` or `\U` escape for a surrogate or a value past U+10FFFF is replaced too.
+
+Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
 
 Byte escapes of `\x80` or `\200` and above mean different things in the two kinds of literal:
 

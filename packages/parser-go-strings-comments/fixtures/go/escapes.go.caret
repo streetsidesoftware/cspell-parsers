@@ -50,17 +50,23 @@ parser: go-strings-comments
 >
 > var unknown = "\question \'quoted\'"
 #               -^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                \question 'quoted'
+=                �question 'quoted'
 > var tooShort = "\x4 \12 \u12 \U0001F60 word"
 #                -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                 � � � � word
+> var noDigits = "C:\users \xyz"
+#                -^^^^^^^^^^^^^- string string.doubleQuote
+=                 C:�users �xyz
 > var outOfRange = "\400 \ud83d \U00110000 word"
 #                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                   \400 � � word
+=                   � � � word
 > var brokenLine = "when\
 #                  -^^^^^ \
+=                   when�
 > ever"
 # ^^^^- string string.doubleQuote
 > var raw = `for\never \u00e9`
 #           -^^^^^^^^^^^^^^^^- string string.raw
 > var unterminated = "the end\
 #                    -^^^^^^^^ string string.doubleQuote
+=                     the end�

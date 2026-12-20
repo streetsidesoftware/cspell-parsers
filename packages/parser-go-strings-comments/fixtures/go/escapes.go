@@ -18,6 +18,7 @@ var byteLetter = '\xe9'
 
 var unknown = "\question \'quoted\'"
 var tooShort = "\x4 \12 \u12 \U0001F60 word"
+var noDigits = "C:\users \xyz"
 var outOfRange = "\400 \ud83d \U00110000 word"
 var brokenLine = "when\
 ever"
