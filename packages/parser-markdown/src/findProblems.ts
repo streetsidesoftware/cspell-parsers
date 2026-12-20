@@ -27,7 +27,9 @@ function* checkPiece(content: string, parsedText: ParsedText): Generator<string>
   const segments = readMap(map, source.length);
   if (segments.some((s) => s.source[0] > s.source[1] || s.text[0] > s.text[1])) yield 'map goes backwards';
   const last = segments.at(-1);
-  if (last?.source[1] !== source.length || last.text[1] !== text.length) yield "map doesn't cover both sides";
+  const unmapped = source.slice(last?.source[1]);
+  // Markers at the end have no text, so the map can leave them out.
+  if (!/^[*_~> \t]*$/.test(unmapped) || last?.text[1] !== text.length) yield "map doesn't cover both sides";
   for (const segment of segments) {
     const written = source.slice(...segment.source);
     const clean = text.slice(...segment.text);

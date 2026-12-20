@@ -13,6 +13,11 @@ function read(source: string): string[] {
   return piecesOf(source).map((piece) => `${piece.kind}: ${textOf(piece.units)}`);
 }
 
+/** The part of the file that each piece covers. */
+function rangesOf(source: string): string[] {
+  return piecesOf(source).map((piece) => source.slice(...(toParsedText(source, piece.units)?.range ?? [])));
+}
+
 describe('text', () => {
   it.each([
     ['**un**believable', ['un', 'believable']],
@@ -32,12 +37,26 @@ describe('text', () => {
     expect(read(source)).toEqual(texts.map((text) => `text: ${text}`));
   });
 
-  it('leaves the formatting between two pieces, so they can be joined later', () => {
-    const source = '**un**believable';
-    const [first, second] = piecesOf(source).map((piece) => toParsedText(source, piece.units));
-    expect(first).toEqual({ text: 'un', range: [2, 4] });
-    expect(second).toEqual({ text: 'believable', range: [6, 16] });
-    expect(source.slice(first?.range[1], second?.range[0])).toBe('**');
+  it.each([
+    ['**un**believable', ['**un**', 'believable']],
+    ['un*believ*~~able~~', ['un', '*believ*', '~~able~~']],
+    ['***a** b*c', ['***a**', ' b*', 'c']],
+    ['__*a*__ b', ['__*a*__', ' b']],
+    ['**a *b* c**', ['**a ', '*b*', ' c**']],
+    ['**caf&eacute;** s', ['**caf', '&eacute;**', ' s']],
+    ['> **one\n> two**', ['**one', 'two**']],
+    ['[**a**](u)', ['**a**', 'u']],
+  ])('%j has the ranges %j, so the markers are part of the text they format', (source, ranges) => {
+    expect(rangesOf(source)).toEqual(ranges);
+  });
+
+  it.each([
+    ['**[a](u)**', ['a', 'u']],
+    ['**`a`**', ['a']],
+    ['**![a](u)**', ['a', 'u']],
+    ['**&nbsp;a**', ['a**']],
+  ])('%j has the ranges %j, since other Markdown is between the marker and the text', (source, ranges) => {
+    expect(rangesOf(source)).toEqual(ranges);
   });
 });
 
@@ -111,6 +130,14 @@ describe('the map', () => {
     expect(piecesOf(source).map((piece) => toParsedText(source, piece.units))).toEqual([
       { text: 'a', range: [0, 1] },
       { text: 'b', range: [7, 8] },
+    ]);
+  });
+
+  it('ends before a closing marker, so a mistake is reported without it', () => {
+    const source = '**un**believable';
+    expect(piecesOf(source).map((piece) => toParsedText(source, piece.units))).toEqual([
+      { text: 'un', rawText: '**un**', range: [0, 6], map: [2, 0, 2, 2] },
+      { text: 'believable', range: [6, 16] },
     ]);
   });
 

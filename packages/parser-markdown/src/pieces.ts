@@ -36,19 +36,54 @@ interface LinkEnd {
  *
  * Text is split where formatting or a link starts or ends, at HTML entities, and at each line break.
  *
- * Nothing is joined. What's between two pieces in the file says what separates them, so a later step can join them.
+ * Nothing is joined. The markers of formatting, such as `**`, belong to the text they touch, so in `**un**believable` the
+ * two pieces touch. A later step can join them.
  *
  * A block in another language, such as code, is one piece.
  *
  * Pieces with only white space are left out, such as `&nbsp;`.
  */
 export function* collectPieces(source: string, root: MarkdownNode): Generator<Piece> {
-  for (const piece of allPieces(source, root)) {
-    if (/\S/.test(textOf(piece.units))) yield piece;
+  const markers = new FormattingMarkers();
+  for (const piece of allPieces(source, root, markers)) {
+    if (/\S/.test(textOf(piece.units))) yield { kind: piece.kind, units: markers.addTo(piece.units) };
   }
 }
 
-function* allPieces(source: string, root: MarkdownNode): Generator<Piece> {
+/** Remembers where the markers of formatting are, such as `**`, so they can be added to the pieces they touch. */
+class FormattingMarkers {
+  /** From where the content starts to where its marker starts. */
+  readonly #starts = new Map<number, number>();
+  /** From where the content ends to where its marker ends. */
+  readonly #ends = new Map<number, number>();
+
+  remember(node: MarkdownNode): void {
+    const first = node.children?.[0];
+    const last = node.children?.at(-1);
+    if (!first || !last) return;
+    this.#starts.set(startOf(first), startOf(node));
+    this.#ends.set(endOf(last), endOf(node));
+  }
+
+  /** Adds the markers as units without text, so they're in the range of the piece. */
+  addTo(units: readonly Unit[]): readonly Unit[] {
+    const contentStart = units[0]?.start ?? 0;
+    const contentEnd = units.at(-1)?.end ?? 0;
+    const start = follow(this.#starts, contentStart);
+    const end = follow(this.#ends, contentEnd);
+    if (start === contentStart && end === contentEnd) return units;
+    return [{ start, end: contentStart, text: '' }, ...units, { start: contentEnd, end, text: '' }];
+  }
+}
+
+/** Follows the markers of nested formatting, such as `***`, to the outermost one. */
+function follow(markers: ReadonlyMap<number, number>, offset: number): number {
+  let at = offset;
+  for (let next = markers.get(at); next !== undefined && next !== at; next = markers.get(at)) at = next;
+  return at;
+}
+
+function* allPieces(source: string, root: MarkdownNode, markers: FormattingMarkers): Generator<Piece> {
   const stack: (MarkdownNode | LinkEnd)[] = [root];
   for (let node = stack.pop(); node; node = stack.pop()) {
     if ('link' in node) {
@@ -92,6 +127,12 @@ function* allPieces(source: string, root: MarkdownNode): Generator<Piece> {
           break;
         }
         stack.push({ type: 'linkEnd', link: node });
+        pushReversed(stack, node.children);
+        break;
+      case 'strong':
+      case 'emphasis':
+      case 'delete':
+        markers.remember(node);
         pushReversed(stack, node.children);
         break;
       default:

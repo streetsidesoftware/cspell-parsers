@@ -6,7 +6,7 @@ The parser splits a Markdown file into pieces, such as text, link addresses, inl
 reported where they're written in the file.
 
 Text is split at formatting, at HTML entities, and at line breaks. In `**un**believable`, "un" and "believable" are two
-pieces.
+pieces, and the `**` belongs to "un".
 
 ## Usage
 

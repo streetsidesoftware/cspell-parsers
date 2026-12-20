@@ -115,6 +115,9 @@ export function nextLineBreak(text: string, from: number, end: number): { index:
  *
  * Gaps between units, such as the `>` of a quote, are in the map but not in the text.
  *
+ * Units without text at the end, such as `**`, are only in the range. With them in the map, cspell would report the last word
+ * together with its `**`.
+ *
  * `offset` is added to the range.
  */
 export function toParsedText(source: string, units: readonly Unit[], offset = 0): ParsedText | undefined {
@@ -124,7 +127,7 @@ export function toParsedText(source: string, units: readonly Unit[], offset = 0)
 
   const map = new MapBuilder();
   let previousEnd = start;
-  for (const unit of units) {
+  for (const unit of units.slice(0, units.findLastIndex((unit) => unit.text) + 1)) {
     map.add(unit.start - previousEnd, 0, false);
     map.add(unit.end - unit.start, unit.text.length, source.startsWith(unit.text, unit.start));
     previousEnd = unit.end;
@@ -132,14 +135,14 @@ export function toParsedText(source: string, units: readonly Unit[], offset = 0)
 
   const range = [start + offset, end + offset] as const;
   const text = textOf(units);
-  if (map.isIdentity) return { text, range };
-  return { text, rawText: source.slice(start, end), range, map: map.pairs };
+  const rawText = source.slice(start, end);
+  if (text === rawText) return { text, range };
+  return { text, rawText, range, map: map.pairs };
 }
 
 /** Builds cspell's map: pairs of a length in the source and the length it has in the text. */
 class MapBuilder {
   readonly pairs: SourceMap = [];
-  isIdentity = true;
   /** The length of the verbatim text at the end of the map, which the next verbatim text is added to. */
   #verbatimLength = 0;
 
@@ -156,6 +159,5 @@ class MapBuilder {
     if (sourceLength === textLength) pairs.push(0, 0);
     pairs.push(sourceLength, textLength);
     this.#verbatimLength = 0;
-    this.isIdentity = false;
   }
 }
