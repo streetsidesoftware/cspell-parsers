@@ -177,7 +177,11 @@ function decodeEscape(escape: string): string {
   return byte < 0x80 ? String.fromCharCode(byte) : '\ufffd';
 }
 
-/** Decodes a `\u` or `\U` escape. Go doesn't allow surrogates or values past U+10FFFF, so they stay as written. */
+/**
+ * Decodes a `\u` or `\U` escape.
+ *
+ * Go doesn't allow surrogates or values past U+10FFFF, so they stay as written.
+ */
 function decodeCodePoint(escape: string): string {
   const codePoint = parseInt(escape.slice(2), 16);
   const isValid = codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
