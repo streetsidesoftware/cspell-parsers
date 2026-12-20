@@ -29,7 +29,7 @@
     "@internal/scripts": "workspace:*",
     "@lerna-lite/cli": "^5.9.2",
     "@lerna-lite/publish": "^5.9.2",
-    "@streetsidesoftware/copy-github-files": "^1.1.1",
+    "@streetsidesoftware/copy-github-files": "^2.0.0",
     "@tsconfig/node22": "^22.0.8",
     "@types/node": "^24.19.5",
     "cspell": "catalog:",
