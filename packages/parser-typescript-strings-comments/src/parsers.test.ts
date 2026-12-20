@@ -374,6 +374,7 @@ describe('typescript-strings-comments parser', () => {
       [String.raw`\x41live tree`, 'Alive tree', 'tree'],
       [String.raw`\u{1F600} smile`, '\u{1F600} smile', 'smile'],
       [String.raw`\uD83D\uDE00 smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`a \question word`, 'a question word', 'word'],
       [String.raw`back\\slash`, 'back\\slash', 'slash'],
       [String.raw`\0word`, '\0word', 'word'],
       [String.raw`\033[0m word`, '\x1b[0m word', 'word'],
@@ -395,12 +396,16 @@ describe('typescript-strings-comments parser', () => {
       });
 
       it.each([
-        [String.raw`\u{ word`, 'u{ word'],
-        [String.raw`\u{} word`, 'u{} word'],
-        [String.raw`\u{110000} word`, 'u{110000} word'],
-        [String.raw`\u12 word`, 'u12 word'],
-        [String.raw`\xZ word`, 'xZ word'],
-      ])('drops only the backslash of the malformed escape in %j', (source, text) => {
+        [String.raw`a \x4 word`, 'a \ufffd word'],
+        [String.raw`a \u12 word`, 'a \ufffd word'],
+        [String.raw`a \u{41 word`, 'a \ufffd word'],
+        [String.raw`a \u{110000} word`, 'a \ufffd word'],
+        [String.raw`a \xZ word`, 'a \ufffdxZ word'],
+        [String.raw`a \u{ word`, 'a \ufffdu{ word'],
+        [String.raw`a \u{} word`, 'a \ufffdu{} word'],
+        [String.raw`a \u{zz} word`, 'a \ufffdu{zz} word'],
+        [String.raw`C:\users\xml word`, 'C:\ufffdusers\ufffdxml word'],
+      ])('marks the broken escape in %j with U+FFFD', (source, text) => {
         const content = `const s = ${quote}${source}${quote};\n`;
         const str = parseString(content);
         expect(str.text).toBe(text);

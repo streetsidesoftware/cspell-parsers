@@ -27,7 +27,7 @@ parser: typescript-strings-comments
 # ^^^^- string string.singleQuote
 > const malformed = "\xZ \u12 word";
 #                   -^^^^^^^^^^^^^- string string.doubleQuote
-=                    xZ u12 word
+=                    �xZ � word
 > const template = `one\ntwo ${newline} three\tfour`;
 #                   ^^^^^^^^^ string string.templateLiteral
 =                   one␊two

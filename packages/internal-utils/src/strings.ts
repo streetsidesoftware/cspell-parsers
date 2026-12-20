@@ -114,26 +114,35 @@ function decodeEscapeSequence(raw: string): string {
     case '\u2028':
     case '\u2029':
       return ''; // line continuation - splices the escaped line break out of the string entirely
+    case 'x':
+    case 'u':
+      return decodeHexEscape(raw);
+    default:
+      // Everything else, such as an unrecognized letter: the JS/TS spec just drops the backslash and keeps
+      // the character(s) after it as-is.
+      return raw.slice(1);
   }
+}
 
-  try {
-    switch (c) {
-      case 'x': {
-        const hex = raw.slice(2);
-        return /^[0-9a-fA-F]{2}$/.test(hex) ? String.fromCharCode(parseInt(hex, 16)) : raw.slice(1);
-      }
-      case 'u': {
-        const hex = raw[2] === '{' ? raw.slice(3, -1) : raw.slice(2);
-        return /^[0-9a-fA-F]+$/.test(hex) ? String.fromCodePoint(parseInt(hex, 16)) : raw.slice(1);
-      }
-      default:
-        // Everything else, such as an unrecognized letter: the JS/TS spec just drops the backslash and keeps
-        // the character(s) after it as-is.
-        return raw.slice(1);
-    }
-  } catch {
-    // e.g. \u{110000} - syntactically valid but out of Unicode's range, so String.fromCodePoint throws.
-    // Fall back to the same "drop just the backslash" behavior as any other unrecognized escape.
-    return raw.slice(1);
+const REPLACEMENT_CHARACTER = '\ufffd';
+
+/** A complete hex escape: `\x41`, `\u00e9` or `\u{1F600}`. */
+const HEX_ESCAPE = /^\\(?:x([\da-f]{2})|u([\da-f]{4})|u\{([\da-f]+)\})$/i;
+
+/**
+ * Decodes a `\x` or `\u` escape.
+ *
+ * In a broken escape, U+FFFD replaces:
+ * - the whole escape, when it has too few digits or its value is too large;
+ * - only the backslash, when it has no digits. The letters are most likely part of a word, as in `C:\users`.
+ */
+function decodeHexEscape(raw: string): string {
+  const [, byte, unit, codePoint] = HEX_ESCAPE.exec(raw) ?? [];
+  const digits = byte ?? unit ?? codePoint;
+  if (digits !== undefined) {
+    const value = parseInt(digits, 16);
+    return value <= 0x10ffff ? String.fromCodePoint(value) : REPLACEMENT_CHARACTER;
   }
+  const hasDigits = /^\\(?:x|u\{?)[\da-f]/i.test(raw);
+  return hasDigits ? REPLACEMENT_CHARACTER : REPLACEMENT_CHARACTER + raw.slice(1);
 }

@@ -74,8 +74,18 @@ describe('decodeStringParts', () => {
     expect(decodeStringParts([esc('\\q')])).toEqual({ text: 'q', map: [2, 1] });
   });
 
-  it('falls back to dropping just the backslash for a \\u{...} code point past U+10FFFF', () => {
-    expect(decodeStringParts([esc('\\u{110000}')])).toEqual({ text: 'u{110000}', map: [10, 9] });
+  it.each(['\\x4', '\\u1', '\\u12f', '\\u{41', '\\u{110000}', '\\u{fffffffffffffffffff}'])(
+    'replaces the whole broken escape %j with U+FFFD',
+    (raw) => {
+      expect(decodeStringParts([esc(raw)])).toEqual({ text: '\ufffd', map: [raw.length, 1] });
+    },
+  );
+
+  it.each([
+    ['\\x', '\ufffdx'],
+    ['\\u', '\ufffdu'],
+  ])('replaces only the backslash of %j, which has no digits', (raw, text) => {
+    expect(decodeStringParts([esc(raw)])).toEqual({ text, map: [2, 2] });
   });
 
   it.each([
