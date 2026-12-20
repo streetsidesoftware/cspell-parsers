@@ -52,28 +52,20 @@ const INTERPOLATED_ESCAPE = new RegExp(
 
 /** Decodes the content of a `'...'` string. */
 export function decodeSingleQuoted(content: string): DecodedPart[] {
-  return splitEscapes(content, SINGLE_QUOTED_ESCAPE).map((rawText, i) => ({
-    rawText,
-    text: isEscapeIndex(i) ? rawText[1] : rawText,
-  }));
+  return combineBytes(splitPieces(content, SINGLE_QUOTED_ESCAPE, (escape) => escape[1]));
 }
 
 /** Decodes a piece of a `"..."` string, a backtick command, or an interpolated heredoc. */
 export function decodeInterpolated(content: string): DecodedPart[] {
-  const pieces = splitEscapes(content, INTERPOLATED_ESCAPE).map((rawText, i) => ({
-    rawText,
-    value: isEscapeIndex(i) ? decodeEscape(rawText) : rawText,
-  }));
-  return combineBytes(pieces);
+  return combineBytes(splitPieces(content, INTERPOLATED_ESCAPE, decodeEscape));
 }
 
-/** Splits on a pattern with one capture group, which puts the escapes at the odd indexes. */
-function splitEscapes(content: string, escapePattern: RegExp): string[] {
-  return content.split(escapePattern);
-}
-
-function isEscapeIndex(index: number): boolean {
-  return index % 2 === 1;
+/** Splits `content` into plain text and decoded escapes. */
+function splitPieces(content: string, escapePattern: RegExp, decode: (escape: string) => string | Byte): Piece[] {
+  // Splitting on a capture group puts the escapes at the odd indexes.
+  return content
+    .split(escapePattern)
+    .map((rawText, i) => ({ rawText, value: i % 2 === 1 ? decode(rawText) : rawText }));
 }
 
 /** Combines neighboring bytes into the UTF-8 characters they form. */
