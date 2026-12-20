@@ -22,9 +22,9 @@ language needs to express a string, so the parser decodes them before cspell see
   `'caf\xc3\xa9'`, so the second one is `cafÃ©`.
 - **Bytes are decoded together, as UTF-8.** Where the language says that an escape such as `\xc3` stands for a byte, it
   isn't a character by itself. Join it with the bytes next to it, then decode them: `b'caf\xc3\xa9'` is `café`.
-- **A byte string has a `byte` tag**, so it's clear that the text comes from bytes. It's a string that the language itself
-  defines as a byte string, such as `b"..."` in Rust and Python. In the tag, `byte` goes after the quote style, if the
-  language tags that: `string.singleQuote.byte` for `b'...'` in Python, `string.byte` in Rust.
+- **A byte string has a `byte` tag**, so it's clear that the text comes from bytes. It's a string that the language
+  itself defines as a byte string, such as `b"..."` in Rust and Python. In the tag, `byte` goes after the quote style,
+  if the language tags that: `string.singleQuote.byte` for `b'...'` in Python, `string.byte` in Rust.
 - **The text is always valid Unicode.** Use U+FFFD, the replacement character, for anything that isn't a valid
   character, such as half of a surrogate pair.
 - **The `map` leads back to the source**, so an issue is reported at the right place in the file.
