@@ -76,9 +76,9 @@ The decisions this rests on:
 
 Text is split wherever the Markdown changes:
 
-- **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the tags say that "un" is
-  bold. The `**` isn't a piece of its own. It belongs to the part of the file that "un" came from, so the two pieces
-  touch.
+- **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the location says that "un"
+  is in bold. The `**` isn't a piece of its own. It belongs to the part of the file that "un" came from, so the two
+  pieces touch.
 - **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted, and tagged as
   coming from an entity.
 - **At line breaks.** Checking the spelling doesn't need whole paragraphs.
@@ -120,8 +120,8 @@ on how someone wrote the same thing. In this cell, both sentences are `text.tabl
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
-is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links, and
-images are locations.
+is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links,
+images, and formatting such as bold are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -172,6 +172,25 @@ sentences around them.
 
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
+
+Bold, italics, and strikethrough are part of the path, because they're one more thing that text can be inside of. They
+can hold links and code, and the path keeps the order:
+
+```markdown
+## Install **the [server](./server.md)**
+
+Read [the **guide**](./guide.md).
+```
+
+| Text   | What it is        | Where it sits                        |
+| ------ | ----------------- | ------------------------------------ |
+| the    | `text.heading.h2` | `location.heading.h2.bold`           |
+| server | `text.link.text`  | `location.heading.h2.bold.link.text` |
+| guide  | `text.link.text`  | `location.link.text.bold`            |
+
+The tag for the text itself doesn't mention it. A heading's words are then `text.heading.h2`, bold or not, and
+`location.*.bold` reaches everything in bold, such as the names of buttons. The price is that a filter for all links in
+such a heading needs a `*`, as in `location.heading.h2.*.link`.
 
 ## URLs
 
