@@ -1,0 +1,102 @@
+---
+source: escapes.rb
+parser: ruby-strings-comments
+---
+> # Single-quoted strings have two escapes. Any other backslash stays.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> single = 'it\'s a back\\slash and a raw\ntab'
+#          -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+=           it's a back\slash and a raw\ntab
+>
+> # Double-quoted strings.
+# --^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> quotes = "say \"hello\" now"
+#           ^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=           say "hello" now
+> named = "bell\alert back\bspace tab\tstop new\nline"
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=          bell␇lert back␈space tab   stop new␊line
+> more_named = "vertical\vtab form\ffeed carriage\return escape\end space\ssuit"
+#               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=               vertical␋tab form␌feed carriage␍eturn escape␛nd space suit
+> octal = "\101pple \60 \1012"
+#          ^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=          Apple 0 A2
+> hex = "\x41pple \x9tab"
+#        ^^^^^^^^^^^^^^^ string string.doubleQuote
+=        Apple    tab
+> unicode = "caf\u00e9 visit"
+#            ^^^^^^^^^^^^^^^ string string.doubleQuote
+=            café visit
+> code_points = "\u{48 65 6C 6C 6F} \u{1F600} smile"
+#                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=                Hello 😀 smile
+> control = "one\cxtwo\C-xthree\c?four"
+#            ^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=            one␘two␘three␡four
+> meta = "one\M-xtwo\M-\C-xthree\c\M-xfour"
+#         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=         one�two�three�four
+> bytes = "caf\xc3\xa9 and caf\303\251"
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=          caf�� and caf��
+> unknown = "\quick \zebra"
+#            ^^^^^^^^^^^^^ string string.doubleQuote
+=            quick zebra
+> malformed = "\xZ \u12 \u{110000} \ud800 word"
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=              xZ u12 u{110000} ud800 word
+> continued = "when\
+#              ^^^^- \
+=              whenever
+> ever"
+# ^^^^ string string.doubleQuote
+>
+> # An escaped "#" opens no hole, and each piece between holes has its own map.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> escaped_hole = "price\t\#{amount} due"
+#                 ^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=                 price   #{amount} due
+> holes = "one\ttwo #{single + "in\tner"} three\tfour #{hex}\nfive"
+#          ^^^^^^^^^ string string.doubleQuote
+=          one    two
+#                               ^^^^^^^ string string.doubleQuote
+=                               in    ner
+#                                        ^^^^^^^^^^^^^ string string.doubleQuote
+=                                         three   four
+#                                                           ^^^^^^ string string.doubleQuote
+=                                                           ␊five
+>
+> # Backtick commands.
+# --^^^^^^^^^^^^^^^^^^ comment comment.line
+> command = `echo \`date\` one\ttwo #{hex} three\tfour`
+#            ^^^^^^^^^^^^^^^^^^^^^^^ string string.backtick
+=            echo `date` one  two
+#                                         ^^^^^^^^^^^^ string string.backtick
+=                                          three  four
+>
+> # Heredocs.
+# --^^^^^^^^^ comment comment.line
+> interpolated = <<~TEXT
+>   one\ttwo \#{amount} #{hex} three\tfour
+# ^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+=   one   two #{amount}
+#                             ^^^^^^^^^^^^ \
+=                              three  four
+>   when\
+# ^^^^^^- \
+=   when  ever café
+>   ever caf\u00e9
+# ^^^^^^^^^^^^^^^^ string string.heredoc
+> TEXT
+>
+> raw = <<~'RAW'
+>   it\'s raw\ntext, a back\\slash, caf\u00e9, and \#{amount}
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.heredoc
+> RAW
+>
+> # A string that ends in a backslash at the end of the file.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> unfinished = "one\ttwo\
+#               ^^^^^^^^^ string string.doubleQuote
+=               one   two\

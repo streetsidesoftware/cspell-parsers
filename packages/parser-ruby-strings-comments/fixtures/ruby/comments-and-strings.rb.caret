@@ -28,7 +28,9 @@ parser: ruby-strings-comments
 #                                              ^^^^^^^^^^^^^^ string string.doubleQuote
 > quoted = "she said \"hi\" then left"
 #           ^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=           she said "hi" then left
 > apostrophe = 'it\'s fine'
 #              -^^^^^^^^^^- string string.singleQuote
+=               it's fine
 > url = "see http://example.com"
 #        ^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote

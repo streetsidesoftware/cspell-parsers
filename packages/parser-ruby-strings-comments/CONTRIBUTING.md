@@ -170,6 +170,23 @@ be confused with. Recognizing it closes the same class of bug as percent-literal
 embedded quote or `#` inside an unrecognized `` `...` `` would otherwise reach the ordinary dispatch and run
 away - see `fixtures/ruby/char-literals-and-backticks.rb`.
 
+### Escapes
+
+A string's end is found with `skipEscape`, which treats a backslash and the next character as one unit. The text
+itself is decoded by `escapes.ts`, which follows Ruby's own rules:
+
+- `decodeSingleQuoted`: only `\\` and `\'` are escapes. Any other backslash stays.
+- `decodeInterpolated`: for double-quoted strings, backtick command strings, and interpolated heredocs. Each
+  fragment between `#{...}` holes is decoded by itself and gets its own `map`.
+
+Some cases need a choice:
+
+- **Bytes of 0x80 and above** (`\xc3`, `\303`, and every `\M-` form) aren't characters on their own. Each becomes
+  U+FFFD, which isn't a letter, so it ends the word. A series such as `\xc3\xa9` isn't combined into `é`.
+- **Malformed escapes** (`\xZ`, `\u12`, `\u{110000}`) are syntax errors in Ruby. They lose only their backslash, as
+  an unknown escape does.
+- **A lone backslash** at the end of the file has nothing to escape, so it stays.
+
 ### `canPrecedeString` (the fallback, for what `tryScanRegexLiteral` misses)
 
 A narrow, backward-looking mitigation rather than a real fix: before treating a `'`/`"` as a real string's
@@ -218,9 +235,8 @@ reproduce this.
 Once the closing marker's position is known, the body is emitted:
 
 - **Non-interpolated** (a single-quoted `<<~'ID'` marker): the whole `[bodyStart, bodyEnd)` span is emitted
-  as one `string.heredoc` fragment via `emitFragment`, with no escape or interpolation handling at all - the
-  same "literal" treatment `scanSingleQuotedString` gives a plain `'...'` string, just without even the
-  boundary-finding backslash skip (there's no closing quote to hunt for; the boundary is already known).
+  as one `string.heredoc` fragment via `emitFragment`, with no escape or interpolation handling at all. Unlike a
+  plain `'...'` string, it doesn't even have `\\` and `\'` as escapes.
 - **Interpolated** (bare or double-quoted marker): scanned exactly like `scanInterpolatedString`'s body,
   splitting into fragments around `#{...}` holes and recursing into `scanCode` for each one - just bounded by
   the already-known `bodyEnd` instead of searching for a closing `"`.
@@ -252,6 +268,7 @@ never recognized in the first place.
   exact surrounding content matters more than reading like a real file - the `isOperandContext`/`sawSlash`
   ambiguity cases (including the `"a"<<"b"` closing-quote regression) and the "ends in a trailing lone
   backslash at EOF" escape-handling edge cases.
+- `fixtures/ruby/escapes.rb` holds each string form and kind of escape. Its `.caret` file shows the decoded text.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). `samples/customize` in particular proves the
   `customizePlugin` tag filter is doing something real (a genuine misspelling in a segment the filter

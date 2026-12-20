@@ -72,12 +72,12 @@ describe('ruby-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside a double-quoted string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
 
     it('treats a backslash-escaped quote as staying inside a single-quoted string', () => {
-      const str = byText(parsedTexts, "it\\'s fine");
+      const str = byText(parsedTexts, "it's fine");
       expect(str?.tags).toEqual({ string: true, 'string.singleQuote': true });
     });
 
@@ -363,6 +363,69 @@ describe('ruby-strings-comments parser', () => {
         ['double quoted', { string: true, 'string.doubleQuote': true }],
         ['single quoted', { string: true, 'string.singleQuote': true }],
       ]);
+    });
+  });
+
+  describe('escapes.rb', () => {
+    const content = readFixture('escapes.rb');
+    const strings = parseFixture('escapes.rb').filter((p) => p.tags?.string);
+
+    it('keeps every range and map in step with the source', () => {
+      for (const { text, rawText, map = [], range } of strings) {
+        expect(content.slice(...range)).toBe(rawText);
+        if (!map.length) {
+          expect(text).toBe(rawText);
+          continue;
+        }
+        const sum = (from: number) => map.filter((_, i) => i % 2 === from).reduce((a, b) => a + b, 0);
+        expect(sum(0)).toBe(rawText?.length);
+        expect(sum(1)).toBe(text.length);
+      }
+    });
+
+    it('leaves a single-quoted heredoc as it is', () => {
+      const raw = strings.find((p) => p.text.includes('raw\\ntext'));
+      expect(raw?.text).toBe("  it\\'s raw\\ntext, a back\\\\slash, caf\\u00e9, and \\#{amount}\n");
+      expect(raw?.map).toBeUndefined();
+    });
+  });
+
+  describe('escapes', () => {
+    function decode(literal: string): string[] {
+      return [...parser.parse(literal, 'file.rb').parsedTexts].map((p) => p.text);
+    }
+
+    it.each([
+      ['\\a\\b\\t\\n\\v\\f\\r\\e\\s', '\x07\b\t\n\v\f\r\x1b '],
+      ['\\0 \\101 \\1012 \\400', '\0 A A2 \0'],
+      ['\\x9 \\x41b', '\t Ab'],
+      ['\\u00e9 \\u{48 69} \\u{1F600} \\u{}', '\u00e9 Hi \u{1F600} '],
+      ['\\cx \\C-x \\c? \\c\\x41', '\x18 \x18 \x7f \x01'],
+      ['\\q \\8', 'q 8'],
+      ['when\\\never when\\\r\never', 'whenever whenever'],
+    ])('decodes %j in a double-quoted string, a backtick command, and a heredoc', (source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+      expect(decode(`\`${source}\``)).toEqual([expected]);
+      expect(decode(`<<EOS\n${source}\nEOS\n`)).toEqual([expected + '\n']);
+    });
+
+    it('replaces a byte of 0x80 and above with a placeholder', () => {
+      expect(decode('"\\xc3 \\303 \\M-x \\M-\\C-x \\c\\M-x"')).toEqual(['\ufffd \ufffd \ufffd \ufffd \ufffd']);
+    });
+
+    it.each(['\\x', '\\xZ', '\\u12', '\\u{zz}', '\\u{41', '\\u{110000}', '\\ud800', '\\c', '\\C-', '\\M'])(
+      'only drops the backslash of the malformed %j',
+      (source) => {
+        expect(decode(`"${source}"`)).toEqual([source.slice(1)]);
+      },
+    );
+
+    it('only decodes an escaped backslash or quote in a single-quoted string', () => {
+      expect(decode("'it\\'s \\\\ \\n \\\n'")).toEqual(["it's \\ \\n \\\n"]);
+    });
+
+    it('reads an escaped "#" as text, not as the start of a hole', () => {
+      expect(decode('"a \\#{b} c"')).toEqual(['a #{b} c']);
     });
   });
 

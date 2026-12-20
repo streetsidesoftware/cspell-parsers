@@ -1,6 +1,8 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter } from '@internal/utils';
+import type { DecodedPart } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts } from '@internal/utils';
 
+import { decodeInterpolated, decodeSingleQuoted } from './escapes.ts';
 import type { Tags } from './tags.ts';
 import { TAGS } from './tags.ts';
 
@@ -320,8 +322,7 @@ export class Scanner {
     return { text, rawText, map, range: [start, footerEnd], tags: TAGS.COMMENT_BLOCK };
   }
 
-  /** A plain `'...'` string - Ruby only treats `\\` and `\'` specially, but the generic `skipEscape` used
-   * for boundary-finding elsewhere in this codebase handles that (and every other `\x`) harmlessly. */
+  /** A plain `'...'` string. The generic `skipEscape` finds its end, though only `\\` and `\'` are decoded. */
   private scanSingleQuotedString(): ParsedText {
     const { content } = this;
     const start = this.i;
@@ -340,7 +341,9 @@ export class Scanner {
     }
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const quote: DecodedPart = { rawText: "'", text: '' };
+    const parts = decodeSingleQuoted(content.slice(start + 1, i));
+    const { text, map } = joinDecodedParts([quote, ...parts, ...(closed ? [quote] : [])]);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_SINGLE };
   }
@@ -356,7 +359,7 @@ export class Scanner {
     let fragStart = i;
     for (;;) {
       if (i >= content.length) {
-        yield* this.emitFragment(fragStart, i, tags);
+        yield* this.emitInterpolatedFragment(fragStart, i, tags);
         this.i = i;
         return;
       }
@@ -366,13 +369,13 @@ export class Scanner {
         continue;
       }
       if (c === quoteChar) {
-        yield* this.emitFragment(fragStart, i, tags);
+        yield* this.emitInterpolatedFragment(fragStart, i, tags);
         i++;
         this.i = i;
         return;
       }
       if (c === '#' && content[i + 1] === '{') {
-        yield* this.emitFragment(fragStart, i, tags);
+        yield* this.emitInterpolatedFragment(fragStart, i, tags);
         i += 2;
         this.i = i;
         yield* this.scanCode(content.length, true);
@@ -384,11 +387,22 @@ export class Scanner {
     }
   }
 
-  /** A non-empty `[start, end)` slice of `content`, emitted as-is (no transform, so no `map` needed). */
+  /** Emits a non-empty `[start, end)` slice of `content` as-is, so it needs no `map`. */
   private *emitFragment(start: number, end: number, tags: Tags): Generator<ParsedText> {
     if (end <= start) return;
     const text = this.content.slice(start, end);
     yield { text, rawText: text, range: [start, end], tags };
+  }
+
+  /** Emits a non-empty `[start, end)` slice of an interpolated string or heredoc, with its escapes decoded. */
+  private *emitInterpolatedFragment(start: number, end: number, tags: Tags): Generator<ParsedText> {
+    const rawText = this.content.slice(start, end);
+    if (!rawText.includes('\\')) {
+      yield* this.emitFragment(start, end, tags);
+      return;
+    }
+    const { text, map } = joinDecodedParts(decodeInterpolated(rawText));
+    yield { text, rawText, map, range: [start, end], tags };
   }
 
   /**
@@ -450,7 +464,7 @@ export class Scanner {
    *
    * No dedent simulation: a `<<~ID` squiggly heredoc's real, evaluated value has Ruby's common-leading-
    * whitespace stripped, but that transform doesn't matter for spell-checking (leading whitespace isn't a
-   * word), so the raw, un-dedented body text is extracted byte for byte - see `README.md`'s "Known
+   * word), so the body's leading whitespace is kept - see `README.md`'s "Known
    * limitations".
    */
   private *scanHeredocBody(header: HeredocHeader): Generator<ParsedText> {
@@ -476,7 +490,7 @@ export class Scanner {
           continue;
         }
         if (c === '#' && content[this.i + 1] === '{') {
-          yield* this.emitFragment(fragStart, this.i, TAGS.STRING_HEREDOC);
+          yield* this.emitInterpolatedFragment(fragStart, this.i, TAGS.STRING_HEREDOC);
           this.i += 2;
           yield* this.scanCode(bodyEnd, true);
           fragStart = this.i;
@@ -484,7 +498,7 @@ export class Scanner {
         }
         this.i++;
       }
-      yield* this.emitFragment(fragStart, bodyEnd, TAGS.STRING_HEREDOC);
+      yield* this.emitInterpolatedFragment(fragStart, bodyEnd, TAGS.STRING_HEREDOC);
     }
     this.i = markerEnd;
   }
