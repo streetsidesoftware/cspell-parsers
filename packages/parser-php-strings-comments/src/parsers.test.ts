@@ -387,6 +387,7 @@ describe('php-strings-comments parser', () => {
         ['an overlong sequence', String.raw`\xc0\x80 word`, '\uFFFD\uFFFD word'],
         ['a surrogate in bytes', String.raw`\xed\xa0\x80 word`, '\uFFFD\uFFFD\uFFFD word'],
         ['a surrogate code point', String.raw`\u{d800} word`, '\uFFFD word'],
+        ['a code point that is too large', String.raw`a\u{110000}b word`, 'a\uFFFDb word'],
       ])("replaces what isn't a character: %s", (_, source, expected) => {
         const { content, str, text } = parseForm(form, source);
         expect(text).toBe(expected);
@@ -400,7 +401,7 @@ describe('php-strings-comments parser', () => {
         String.raw`\xZ word`,
         String.raw`\u00e9 word`,
         String.raw`\u{} word`,
-        String.raw`\u{110000} word`,
+        String.raw`\u{zz} word`,
         '\\\u{1F600} word',
         'when\\\never word',
       ])('keeps the backslash of the unknown or invalid escape in %j', (source) => {

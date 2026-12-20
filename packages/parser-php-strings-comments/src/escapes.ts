@@ -97,14 +97,10 @@ function decodeEscape(rawText: string, kind: EscapedStringKind): string {
   return rawText;
 }
 
-/**
- * Decodes a `\u{...}` escape.
- *
- * A code point above U+10FFFF is an error in PHP, so that escape is returned as is.
- */
+/** Decodes a `\u{...}` escape. Its value may be a surrogate, or too large for a character. */
 function decodeCodePoint(rawText: string): string {
   const codePoint = parseInt(rawText.slice(3, -1), 16);
-  if (codePoint > 0x10ffff) return rawText;
   const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
-  return isSurrogate ? NOT_A_CHARACTER : String.fromCodePoint(codePoint);
+  const isCharacter = codePoint <= 0x10ffff && !isSurrogate;
+  return isCharacter ? String.fromCodePoint(codePoint) : NOT_A_CHARACTER;
 }
