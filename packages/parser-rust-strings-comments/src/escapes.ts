@@ -83,7 +83,7 @@ function sequenceLength(firstByte: number): number {
 /**
  * Decodes one well-formed escape that isn't a high byte.
  *
- * A `\u{...}` that isn't a character, such as a surrogate, stays as it's written.
+ * A `\u{...}` that isn't a character, such as a surrogate, becomes U+FFFD.
  */
 function decodeEscape(escape: string): string {
   const c = escape[1];
@@ -103,7 +103,7 @@ function decodeEscape(escape: string): string {
       return String.fromCharCode(parseInt(escape.slice(2), 16));
     case 'u': {
       const codePoint = parseInt(escape.slice(3, -1).replaceAll('_', ''), 16);
-      return isScalarValue(codePoint) ? String.fromCodePoint(codePoint) : escape;
+      return isScalarValue(codePoint) ? String.fromCodePoint(codePoint) : REPLACEMENT_CHARACTER;
     }
     default:
       return c;

@@ -253,8 +253,8 @@ describe('rust-strings-comments parser', () => {
       ${String.raw`c"\u{E9}"`}                       | ${'\u00e9'}                          | ${'unicode in a C string'}
       ${String.raw`b"\u{e9}"`}                       | ${String.raw`\u{e9}`}                | ${'no unicode in a byte string'}
       ${String.raw`"\u{d7ff}\u{e000}"`}              | ${'\ud7ff\ue000'}                    | ${'next to the surrogates'}
-      ${String.raw`"\u{d800}\u{dc00}"`}              | ${String.raw`\u{d800}\u{dc00}`}      | ${'surrogates'}
-      ${String.raw`"\u{10ffff}\u{110000}"`}          | ${'\u{10ffff}\\u{110000}'}           | ${'the end of Unicode'}
+      ${String.raw`"\u{d800}\u{dc00}"`}              | ${'\uFFFD\uFFFD'}                    | ${'surrogates'}
+      ${String.raw`"\u{10ffff}\u{110000}"`}          | ${'\u{10ffff}\uFFFD'}                | ${'the end of Unicode'}
       ${String.raw`"\u{}\u{_1}\u{1234567}"`}         | ${String.raw`\u{}\u{_1}\u{1234567}`} | ${'malformed unicode'}
       ${String.raw`"\q\n\xZ\\n"`}                    | ${'\\q\n\\xZ\\n'}                    | ${'valid escapes next to malformed ones'}
       ${'"when\\\n \t\r\n  ever"'}                   | ${'whenever'}                        | ${'line break'}
@@ -263,7 +263,7 @@ describe('rust-strings-comments parser', () => {
       ${'"when\\ \never"'}                           | ${'when\\ \never'}                   | ${'a space before the line break'}
       ${String.raw`r"a\n\x41"`}                      | ${String.raw`a\n\x41`}               | ${'raw string'}
       ${String.raw`"\u{0000041}"`}                   | ${String.raw`\u{0000041}`}           | ${'seven digits'}
-      ${String.raw`"\u{df_ff}"`}                     | ${String.raw`\u{df_ff}`}             | ${'the last surrogate'}
+      ${String.raw`"\u{df_ff}"`}                     | ${'\uFFFD'}                          | ${'the last surrogate'}
       ${String.raw`b"\xc3\xa9clair"`}                | ${'\u00e9clair'}                     | ${'UTF-8 before text'}
       ${String.raw`c"caf\xC3\xA9 noir"`}             | ${'caf\u00e9 noir'}                  | ${'UTF-8 between text'}
       ${String.raw`b"\xe2\x82\xac\xf0\x9f\x98\x80"`} | ${'\u20ac\u{1F600}'}                 | ${'UTF-8 of three and four bytes'}

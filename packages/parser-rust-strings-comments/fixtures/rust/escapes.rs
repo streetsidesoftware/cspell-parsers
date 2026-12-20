@@ -50,9 +50,11 @@ pub const C_RAW: &std::ffi::CStr = cr#"for\never \x41live \"hi\""#;
 pub const MALFORMED: &[&str] = &[
     "\q \xZ \x4 \xe9 hex",
     "\u{} \u{_1} \u{1234567} \u{41 \u0041 unicode",
-    "\u{d800} \u{110000} not characters",
     "after \q\never",
 ];
 pub const MALFORMED_BYTE: &[u8] = b"caf\u{e9} visit";
+
+// Well-formed, but no such character exists.
+pub const IMPOSSIBLE: &str = "not \u{d800} characters \u{110000} either";
 
 pub const UNTERMINATED: &str = "ends in a tab\t and a backslash\
