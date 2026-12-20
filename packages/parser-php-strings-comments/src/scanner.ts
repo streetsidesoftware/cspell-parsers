@@ -84,7 +84,7 @@ function skipEscape(content: string, i: number): number {
   return Math.min(i + 2, content.length);
 }
 
-/** Skips a single `'...'`/`"..."` run (backslash-escaping the next character), used inside PHP's `{$...}`. */
+/** Skips a `'...'` or `"..."` string inside an interpolation hole. */
 function skipSimpleQuoted(content: string, start: number, quote: string): number {
   let i = start + 1;
   while (i < content.length && content[i] !== quote) {
@@ -94,10 +94,12 @@ function skipSimpleQuoted(content: string, start: number, quote: string): number
 }
 
 /**
- * Skips a PHP complex-interpolation `{$...}` hole inside a double-quoted string or heredoc, respecting
- * brace depth and any nested quotes (e.g. `"{$arr['key']}"`) - without this, the `'` in `'key'` would look
- * like the string's own closing quote to a naive scan. The hole's contents are skipped over as part of the
- * same string, not split out into their own `ParsedText` - see `CONTRIBUTING.md` for why.
+ * Skips the code in a `{$...}` or `${...}` hole, where `start` is the hole's `{`.
+ *
+ * It tracks brace depth and skips nested strings. Otherwise a quote in the hole, as in `"{$arr["key"]}"`,
+ * would look like the end of the outer string.
+ *
+ * See `CONTRIBUTING.md` for why a hole isn't split out into its own `ParsedText`.
  */
 function skipPhpBraceInterpolation(content: string, start: number): number {
   let i = start;
