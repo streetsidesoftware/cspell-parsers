@@ -85,7 +85,8 @@ nested comments work?"
   isn't closed, or for a fragment that starts inside a comment?
 - **Nesting:** a comment in a string, or a string in a comment.
 - **The start and end of a file:** front matter, a byte order mark, or no line break at the end.
-- **Escapes:** does an escape sequence split a word?
+- **Escapes:** which kinds of strings have them, and what does each escape stand for in this language? The text to check
+  is [the result of the string](./string-text.md).
 
 ### Tests and samples
 
