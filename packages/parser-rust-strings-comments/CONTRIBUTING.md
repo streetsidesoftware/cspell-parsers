@@ -174,8 +174,9 @@ The text follows [What a parser sends for a string](../../docs/string-text.md). 
 Broken escapes, the ones that the Rust compiler rejects, follow the same page:
 
 - **An escape with digits becomes U+FFFD as a whole:** `\x4`, `\u{1234567}`, `\xe9` in a plain string, or `\u{e9}` in a
-  byte string. So does one without its braces, such as `\u12`, up to four digits. The first one must be 0
-  to 9, so `C:\ubuntu` keeps its word.
+  byte string. So does one without its braces, such as `\u12`, up to four digits.
+- **`C:\ubuntu` keeps its word**, unlike in the page's Go example. In Rust, `\u` always needs braces, so without them
+  it only counts as an escape when a digit from 0 to 9 follows.
 - **With an unknown letter or no digits, only the backslash becomes U+FFFD:** `\question`, `C:\users` or `\u{zz}`. The
   letters after it are most likely part of a word. Rust has no octal escapes, so `\400` is in this group too.
 
