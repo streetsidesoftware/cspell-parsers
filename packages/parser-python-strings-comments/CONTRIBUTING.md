@@ -74,7 +74,7 @@ skipped two at a time without being collapsed in the emitted fragment - normaliz
 the segment away from a direct `content` slice, for no spell-checking benefit (a doubled brace isn't a word
 cspell would ever flag).
 
-`scanString` computes `delimLen` (1 or 3) once and passes it to both body scanners, so the triple-vs-single
+`scanString` computes the `delimiter` (1 or 3 quotes) once and passes it to both body scanners, so the triple-vs-single
 and f-string-vs-plain distinctions are fully orthogonal.
 
 ## Tags

@@ -110,17 +110,18 @@ function detectStringPrefix(content: string, i: number): StringPrefixInfo | unde
   return undefined;
 }
 
-/** `true` if `content[i]` starts a closing delimiter of `delimLen` copies of `quote` in a row. */
-function isClosingDelimiterAt(content: string, i: number, quote: string, delimLen: number): boolean {
-  if (content[i] !== quote) return false;
-  if (delimLen === 1) return true;
-  return content[i + 1] === quote && content[i + 2] === quote;
-}
-
 /** The closing delimiter of a string literal: `length` copies of `quote`. */
 interface Delimiter {
   readonly quote: string;
   readonly length: number;
+}
+
+/** `true` if `delimiter` is at `content[i]`. */
+function isClosingDelimiterAt(content: string, i: number, delimiter: Delimiter): boolean {
+  const { quote, length } = delimiter;
+  if (content[i] !== quote) return false;
+  if (length === 1) return true;
+  return content[i + 1] === quote && content[i + 2] === quote;
 }
 
 /** Scans Python source for comments and string literals, tagging everything else as `code`. */
@@ -135,9 +136,10 @@ export class Scanner {
   }
 
   /**
-   * Scans code from `this.i` to the end of the content. With `hole`, the delimiter of the enclosing f-string,
-   * it scans a `{...}` replacement field instead, and returns after the field's closing `}`. A `:` outside
-   * any bracket starts the field's format spec.
+   * Scans code from `this.i` to the end of the content, or to the end of an f-string's `{...}` hole.
+   *
+   * To scan a hole, give `hole`, the closing delimiter of the f-string it's in. The scan then ends after the hole's `}`.
+   * A `:` outside any bracket starts the hole's format spec.
    */
   private *scanCode(hole?: Delimiter): Generator<ParsedText> {
     const { content } = this;
@@ -203,15 +205,17 @@ export class Scanner {
   }
 
   /**
-   * Scans a format spec from just after its `:` through the `}` that ends the replacement field. Only a nested
-   * `{...}` field is code; the rest is literal, so a `#` isn't a comment. An unterminated spec stops at the
-   * f-string's closing delimiter, leaving it for the caller. A spec has no `{{`/`}}` escapes.
+   * Scans a hole's format spec, from after its `:` through the `}` that ends the hole.
+   *
+   * - Only a nested `{...}` hole is code. The rest is literal text, so a `#` doesn't start a comment.
+   * - Doubled braces aren't escapes here, as they are in the f-string's own text.
+   * - An unterminated spec ends before the f-string's closing delimiter.
    */
   private *scanFormatSpec(delimiter: Delimiter): Generator<ParsedText> {
     const { content } = this;
     while (this.i < content.length) {
       const c = content[this.i];
-      if (isClosingDelimiterAt(content, this.i, delimiter.quote, delimiter.length)) return;
+      if (isClosingDelimiterAt(content, this.i, delimiter)) return;
       if (c === '\\') {
         // A backslash doesn't escape a brace.
         const next = content[this.i + 1];
@@ -241,16 +245,16 @@ export class Scanner {
     const start = this.i;
     const quote = content[start + prefixLen];
     const isTriple = content[start + prefixLen + 1] === quote && content[start + prefixLen + 2] === quote;
-    const delimLen = isTriple ? 3 : 1;
-    const openLen = prefixLen + delimLen;
+    const delimiter: Delimiter = { quote, length: isTriple ? 3 : 1 };
+    const openLen = prefixLen + delimiter.length;
     const baseTag = isTriple ? TAGS.STRING_TRIPLE : quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
     const tag = stringTags(baseTag, isRaw, isF);
 
     this.i = start + openLen;
     if (isF) {
-      yield* this.scanInterpolatedStringBody(start, openLen, quote, delimLen, tag);
+      yield* this.scanInterpolatedStringBody(start, openLen, delimiter, tag);
     } else {
-      yield this.scanPlainStringBody(start, openLen, quote, delimLen, tag);
+      yield this.scanPlainStringBody(start, openLen, delimiter, tag);
     }
   }
 
@@ -259,7 +263,7 @@ export class Scanner {
    * strings still escape-skip). A non-triple string doesn't stop early at a literal newline - real Python
    * would reject one, but this parser keeps scanning to the matching quote or EOF regardless.
    */
-  private scanPlainStringBody(start: number, openLen: number, quote: string, delimLen: number, tag: Tags): ParsedText {
+  private scanPlainStringBody(start: number, openLen: number, delimiter: Delimiter, tag: Tags): ParsedText {
     const { content } = this;
     let i = start + openLen;
     let closed = false;
@@ -268,8 +272,8 @@ export class Scanner {
         i = skipEscape(content, i);
         continue;
       }
-      if (isClosingDelimiterAt(content, i, quote, delimLen)) {
-        i += delimLen;
+      if (isClosingDelimiterAt(content, i, delimiter)) {
+        i += delimiter.length;
         closed = true;
         break;
       }
@@ -277,7 +281,7 @@ export class Scanner {
     }
     const end = i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, delimLen, closed);
+    const { text, map } = stripDelimited(rawText, openLen, delimiter.length, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -289,8 +293,7 @@ export class Scanner {
   private *scanInterpolatedStringBody(
     start: number,
     openLen: number,
-    quote: string,
-    delimLen: number,
+    delimiter: Delimiter,
     tag: Tags,
   ): Generator<ParsedText> {
     const { content } = this;
@@ -307,9 +310,9 @@ export class Scanner {
         i = skipEscape(content, i);
         continue;
       }
-      if (isClosingDelimiterAt(content, i, quote, delimLen)) {
+      if (isClosingDelimiterAt(content, i, delimiter)) {
         yield* this.emitFragment(fragStart, i, tag);
-        i += delimLen;
+        i += delimiter.length;
         this.i = i;
         return;
       }
@@ -321,7 +324,7 @@ export class Scanner {
         yield* this.emitFragment(fragStart, i, tag);
         i++;
         this.i = i;
-        yield* this.scanCode({ quote, length: delimLen });
+        yield* this.scanCode(delimiter);
         i = this.i;
         fragStart = i;
         continue;
