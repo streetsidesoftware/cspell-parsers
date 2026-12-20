@@ -79,8 +79,41 @@ function skipEscape(content: string, i: number): number {
   return Math.min(i + 2, content.length);
 }
 
+/**
+ * Finds the quote before `end` that closes the one at `start`, or returns -1.
+ *
+ * An escaped quote doesn't close it.
+ */
+function findClosingQuote(content: string, start: number, end: number): number {
+  const quote = content[start];
+  let i = start + 1;
+  while (i < end) {
+    if (content[i] === quote) return i;
+    i = content[i] === '\\' ? skipEscape(content, i) : i + 1;
+  }
+  return -1;
+}
+
 function isIdentChar(ch: string | undefined): boolean {
   return !!ch && /[A-Za-z0-9_]/.test(ch);
+}
+
+/** Matches the `#` of an `#error` or `#warning` directive, at the start of a line. */
+const MESSAGE_DIRECTIVE = /(?<=^[ \t]*)#[ \t]*(?:error|warning)\b/my;
+
+/**
+ * Finds the end of the line at `i`.
+ *
+ * A line that ends in a backslash goes on in the next one.
+ */
+function findLogicalLineEnd(content: string, i: number): number {
+  let start = i;
+  let end = content.indexOf('\n', start);
+  while (end !== -1 && content.slice(start, end).trimEnd().endsWith('\\')) {
+    start = end + 1;
+    end = content.indexOf('\n', start);
+  }
+  return end === -1 ? content.length : end;
 }
 
 /** Scans C/C++ source for comments and string/char literals, tagging everything else as `code`. */
@@ -88,6 +121,12 @@ export class Scanner {
   private i = 0;
   /** The position of the last `'` read as a digit separator, so a run of them is checked in linear time. */
   private lastDigitSeparator = -1;
+  /**
+   * The end of the last `#error` or `#warning` line.
+   *
+   * The message on that line is free text, so its quotes don't have to be in pairs.
+   */
+  private messageEnd = -1;
 
   constructor(private readonly content: string) {}
 
@@ -116,17 +155,37 @@ export class Scanner {
         yield rawString;
         continue;
       }
-      if (c === '"') {
+      const isInMessage = this.i < this.messageEnd;
+      if (c === '#' && !isInMessage) this.checkMessageDirective();
+      if (isInMessage && c === '\\' && (n === '"' || n === '\\')) {
+        this.i = skipEscape(content, this.i);
+        continue;
+      }
+      if (c === '"' && !(isInMessage && this.isLoneQuoteInMessage())) {
         yield this.scanQuotedString('"');
         continue;
       }
-      if (c === "'" && !this.isDigitSeparator()) {
+      if (c === "'" && !isInMessage && !this.isDigitSeparator()) {
         yield this.scanQuotedString("'");
         continue;
       }
 
       this.i++;
     }
+  }
+
+  private checkMessageDirective(): void {
+    MESSAGE_DIRECTIVE.lastIndex = this.i;
+    if (MESSAGE_DIRECTIVE.test(this.content)) this.messageEnd = findLogicalLineEnd(this.content, this.i);
+  }
+
+  /**
+   * Reports whether the `"` at `i` has no closing `"` in the same message.
+   *
+   * Such a quote is part of the text, as in `#warning a 5" screen`.
+   */
+  private isLoneQuoteInMessage(): boolean {
+    return findClosingQuote(this.content, this.i, this.messageEnd) === -1;
   }
 
   /**
@@ -185,20 +244,9 @@ export class Scanner {
   private scanQuotedString(quote: string): ParsedText {
     const { content } = this;
     const start = this.i;
-    let i = start + 1;
-    let closed = false;
-    while (i < content.length) {
-      if (content[i] === quote) {
-        closed = true;
-        break;
-      }
-      if (content[i] === '\\') {
-        i = skipEscape(content, i);
-        continue;
-      }
-      i++;
-    }
-    const end = closed ? i + 1 : i;
+    const closeIndex = findClosingQuote(content, start, content.length);
+    const closed = closeIndex !== -1;
+    const end = closed ? closeIndex + 1 : content.length;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
     const { text, map } = isFileNameQuote(content, start)

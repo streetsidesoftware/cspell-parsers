@@ -50,7 +50,7 @@ found in the parsed text back to the right place in the source file - getting th
 
 The function `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
 backslash at the end of the file doesn't push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s
-"unterminated literals ending in a trailing lone backslash" tests.
+"unterminated literals ending in a trailing lone backslash" tests. Every backslash skip goes through this function.
 
 The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a `map` back to the source. The code in
 `src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text
@@ -116,6 +116,13 @@ The walk back to the start of the token stops at the nearest `'`, and reuses the
 run of separators is checked in linear time. When that `'` closes a char literal, the token starts after it, so
 in `'a'1'2` the `1'2` is a number. `fixtures/c-cpp/digit-separators.cpp` and the inline tests next to it
 cover these cases.
+
+## Messages of `#error` and `#warning`
+
+The message of an `#error` or `#warning` directive is free text, so an apostrophe in it, as in `#error don't do this`,
+doesn't start a char literal. A `"` starts a string only when an unescaped `"` closes it in the same message.
+An escaped `"` doesn't start one. Comments on the line are still read. A line that ends in a backslash goes on in the
+next one.
 
 ## Testing
 
