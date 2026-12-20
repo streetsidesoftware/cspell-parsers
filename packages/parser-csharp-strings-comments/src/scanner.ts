@@ -20,17 +20,12 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 /**
  * Strips the opening and closing quotes from `rawText`, and decodes the escapes between them.
  *
- * - `hasClose` must come from the scan itself: an unterminated string can also end with a quote, such as `"abc\"`.
+ * - `closeLen` is 0 for an unterminated string. Only the scan can tell, because such a string can also end with a
+ *   quote, as in `"abc\"`.
  * - Without an `escapeKind`, the content stays as written.
  */
-function stripDelimited(
-  rawText: string,
-  openLen: number,
-  closeLen: number,
-  hasClose: boolean,
-  escapeKind?: EscapeKind,
-): DecodedText {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
+function decodeDelimited(rawText: string, openLen: number, closeLen: number, escapeKind?: EscapeKind): DecodedText {
+  const contentEnd = rawText.length - closeLen;
   const content = rawText.slice(openLen, contentEnd);
   return joinDecodedParts([
     { rawText: rawText.slice(0, openLen), text: '' },
@@ -165,7 +160,7 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed, 'regular');
+    const { text, map } = decodeDelimited(rawText, 1, closed ? 1 : 0, 'regular');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -235,7 +230,7 @@ export class Scanner {
     }
     const end = i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, 1, closed, 'verbatim');
+    const { text, map } = decodeDelimited(rawText, openLen, closed ? 1 : 0, 'verbatim');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_VERBATIM };
   }
@@ -323,7 +318,7 @@ export class Scanner {
     const closed = closeAt !== -1;
     const end = closed ? closeAt + quoteRun : content.length;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, quoteRun, closed);
+    const { text, map } = decodeDelimited(rawText, openLen, closed ? quoteRun : 0);
     this.i = end;
     return {
       text,

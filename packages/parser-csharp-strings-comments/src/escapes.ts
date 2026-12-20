@@ -4,19 +4,19 @@ import type { DecodedPart } from '@internal/utils';
 export type EscapeKind = 'regular' | 'verbatim' | 'interpolated' | 'verbatimInterpolated';
 
 /**
- * One backslash escape, as the C# specification defines them.
+ * One backslash escape, as defined by the C# specification.
  *
  * - An `\x` escape takes as many hex digits as it can, up to 4.
  * - A `\U` escape goes up to U+10FFFF.
  */
-const BACKSLASH = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U00(?:0[\da-fA-F]|10)[\da-fA-F]{4})/;
+const BACKSLASH_ESCAPE = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U00(?:0[\da-fA-F]|10)[\da-fA-F]{4})/;
 const DOUBLED_QUOTE = /""/;
 const DOUBLED_BRACE = /\{\{|\}\}/;
 
-const ESCAPES: Readonly<Record<EscapeKind, RegExp>> = {
-  regular: anyOf(BACKSLASH),
+const ESCAPE_PATTERNS: Readonly<Record<EscapeKind, RegExp>> = {
+  regular: anyOf(BACKSLASH_ESCAPE),
   verbatim: anyOf(DOUBLED_QUOTE),
-  interpolated: anyOf(BACKSLASH, DOUBLED_BRACE),
+  interpolated: anyOf(BACKSLASH_ESCAPE, DOUBLED_BRACE),
   verbatimInterpolated: anyOf(DOUBLED_QUOTE, DOUBLED_BRACE),
 };
 
@@ -43,7 +43,7 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
 export function decodeEscapes(content: string, kind: EscapeKind): DecodedPart[] {
   // Splitting on a capture group puts the escapes at the odd indexes.
   return content
-    .split(ESCAPES[kind])
+    .split(ESCAPE_PATTERNS[kind])
     .map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText }));
 }
 

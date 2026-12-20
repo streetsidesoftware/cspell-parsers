@@ -85,7 +85,7 @@ check is removed.
 
 ### Escape handling
 
-`escapes.ts` decodes the escapes in a string's text. The kind of string decides which escapes it has:
+The module `escapes.ts` decodes the escapes in a string's text. The kind of string decides which escapes it has:
 
 - **Regular strings and char literals:** backslash escapes.
 - **Verbatim strings:** only a doubled `""`.

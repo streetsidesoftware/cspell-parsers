@@ -122,7 +122,6 @@ inside it is checked and tagged as usual.
 
 <!--- Tested by src/parsers.test.ts: "recurses into a {...} hole to find the nested string literals in a ternary's branches" --->
 <!--- Tested by src/parsers.test.ts: "recognizes a comment nested inside an interpolation hole" --->
-<!--- Tested by src/parsers.test.ts: "decodes doubled {{ and }} to literal braces, not the start of a hole" --->
 
 Strings are checked as your program sees them, with their escapes decoded:
 
@@ -132,6 +131,7 @@ Strings are checked as your program sees them, with their escapes decoded:
 
 <!--- Tested by src/parsers.test.ts: "decodes %s in a regular and an interpolated string" --->
 <!--- Tested by src/parsers.test.ts: "decodes a verbatim string's doubled "" to one quote" --->
+<!--- Tested by src/parsers.test.ts: "decodes doubled {{ and }} to literal braces, not the start of a hole" --->
 
 Raw strings have no escapes, so they're checked as written. So is an escape that C# doesn't allow, such as `\q`.
 
