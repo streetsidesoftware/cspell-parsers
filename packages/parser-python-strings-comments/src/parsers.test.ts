@@ -1,4 +1,4 @@
-// cspell:ignore numbr pple sepa tudes
+// cspell:ignore dotless numbr pple sepa stanbul tsadi tudes
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -271,12 +271,22 @@ describe('python-strings-comments parser', () => {
       expect(textsOf(content)).toEqual([expected]);
     });
 
-    it.each([String.raw`\q \8 \. \{`, String.raw`\N{BULLET} \N{NO SUCH NAME}`, '{{literal}}', '\\\u{1f600}'])(
+    it.each([String.raw`\q \8 \. \{`, String.raw`\N{GRINNING FACE} \N{NO SUCH NAME}`, '{{literal}}', '\\\u{1f600}'])(
       'keeps %s as written',
       (text) => {
         expect(textsOf(`"${text}"`)).toEqual([text]);
       },
     );
+
+    it.each([
+      [String.raw`"caf\N{LATIN SMALL LETTER E WITH ACUTE}"`, 'caf\u00e9'],
+      [String.raw`"caf\N{latin small letter e with acute}"`, 'caf\u00e9'],
+      [String.raw`"\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}stanbul"`, '\u0130stanbul'],
+      [String.raw`"\N{latin small letter dotless i}"`, '\u0131'],
+      [String.raw`"\N{BULLET} \N{HEBREW LETTER TSADI}"`, '\u2022 \u05e6'],
+    ])('decodes the named character in %s', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
+    });
 
     it.each([
       [String.raw`"a \x4 word"`, 'a \ufffd word'],
@@ -324,8 +334,8 @@ describe('python-strings-comments parser', () => {
       [String.raw`f"\{v} a"`, ['\\', ' a']],
       [String.raw`f"\\{v} a"`, ['\\', ' a']],
       [String.raw`f"\{{v}} a"`, ['\\{v} a']],
-      [String.raw`f"\N{BULLET} a {v}"`, [String.raw`\N{BULLET} a `]],
-      [String.raw`f"{{\N{BULLET}}} a"`, [String.raw`{\N{BULLET}} a`]],
+      [String.raw`f"\N{BULLET} a {v}"`, ['\u2022 a ']],
+      [String.raw`f"{{\N{BULLET}}} a"`, ['{\u2022} a']],
       [String.raw`rf"\N{v} a"`, [String.raw`\N`, ' a']],
       [String.raw`rf"\{v} a"`, ['\\', ' a']],
       [String.raw`rf"\d{{3}} \u00e9"`, [String.raw`\d{3} \u00e9`]],

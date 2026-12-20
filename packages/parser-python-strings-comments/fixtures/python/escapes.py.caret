@@ -30,8 +30,14 @@ parser: python-strings-comments
 =                         cafÃ©
 > unknown = "\query \8 \."
 #           -^^^^^^^^^^^^- string string.doubleQuote
-> named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{BULLET}"
+> named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{bullet}"
 #         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=          café •
+> named_turkish = "\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}stanbul"
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  İstanbul
+> named_but_not_listed = "\N{GRINNING FACE}"
+#                        -^^^^^^^^^^^^^^^^^- string string.doubleQuote
 > joined = "sepa\
 #          -^^^^- \
 =           separated
@@ -71,6 +77,7 @@ parser: python-strings-comments
 #                                 ^^^^^^ string string.doubleQuote string.raw string.interpolated
 > named_in_f_string = f"\N{BULLET} item {value}"
 #                       ^^^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+=                       • item
 >
 > triple = """caf\u00e9
 #          ---^^^^^^^^^ \

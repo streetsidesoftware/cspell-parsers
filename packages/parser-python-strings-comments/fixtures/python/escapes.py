@@ -9,7 +9,9 @@ long_unicode = "\U0001f600 caf\U000000e9"
 surrogates = "\ud83d\ude00 surrogates"
 characters_not_bytes = "caf\xc3\xa9"
 unknown = "\query \8 \."
-named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{BULLET}"
+named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{bullet}"
+named_turkish = "\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}stanbul"
+named_but_not_listed = "\N{GRINNING FACE}"
 joined = "sepa\
 rated"
 

@@ -72,7 +72,8 @@ A string's text is its result, as [What a parser sends for a string](../../docs/
 - In any other string, `\xc3` is a character of its own.
 - Half of a surrogate pair becomes U+FFFD.
 - A raw string has no escapes. A raw f-string still has doubled braces.
-- A `\N{...}` escape stays as written, because JavaScript can't look up a character by its name.
+- A `\N{...}` escape is decoded with `lookupUnicodeName` from `@internal/utils`, which knows common letters and
+  symbols. An unknown name stays as written.
 
 ### Triple-quote detection
 

@@ -1,5 +1,6 @@
 // cspell:ignore abfnrtv
 import type { DecodedPart } from '@internal/utils';
+import { lookupUnicodeName } from '@internal/utils';
 
 /** What a string's prefix says about its text. */
 export interface StringKind {
@@ -70,7 +71,7 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
  *
  * - An escape that Python doesn't know, such as `\q`, stays as it's written.
  * - A broken escape, such as `\x4`, becomes U+FFFD.
- * - A `\N{...}` escape stays as it's written, whatever the name.
+ * - A `\N{...}` escape with a name that isn't in the shared list stays as it's written.
  */
 export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] {
   const escapes = escapesOf(kind);
@@ -164,7 +165,8 @@ function decodeEscape(escape: string, kind: StringKind): string {
     case '\n':
       return '';
     case 'N':
-      return escape;
+      // Python accepts a name in any case.
+      return lookupUnicodeName(escape.slice(3, -1).toUpperCase()) ?? escape;
     case 'x':
       return decodeCodePoint(escape.slice(2), 2);
     case 'u':
