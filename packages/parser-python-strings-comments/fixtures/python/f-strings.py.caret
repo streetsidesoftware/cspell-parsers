@@ -15,6 +15,7 @@ parser: python-strings-comments
 #                              ^^^^^ string string.doubleQuote string.interpolated
 > literal_braces = f"{{not a hole}} but {value} is"
 #                    ^^^^^^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+=                    {not a hole} but
 #                                              ^^^ string string.doubleQuote string.interpolated
 > nested_call = f"Value: {compute(count, total)}"
 #                 ^^^^^^^ string string.doubleQuote string.interpolated
@@ -32,4 +33,5 @@ parser: python-strings-comments
 # ^^^^^^^^^^^^ string string.tripleQuote string.interpolated
 > Braces: {{literal}}
 # ^^^^^^^^^^^^^^^^^^^ string string.tripleQuote string.interpolated
+= Braces: {literal}
 > """

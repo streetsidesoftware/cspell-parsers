@@ -27,6 +27,7 @@ parser: python-strings-comments
 #           -^- string string.singleQuote
 > quote_inside = "she said \"hi\" then left"
 #                -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                 she said "hi" then left
 >
 > block = """
 #         --- \

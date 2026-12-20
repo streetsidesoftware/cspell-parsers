@@ -58,6 +58,20 @@ contains one literal backslash - `isRaw` only ever changes which _tag_ a string 
 that finds where it ends. Regression coverage: `parsers.test.ts`'s "still boundary-skips a backslash-quote in
 a raw string" test, against `fixtures/python/raw-strings.py`'s `r"a\"b"`.
 
+### Escapes are decoded
+
+A string's text is its result, as [What a parser sends for a string](../../docs/string-text.md) describes.
+`src/escapes.ts` decodes the escapes in the
+[Python reference](https://docs.python.org/3/reference/lexical_analysis.html#escape-sequences):
+
+- An unknown or malformed escape, such as `\q` or `\x4`, stays as written, backslash included.
+- In a bytes string, neighboring byte escapes are decoded together as UTF-8. A byte that isn't part of a valid
+  character becomes U+FFFD. `\u`, `\U` and `\N` aren't escapes there.
+- In any other string, `\xc3` is a character of its own.
+- Half of a surrogate pair becomes U+FFFD.
+- A raw string has no escapes. A raw f-string still has doubled braces.
+- A `\N{...}` escape stays as written, because JavaScript can't look up a character by its name.
+
 ### Triple-quote detection
 
 A delimiter is 3 quote characters, not 1, only when the three characters at the opening quote position (after
@@ -71,10 +85,12 @@ every sibling package's plain-string scan was judged more valuable than modeling
 ### f-strings: fragment splitting and brace doubling
 
 Python f-strings use bare `{`/`}` rather than `` `${` ``/`}`, and a doubled `{{`/`}}` is a literal brace, not
-a hole (same convention as `@cspell/parser-strings-comments`'s C# `$"..."` handling). Doubled braces are
-skipped two at a time without being collapsed in the emitted fragment - normalizing them would mean rewriting
-the segment away from a direct `content` slice, for no spell-checking benefit (a doubled brace isn't a word
-cspell would ever flag).
+a hole. Each fragment between the holes is decoded on its own, so a doubled brace becomes a single one.
+
+Two escapes need care when looking for a hole:
+
+- A backslash doesn't escape a brace, so `f"\{value}"` is a backslash and then a hole.
+- The braces of `\N{BULLET}` belong to the escape. In a raw f-string there are no escapes, so they are a hole.
 
 `scanString` computes the `delimiter` (1 or 3 quotes) once and passes it to both body scanners, so the triple-vs-single
 and f-string-vs-plain distinctions are fully orthogonal.
