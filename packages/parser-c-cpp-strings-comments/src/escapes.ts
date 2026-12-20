@@ -16,7 +16,11 @@ const ESCAPE_PATTERNS = [
   /[^]/,
 ];
 
-/** One escape sequence. The final `?` allows a backslash at the end of the content. */
+/**
+ * One escape sequence.
+ *
+ * The final `?` allows a backslash at the end of the content.
+ */
 const ESCAPE_SEQUENCE = new RegExp(`(\\\\(?:${ESCAPE_PATTERNS.map((pattern) => pattern.source).join('|')})?)`);
 
 /** The letters that stand for another character. `\e` is a GCC and Clang extension. */
