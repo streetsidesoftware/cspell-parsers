@@ -42,10 +42,10 @@ A broken escape is one that the language rejects, such as `\x4` in Go, which nee
 they are typing it, so broken escapes are normal input. Don't send one to cspell as if it were text, and don't give up
 on the rest of the string.
 
-| What is wrong                                                        | Replace with U+FFFD      | Source in Go | `text`     |
-| -------------------------------------------------------------------- | ------------------------ | ------------ | ---------- |
-| Too few digits, a missing closing `}`, or a value that isn't allowed | the escape               | `"\x4 word"` | `� word`   |
-| An unknown character after the backslash, or no digits               | only the backslash (`\`) | `"C:\users"` | `C:�users` |
+| What is wrong                                                               | Replace with U+FFFD      | Source in Go | `text`     |
+| --------------------------------------------------------------------------- | ------------------------ | ------------ | ---------- |
+| Too few digits, digits without a closing `}`, or a value that isn't allowed | the escape               | `"\x4 word"` | `� word`   |
+| An unknown character after the backslash, no digits, or an incomplete name  | only the backslash (`\`) | `"C:\users"` | `C:�users` |
 
 In the second case, what follows the backslash is most likely part of a word, so it stays.
 
@@ -55,7 +55,8 @@ In the first case, the start of a word can be lost when its letters are also hex
 An escape isn't broken when the language says what it means. Python keeps the backslash in `"\question"`, and JavaScript
 drops it, so `text` is `\question` in Python and `question` in JavaScript.
 
-A character name that the parser doesn't know, such as `\N{GRINNING FACE}` in Python, isn't a broken escape. It stays as
-written, so that a reader can see why it wasn't decoded.
+A character name that the parser doesn't know, such as `\N{GRINNING FACE}` in Python, stays as written. Parsers only know
+common names, so they can't tell whether the language would reject the name. Keeping it also shows a reader why it wasn't
+decoded.
 
 <!-- cspell:ignore tudes untu -->
