@@ -154,6 +154,82 @@ describe('python-strings-comments parser', () => {
     });
   });
 
+  describe('f-string-format-specs.py', () => {
+    const content = readFixture('f-string-format-specs.py');
+    const parsedTexts = parseFixture('f-string-format-specs.py');
+
+    it.each`
+      line                     | expected
+      ${'hexadecimal ='}       | ${[' hex']}
+      ${'conversion ='}        | ${[' converted']}
+      ${'nested_width ='}      | ${[' nested width']}
+      ${'nested_alternate ='}  | ${[' nested alternate']}
+      ${'nested_string ='}     | ${[' nested string']}
+      ${'quote_in_triple ='}   | ${[' quoted']}
+      ${'escaped_quote ='}     | ${[' escaped']}
+      ${'walrus_lookalike ='}  | ${[' equals']}
+      ${'slice_then_spec ='}   | ${[' slice spec']}
+      ${'dict_then_spec ='}    | ${[' dict spec']}
+      ${'lambda_then_spec ='}  | ${[' lambda spec']}
+      ${':#x} after the comm'} | ${[' after the comment']}
+    `('emits only the text around the hole: $line', ({ line, expected }) => {
+      expect(fragmentsOnLine(parsedTexts, content, line).map((f) => f.text)).toEqual(expected);
+    });
+
+    it('keeps the lines after a format spec in a triple-quoted f-string', () => {
+      expect(byText(parsedTexts, ' line\nsecond line\n')?.tags).toHaveProperty('string.interpolated');
+      expect(byText(parsedTexts, 'after triple')?.tags).toEqual({ string: true, 'string.doubleQuote': true });
+    });
+
+    it('finds only the real comments', () => {
+      const comments = parsedTexts.filter((p) => p.tags?.comment).map((p) => p.text);
+      expect(comments).toEqual([
+        'note',
+        'These colons don\'t start a format spec, so each "#" after them starts a real comment.',
+        'slice comment',
+        'dict comment',
+        'string comment',
+        'lambda comment',
+        'before the spec',
+        'the end',
+      ]);
+    });
+  });
+
+  describe('malformed format specs', () => {
+    it.each`
+      content                         | expected
+      ${'f"{v:#x" + "next"  # note'}  | ${['next', 'note']}
+      ${'f"{v:{w" + "next"  # note'}  | ${[' + ', '  # note']}
+      ${'f"{v:{w:#" + "next"  # n'}   | ${['next', 'n']}
+      ${'f"{foo(v} a" + "next"  # n'} | ${[' a', 'next', 'n']}
+      ${'f"{v):#x} a" + "next"  # n'} | ${[' a', 'next', 'n']}
+      ${'f"{v:\\{w}} a" + "next"'}    | ${[' a', 'next']}
+      ${'f"{v:#x'}                    | ${[]}
+      ${'f"{v:'}                      | ${[]}
+      ${'f"{v:\\'}                    | ${[]}
+      ${'f"{v:{'}                     | ${[]}
+      ${'f"{v:{w}'}                   | ${[]}
+      ${'f"{:}} a"'}                  | ${['} a']}
+    `('$content', ({ content, expected }) => {
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(expected);
+    });
+
+    it('keeps every range within the content, in order, for any truncated fixture', () => {
+      const content = readFixture('f-string-format-specs.py');
+      for (let end = 0; end <= content.length; end++) {
+        let last = 0;
+        for (const { range } of parse(content.slice(0, end), 'file.py').parsedTexts) {
+          expect(range[0]).toBeGreaterThanOrEqual(last);
+          expect(range[1]).toBeGreaterThanOrEqual(range[0]);
+          last = range[1];
+        }
+        expect(last).toBeLessThanOrEqual(end);
+      }
+    });
+  });
+
   describe('raw-strings.py', () => {
     const content = readFixture('raw-strings.py');
     const parsedTexts = parseFixture('raw-strings.py');

@@ -15,11 +15,22 @@ numbers) as a `code` segment. `code` is `false` in `tags`, so the default filter
 
 ### `scanCode`'s recursion for f-string holes
 
-`scanCode(end, stopAtUnmatchedBrace)` is called recursively (`stopAtUnmatchedBrace: true`) to scan an
-f-string's `{...}` interpolation hole, whose end isn't known up front - only "the matching `}`" (tracked via
-its own brace-depth counter). Because it's the same function used for ordinary code, nested constructs
-(`f"{d['key']}"`, or a format spec's own nested replacement field `f"{value:{width}}"`) are handled with no
-separate expression scanner to keep in sync.
+`scanCode(hole)` is called recursively, with the enclosing f-string's delimiter, to scan an f-string's `{...}`
+interpolation hole. The hole's end isn't known up front, only "the matching `}`", which is tracked with a
+brace-depth counter. Because it's the same function used for ordinary code, nested constructs such as
+`f"{d['key']}"` are handled with no separate expression scanner to keep in sync.
+
+### Format specs aren't code
+
+A `:` outside any bracket or nested string ends the hole's expression and starts its format spec, as in Python's
+own tokenizer. That includes the `:` of `:=` and of a lambda without parentheses. `scanFormatSpec` scans the spec:
+
+- The spec's text is literal, so the `#` in `f"{value:#x}"` isn't a comment.
+- A nested replacement field, as in `f"{value:{width}}"`, is scanned as a hole of its own.
+- Doubled braces aren't escapes in a spec: the `}}` above closes both holes.
+- The f-string's closing quote ends an unterminated spec.
+
+The spec gets the `code` tag, like the rest of the hole.
 
 ### Prefix detection and its word-boundary check
 

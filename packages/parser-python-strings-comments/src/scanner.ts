@@ -117,6 +117,12 @@ function isClosingDelimiterAt(content: string, i: number, quote: string, delimLe
   return content[i + 1] === quote && content[i + 2] === quote;
 }
 
+/** The closing delimiter of a string literal: `length` copies of `quote`. */
+interface Delimiter {
+  readonly quote: string;
+  readonly length: number;
+}
+
 /** Scans Python source for comments and string literals, tagging everything else as `code`. */
 export class Scanner {
   private i = 0;
@@ -125,21 +131,21 @@ export class Scanner {
 
   run(): Iterable<ParsedText> {
     const codeInjector = createCodeTagsEmitter(TAGS.CODE, this.content);
-    return codeInjector(this.scanCode(this.content.length, false));
+    return codeInjector(this.scanCode());
   }
 
   /**
-   * Scans code from `this.i` up to `end`. `stopAtUnmatchedBrace: true` makes this return as soon as it sees
-   * a `}` at brace-depth 0, having consumed it - used to find the end of an f-string's `{...}` interpolation
-   * hole without knowing its end index up front. A nested `{...}` inside the hole (e.g. a format spec's own
-   * replacement field, `f"{value:{width}}"`) is handled the same way template-literal interpolation is:
-   * balanced brace counting, not real grammar.
+   * Scans code from `this.i` to the end of the content. With `hole`, the delimiter of the enclosing f-string,
+   * it scans a `{...}` replacement field instead, and returns after the field's closing `}`. A `:` outside
+   * any bracket starts the field's format spec.
    */
-  private *scanCode(end: number, stopAtUnmatchedBrace: boolean): Generator<ParsedText> {
+  private *scanCode(hole?: Delimiter): Generator<ParsedText> {
     const { content } = this;
     let braceDepth = 0;
+    // Counted apart from braces, so that an unclosed `(` or `[` doesn't hide the `}` that ends the hole.
+    let bracketDepth = 0;
 
-    while (this.i < end) {
+    while (this.i < content.length) {
       const c = content[this.i];
 
       if (c === '{') {
@@ -148,13 +154,30 @@ export class Scanner {
         continue;
       }
       if (c === '}') {
-        if (stopAtUnmatchedBrace && braceDepth === 0) {
+        if (hole && braceDepth === 0) {
           this.i++;
           return;
         }
         braceDepth--;
         this.i++;
         continue;
+      }
+
+      if (c === '(' || c === '[') {
+        bracketDepth++;
+        this.i++;
+        continue;
+      }
+      if (c === ')' || c === ']') {
+        bracketDepth = Math.max(0, bracketDepth - 1);
+        this.i++;
+        continue;
+      }
+
+      if (c === ':' && hole && braceDepth === 0 && bracketDepth === 0) {
+        this.i++;
+        yield* this.scanFormatSpec(hole);
+        return;
       }
 
       if (c === '#') {
@@ -176,6 +199,28 @@ export class Scanner {
       }
 
       this.i++;
+    }
+  }
+
+  /**
+   * Scans a format spec from just after its `:` through the `}` that ends the replacement field. Only a nested
+   * `{...}` field is code; the rest is literal, so a `#` isn't a comment. An unterminated spec stops at the
+   * f-string's closing delimiter, leaving it for the caller. A spec has no `{{`/`}}` escapes.
+   */
+  private *scanFormatSpec(delimiter: Delimiter): Generator<ParsedText> {
+    const { content } = this;
+    while (this.i < content.length) {
+      const c = content[this.i];
+      if (isClosingDelimiterAt(content, this.i, delimiter.quote, delimiter.length)) return;
+      if (c === '\\') {
+        // A backslash doesn't escape a brace.
+        const next = content[this.i + 1];
+        this.i = next === '{' || next === '}' ? this.i + 1 : skipEscape(content, this.i);
+        continue;
+      }
+      this.i++;
+      if (c === '}') return;
+      if (c === '{') yield* this.scanCode(delimiter);
     }
   }
 
@@ -276,7 +321,7 @@ export class Scanner {
         yield* this.emitFragment(fragStart, i, tag);
         i++;
         this.i = i;
-        yield* this.scanCode(content.length, true);
+        yield* this.scanCode({ quote, length: delimLen });
         i = this.i;
         fragStart = i;
         continue;
