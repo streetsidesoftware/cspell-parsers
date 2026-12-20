@@ -165,10 +165,11 @@ export class Scanner {
   }
 
   /**
-   * Dispatches a C# string starting with `@` or `$` (verbatim, interpolated, or both). Only `$` can introduce a
-   * raw string: after `@`, a run of quotes is the opening quote followed by `""` escapes. Returns `false`
-   * (consuming nothing) for a bare `@identifier` (C#'s syntax for using a keyword as an identifier), which
-   * isn't a string at all.
+   * Scans a C# string that starts with `@` or `$`.
+   *
+   * Only `$` can introduce a raw string. After `@`, a run of quotes is the opening quote followed by `""` escapes.
+   *
+   * Returns `false`, consuming nothing, when no string follows the prefix, as in the identifier `@class`.
    */
   private *tryScanCSharpString(): Generator<ParsedText, boolean> {
     const { content } = this;

@@ -189,8 +189,8 @@ describe('csharp-strings-comments parser', () => {
       { literal: '$"""say "{name}" now"""', texts: ['say "{name}" now'], tags: rawInterpolated },
     ])('ends $literal where C# does', ({ literal, texts, tags }) => {
       const content = `string a = ${literal}; var x = "other"; // note`;
-      const parsed = [...parser.parse(content, 'file.cs').parsedTexts].map(({ text, tags }) => ({ text, tags }));
-      expect(parsed).toEqual([
+      const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
+      expect(parsed.map((p) => ({ text: p.text, tags: p.tags }))).toEqual([
         ...texts.map((text) => ({ text, tags })),
         { text: 'other', tags: { string: true, 'string.doubleQuote': true } },
         { text: 'note', tags: { comment: true, 'comment.line': true } },
