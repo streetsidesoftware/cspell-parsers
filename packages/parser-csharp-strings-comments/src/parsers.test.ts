@@ -264,7 +264,7 @@ describe('csharp-strings-comments parser', () => {
       expect(decode(literal)).toEqual([expected]);
     });
 
-    it.each(['\\q', '\\x', '\\xZ', '\\u12', '\\U00110000', '\\\n'])('keeps the malformed %j as written', (source) => {
+    it.each(['\\q', '\\x', '\\xZ', '\\u12', '\\U0011000', '\\\n'])('keeps the malformed %j as written', (source) => {
       expect(decode(`"one${source} two\\t"`)).toEqual([`one${source} two\t`]);
     });
 
@@ -275,6 +275,20 @@ describe('csharp-strings-comments parser', () => {
       [String.raw`$"one \xd83d"`, 'one \ufffd'],
       [String.raw`'\ud800'`, '\ufffd'],
     ])('replaces half of a surrogate pair in %s with U+FFFD', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
+    });
+
+    it.each([
+      ['"\\ud83d\ude00"', '\u{1f600}'],
+      ['"\ud83d\\ude00"', '\u{1f600}'],
+    ])('joins a surrogate pair of an escape and a literal half in %j', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
+    });
+
+    it.each([
+      [String.raw`"one\U00110000 two"`, 'one\ufffd two'],
+      [String.raw`$"\UFFFFFFFF"`, '\ufffd'],
+    ])('replaces a code point past U+10FFFF in %s with U+FFFD', (literal, expected) => {
       expect(decode(literal)).toEqual([expected]);
     });
 

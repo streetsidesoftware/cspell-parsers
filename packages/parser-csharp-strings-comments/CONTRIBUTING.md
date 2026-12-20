@@ -94,8 +94,9 @@ The module `escapes.ts` decodes the escapes in a string's text. The kind of stri
 
 The scan for a string's end doesn't decode. It only steps over each escape.
 
-Malformed escapes are errors in C#, so they stay as written. Half of a surrogate pair is allowed in C#, but it
-isn't a valid character, so it becomes U+FFFD.
+Malformed escapes are errors in C#, so they stay as written.
+
+An escape whose value isn't a valid character becomes U+FFFD: half of a surrogate pair, or a code point past U+10FFFF.
 
 `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
 backslash right at EOF (an unterminated string ending mid-escape) lands on the end of `content` instead of

@@ -6,10 +6,9 @@ export type EscapeKind = 'regular' | 'verbatim' | 'interpolated' | 'verbatimInte
 /**
  * One backslash escape, as defined by the C# specification.
  *
- * - An `\x` escape takes as many hex digits as it can, up to 4.
- * - A `\U` escape goes up to U+10FFFF.
+ * An `\x` escape takes as many hex digits as it can, up to 4.
  */
-const BACKSLASH_ESCAPE = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U00(?:0[\da-fA-F]|10)[\da-fA-F]{4})/;
+const BACKSLASH_ESCAPE = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U[\da-fA-F]{8})/;
 const DOUBLED_QUOTE = /""/;
 const DOUBLED_BRACE = /\{\{|\}\}/;
 
@@ -19,6 +18,8 @@ const ESCAPE_PATTERNS: Readonly<Record<EscapeKind, RegExp>> = {
   interpolated: anyOf(BACKSLASH_ESCAPE, DOUBLED_BRACE),
   verbatimInterpolated: anyOf(DOUBLED_QUOTE, DOUBLED_BRACE),
 };
+
+const REPLACEMENT_CHARACTER = '\ufffd';
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   "'": "'",
@@ -50,7 +51,17 @@ export function decodeEscapes(content: string, kind: EscapeKind): DecodedPart[] 
 function decodeEscape(escape: string): string {
   // A doubled quote or brace.
   if (escape[0] !== '\\') return escape[0];
-  return SIMPLE_ESCAPES[escape[1]] ?? String.fromCodePoint(parseInt(escape.slice(2), 16));
+  return SIMPLE_ESCAPES[escape[1]] ?? decodeCodePoint(escape.slice(2));
+}
+
+/**
+ * Decodes the hex digits of an escape.
+ *
+ * A `\U` escape can go past the last code point, U+10FFFF.
+ */
+function decodeCodePoint(hex: string): string {
+  const codePoint = parseInt(hex, 16);
+  return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : REPLACEMENT_CHARACTER;
 }
 
 /** Matches any of `patterns`, in a capture group. */

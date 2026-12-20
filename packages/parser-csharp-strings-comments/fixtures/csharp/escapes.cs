@@ -5,10 +5,10 @@ public class Escapes
     string simple = "bell\alert back\bspace escape\end form\feed new\nline carriage\return tab\tstop vertical\vtab";
     string nul = "one\0two";
     string hex = "\x0048ello \x9tab \x20ACuro";
-    string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair \ud83d half";
+    string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair \ud83d half \U00110000 past";
 
     // Malformed escapes stay as written.
-    string malformed = "\quick \xZebra \u12 \U00110000 \U0001F60 word";
+    string malformed = "\quick \xZebra \u12 \U0001F60 word";
 
     char quote = '\'';
     char accent = '\u00e9';

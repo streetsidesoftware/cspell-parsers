@@ -18,14 +18,14 @@ parser: csharp-strings-comments
 >     string hex = "\x0048ello \x9tab \x20ACuro";
 #                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                   Hello     tab €uro
->     string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair \ud83d half";
-#                      -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                       café visit 😀 smile 😀 pair � half
+>     string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair \ud83d half \U00110000 past";
+#                      -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                       café visit 😀 smile 😀 pair � half � past
 >
 >     // Malformed escapes stay as written.
 #     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
->     string malformed = "\quick \xZebra \u12 \U00110000 \U0001F60 word";
-#                        -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>     string malformed = "\quick \xZebra \u12 \U0001F60 word";
+#                        -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 >
 >     char quote = '\'';
 #                  -^^- string string.singleQuote
