@@ -117,7 +117,7 @@ around the holes. Doubled braces, `{{` and `}}`, are checked as single braces.
 <!--- Tested by src/parsers.test.ts: "reads {{ and }} as single braces, not holes" --->
 
 Escapes are decoded first, so `"caf\u00e9"` is checked as `café`. Bytes are read as UTF-8, so `b"caf\xc3\xa9"` is
-too. Raw strings are checked as written.
+too. Raw strings are checked as written, and so are characters given by name, such as `\N{BULLET}`.
 
 <!--- Tested by src/parsers.test.ts: "decodes %s" --->
 <!--- Tested by src/parsers.test.ts: "decodes the bytes of %s together" --->

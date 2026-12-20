@@ -1,4 +1,4 @@
-// cspell:ignore numbr sepa tudes
+// cspell:ignore numbr pple sepa tudes
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -258,7 +258,7 @@ describe('python-strings-comments parser', () => {
     it.each([
       [String.raw`"\\ \' \""`, `\\ ' "`],
       [String.raw`"\a\b\f\n\r\t\v"`, '\x07\b\f\n\r\t\v'],
-      [String.raw`"\101 \0 \18 \0123 \777"`, 'A \0 \x018 \n3 \u01ff'],
+      [String.raw`"\101 \0 \18 \0123 \777 \501"`, 'A \0 \x018 \n3 \u01ff \u0141'],
       [String.raw`"\x41 \u00e9 \U0001f600"`, 'A \u00e9 \u{1f600}'],
       [String.raw`"caf\xc3\xa9"`, 'caf\u00c3\u00a9'],
       [String.raw`u"caf\u00e9"`, 'caf\u00e9'],
@@ -292,6 +292,7 @@ describe('python-strings-comments parser', () => {
       [String.raw`b"\xe2\x82word"`, '\ufffd\ufffdword'],
       [String.raw`b"\xc3\xc3\xa9 \xa9"`, '\ufffd\u00e9 \ufffd'],
       [String.raw`b"\x41 \101 \n"`, 'A A \n'],
+      [String.raw`b"\501pple \400"`, 'Apple \0'],
       [String.raw`b"\u00e9 \U0001f600 \N{BULLET}"`, String.raw`\u00e9 \U0001f600 \N{BULLET}`],
     ])('decodes the bytes of %s together', (content, expected) => {
       expect(textsOf(content)).toEqual([expected]);

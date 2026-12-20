@@ -3,7 +3,7 @@ import type { DecodedPart } from '@internal/utils';
 
 /** What a string's prefix says about its text. */
 export interface StringKind {
-  /** It has no escapes. */
+  /** It has no backslash escapes. */
   readonly isRaw: boolean;
   /** Its escapes stand for bytes, not characters. */
   readonly isBytes: boolean;
@@ -21,7 +21,7 @@ const NAMED = String.raw`\\N\{[A-Za-z0-9 -]+\}`;
 
 const UNICODE = String.raw`\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|${NAMED}`;
 
-/** The escape of a byte that isn't ASCII. Python keeps the low 8 bits of an octal escape. */
+/** The escape of a byte that isn't ASCII. See `octalByte` for the octal ones. */
 const HIGH_BYTE = String.raw`(?:\\x[89a-fA-F][0-9a-fA-F]|\\[2367][0-7]{2})`;
 
 /** Neighboring high bytes. An escaped line break between them adds nothing to the string. */
@@ -58,7 +58,7 @@ export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] 
   return content.split(escapes).flatMap((rawText, i) => {
     if (i % 2 === 0) return { rawText, text: rawText };
     if (kind.isBytes && STARTS_WITH_HIGH_BYTE.test(rawText)) return decodeHighBytes(rawText);
-    return { rawText, text: decodeEscape(rawText) };
+    return { rawText, text: decodeEscape(rawText, kind) };
   });
 }
 
@@ -98,7 +98,12 @@ function decodeHighBytes(run: string): DecodedPart[] {
 
 /** Reads the byte of a three-digit octal or a hex escape. */
 function byteValue(escape: string): number {
-  return escape[1] === 'x' ? parseInt(escape.slice(2, 4), 16) : parseInt(escape.slice(1, 4), 8) & 0xff;
+  return escape[1] === 'x' ? parseInt(escape.slice(2, 4), 16) : octalByte(escape.slice(1, 4));
+}
+
+/** Reads the octal digits of a byte. Python keeps only the low 8 bits. */
+function octalByte(digits: string): number {
+  return parseInt(digits, 8) & 0xff;
 }
 
 /**
@@ -113,7 +118,7 @@ function sequenceLength(firstByte: number): number {
 }
 
 /** Decodes one well-formed escape that isn't a high byte. */
-function decodeEscape(escape: string): string {
+function decodeEscape(escape: string, kind: StringKind): string {
   const c = escape[1];
   switch (c) {
     case 'a':
@@ -140,7 +145,10 @@ function decodeEscape(escape: string): string {
     case 'U':
       return decodeCodePoint(escape, parseInt(escape.slice(2), 16));
   }
-  if (/[0-7]/.test(c)) return String.fromCharCode(parseInt(escape.slice(1), 8));
+  if (/[0-7]/.test(c)) {
+    const digits = escape.slice(1);
+    return String.fromCharCode(kind.isBytes ? octalByte(digits) : parseInt(digits, 8));
+  }
   return c; // A quote, a backslash, or a doubled brace.
 }
 
