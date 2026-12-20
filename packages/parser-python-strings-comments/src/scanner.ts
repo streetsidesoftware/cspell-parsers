@@ -49,16 +49,18 @@ function stripLineComment(rawText: string): { text: string; map: SourceMap } {
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
- * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it.
+ * Returns the index after the backslash at `content[i]` and the character it escapes.
+ *
+ * - A `\r\n` counts as one character.
+ * - The index is never past the end of `content`, even when the backslash is the last character.
  *
  * Used for every string form, including raw (`r`-prefixed) ones - see `CONTRIBUTING.md` for why a raw
  * string's backslash still needs to be treated as "protecting" the next character when looking for the
  * closing quote, even though a raw string doesn't interpret the escape semantically.
  */
 function skipEscape(content: string, i: number): number {
-  return Math.min(i + 2, content.length);
+  const escapedLen = content.startsWith('\r\n', i + 1) ? 2 : 1;
+  return Math.min(i + 1 + escapedLen, content.length);
 }
 
 function isIdentChar(ch: string | undefined): boolean {
@@ -215,7 +217,7 @@ export class Scanner {
    * - Only a nested `{...}` hole is code. The rest is literal text, so a `#` doesn't start a comment.
    * - Doubled braces aren't escapes here. They are only in the f-string's own text.
    * - An unterminated spec ends before the f-string's closing delimiter.
-   * - A line break ends the spec but not the hole, unless the f-string is triple-quoted.
+   * - A line break ends the spec but not the hole, unless it is escaped or the f-string is triple-quoted.
    *
    * Returns `false` when the hole goes on after the spec.
    */

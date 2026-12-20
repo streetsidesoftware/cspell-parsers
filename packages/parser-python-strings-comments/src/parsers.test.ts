@@ -223,7 +223,9 @@ describe('python-strings-comments parser', () => {
       ${'f"{v:>10\nif name:\n  name: str = "next"  # note\n'}        | ${['next', 'note']}
       ${'f"{v:>10\n} a"  # n'}                                       | ${[' a', 'n']}
       ${'f"""{v:#x\n#} a"""  # n'}                                   | ${[' a', 'n']}
-    `('ends a spec at a line break, unless triple-quoted: $content', ({ content, expected }) => {
+      ${'f"{v:\\\n#x} a"  # n'}                                      | ${[' a', 'n']}
+      ${'f"{v:\\\r\n#x} a"  # n'}                                    | ${[' a', 'n']}
+    `('ends a spec at a line break, unless triple-quoted or escaped: $content', ({ content, expected }) => {
       const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
       expect(parsedTexts.map((p) => p.text)).toEqual(expected);
     });

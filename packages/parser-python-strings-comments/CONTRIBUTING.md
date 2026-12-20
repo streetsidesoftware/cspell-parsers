@@ -29,8 +29,8 @@ own tokenizer. That includes the `:` of `:=` and of a lambda without parentheses
 - A nested replacement field, as in `f"{value:{width}}"`, is scanned as a hole of its own.
 - Doubled braces aren't escapes in a spec: the `}}` above closes both holes.
 - The f-string's closing quote ends an unterminated spec.
-- A line break ends the spec, unless the f-string is triple-quoted. The rest of the hole is scanned as code, so an
-  f-string that's still being typed doesn't hide the strings and comments after it.
+- A line break ends the spec, unless it is escaped or the f-string is triple-quoted. The rest of the hole is
+  scanned as code, so an f-string that's still being typed doesn't hide the strings and comments after it.
 
 The spec gets the `code` tag, like the rest of the hole.
 
