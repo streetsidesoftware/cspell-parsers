@@ -78,7 +78,8 @@ against this codebase's existing parsers:
   construct.
 - Nesting and adjacency (comment inside string, string inside comment, back-to-back constructs)
 - Leading/trailing content (front-matter blocks, BOM, trailing newline handling)
-- Escape sequences and how they interact with word boundaries for spell-checking
+- Escape sequences. Look up which kinds of strings have them and what each one stands for, rather than asking. The
+  text to check is the result of the string: see `docs/string-text.md`.
 
 ## 6. Testing and samples
 

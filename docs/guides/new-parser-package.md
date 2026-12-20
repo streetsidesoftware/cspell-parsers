@@ -74,6 +74,8 @@ Checklist:
       content. Getting these right is the core correctness concern.
 - [ ] `parse` survives any input and never throws. cspell can send it a fragment, such as a markdown code
       block. Unterminated constructs run to the end of the content, and every `range` stays within it.
+- [ ] The `text` of a string is [the result of the string](../string-text.md), with its escapes decoded by the
+      language's own rules.
 - [ ] A hand-written scanner emits `parsedTexts` lazily, with generators.
 - [ ] Tags follow the [tag naming conventions](../tags.md#naming-conventions) and reuse existing tags where
       they fit. The tags emerge as you build the parser; you don't need them all up front.

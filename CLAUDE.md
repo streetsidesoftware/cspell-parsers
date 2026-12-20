@@ -44,6 +44,10 @@ step that touches something the user didn't name. Where that leaves overlap, rel
 last parser wins) rather than changing other entries. See
 `docs/ADRs/plugin-customization/0001-design-principles.md`.
 
+A string's `text` is the result of the string, what the program holds or shows when it runs, not the format its
+language needs to express it. Decode escapes by the language's own rules. The text must always be valid Unicode:
+use U+FFFD for anything that isn't a valid character. See `docs/string-text.md`.
+
 ## Code style
 
 Use explicit escape sequences (e.g. `\u2028`, `\u2029`) rather than literal invisible/non-printing
