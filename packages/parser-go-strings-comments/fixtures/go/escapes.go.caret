@@ -55,6 +55,7 @@ parser: go-strings-comments
 #                -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 > var outOfRange = "\400 \ud83d \U00110000 word"
 #                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   \400 � � word
 > var brokenLine = "when\
 #                  -^^^^^ \
 > ever"

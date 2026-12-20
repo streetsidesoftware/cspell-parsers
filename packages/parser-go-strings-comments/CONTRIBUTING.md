@@ -45,17 +45,20 @@ emitted `range`/`map` can exceed `content.length`, inconsistent with the actual 
 in the combined package, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 - see
 `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests).
 
-The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. The
-rules are the [Go specification](https://go.dev/ref/spec#Rune_literals)'s, with two choices of our own:
+The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. It
+follows [What a parser sends for a string](../../docs/string-text.md) and the
+[Go specification](https://go.dev/ref/spec#Rune_literals). The specification rejects some escapes that the parser can
+still meet:
 
 - A malformed escape stays in the text as written, backslash included. That covers an unknown letter, too few
-  digits, an octal value above `\377`, a surrogate, a value past U+10FFFF, and a backslash before a line break.
+  digits, an octal value above `\377`, and a backslash before a line break.
+- A `\u` or `\U` escape for a surrogate or a value past U+10FFFF becomes U+FFFD, the replacement character.
 - Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
 
 Byte escapes of `\x80` or `\200` and above mean different things in the two kinds of literal:
 
 - In a string they are bytes, and Go strings are normally UTF-8. Neighboring byte escapes are decoded together, so
-  `"\xc3\xa9"` is `é`. A byte that isn't part of a valid character becomes U+FFFD, the replacement character.
+  `"\xc3\xa9"` is `é`. A byte that isn't part of a valid character becomes U+FFFD.
 - In a rune, a byte escape is a whole character, so `'\xe9'` is `é`.
 
 See `fixtures/go/escapes.go` and its `.caret` file.

@@ -237,12 +237,12 @@ function decodeEscape(escape: string): string {
 /**
  * Decodes a `\u` or `\U` escape.
  *
- * Go doesn't allow surrogates or values past U+10FFFF, so they stay as written.
+ * A surrogate or a value past U+10FFFF isn't a valid character, so it becomes U+FFFD.
  */
 function decodeCodePoint(escape: string): string {
   const codePoint = parseInt(escape.slice(2), 16);
   const isValid = codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
-  return isValid ? String.fromCodePoint(codePoint) : escape;
+  return isValid ? String.fromCodePoint(codePoint) : '\ufffd';
 }
 
 // cspell:ignore abfnrtv
