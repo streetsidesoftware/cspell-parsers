@@ -102,7 +102,7 @@ line:
 =             ;
 ```
 
-## Changed text
+## Transformed text
 
 A tool can turn the source into different text. A line with `=` shows that text, under the source it comes from:
 
@@ -112,7 +112,7 @@ A tool can turn the source into different text. A line with `=` shows that text,
 =          café
 ```
 
-In an annotation of several lines, each changed line can have its own `=` line:
+In an annotation of several lines, each transformed line can have its own `=` line:
 
 ```text
 > Say caf&eacute;
@@ -212,18 +212,19 @@ The repeat starts with `^`:
 A file can have the source's line numbers on the left:
 
 ```text
-     @@ 4 lines @@
-   5 > function total(values) {
-   6 >   // running total
-     #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
-   7 >   let sum = 0;
-     @@ 12 lines @@
+    @@ 4 lines @@
+  5 > function total(values) {
+  6 >   // running total
+    #   ^^^^^^^^^^^^^^^^ comment.line.double-slash.ts
+  7 >   let sum = 0;
+    @@ 12 lines @@
 ```
 
-## Text that isn't used
+## The mask
 
-A file can show which text no annotation uses. The first row under the source line then has a `-` under that text, and
-no label:
+A file can have a mask, which shows the source text that was dropped. It's a row of `-` without a label, directly under
+the source line. Text with a `-` under it is either in no annotation, or in one that leaves it out, such as the quotes
+around a string. Here, the parser dropped the link's punctuation and the last words:
 
 ```text
 > Two [guide](install.md)s say café.
@@ -232,8 +233,9 @@ no label:
 
 ## Long lines
 
-A long source line can be split into parts. Each part after the first starts with `|`, and has its own marks. Labels
-that don't fit next to the marks are below them, and a long label is split with a `\`:
+A long source line can be split into pieces. Each piece after the first starts with `|`, and has its own marks. When
+the labels and attributes don't all fit next to the marks, they're all below the marks, each on its own line. A
+long label is split with a `\`:
 
 ```text
 > Spell checking reads every
@@ -242,6 +244,15 @@ that don't fit next to the marks are below them, and a long label is split with 
 #  text.paragraph.list.item.blockquote.emphasis.\
 #    strong
 |  file.
+```
+
+Long transformed text is split too, into more lines with `=`. Here, one line of text takes two:
+
+```text
+> %SUMMARY% Done.
+# ^^^^^^^^^^^^^^^ text
+= The parser checked twelve files
+=  and found no errors. Done.
 ```
 
 ## Front matter
