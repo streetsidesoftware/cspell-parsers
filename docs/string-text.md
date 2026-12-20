@@ -6,12 +6,15 @@ written in the source code.
 People want their spelling checked in what ends up on the screen. Escapes are only the format that a programming
 language needs to express a string, so the parser decodes them before cspell sees the text.
 
-| Language | Source                | `text`        |
-| -------- | --------------------- | ------------- |
-| C#       | `@"say ""hello"""`    | `say "hello"` |
-| Python   | `'it\'s a caf\u00e9'` | `it's a café` |
-| Go       | `"\xc3\xa9tudes"`     | `études`      |
-| Rust     | `r"C:\new"`           | `C:\new`      |
+| Language | Source                | `text`        | Tag                  |
+| -------- | --------------------- | ------------- | -------------------- |
+| C#       | `@"say ""hello"""`    | `say "hello"` | `string.verbatim`    |
+| Python   | `'it\'s a caf\u00e9'` | `it's a café` | `string.singleQuote` |
+| Go       | `"\xc3\xa9tudes"`     | `études`      | `string.doubleQuote` |
+| Rust     | `r"C:\new"`           | `C:\new`      | `string.raw`         |
+| Rust     | `b"caf\xc3\xa9"`      | `café`        | `string.byte`        |
+
+The table shows the most specific tag. Each string also has the more general tag `string`.
 
 ## Rules
 
