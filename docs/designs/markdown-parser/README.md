@@ -117,6 +117,25 @@ on how someone wrote the same thing. In this cell, both sentences are `text.tabl
 </td>
 ```
 
+### Joining text
+
+The optional later step joins pieces of text whose ranges touch. If something sits between them in the file, joining
+them would put together things that don't belong together.
+
+It only joins the parts of a word, so there's no space where the pieces meet. In `Read **this** now`, the ranges touch
+too, but joining them would lose track of what's in bold.
+
+The joined text keeps what the tags share, name by name from the start:
+
+| In the file           | Text         | What it is        | Where it sits              |
+| --------------------- | ------------ | ----------------- | -------------------------- |
+| `## **un**believable` | un           | `text.heading.h2` | `location.heading.h2.bold` |
+|                       | believable   | `text.heading.h2` | `location.heading.h2`      |
+| Joined                | unbelievable | `text.heading.h2` | `location.heading.h2`      |
+
+The whole word is in the heading, but not in bold, and that's what the tags then say. Without the heading, the joined
+word has no location, because the two parts share none.
+
 ## Locations
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote

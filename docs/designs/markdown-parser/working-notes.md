@@ -53,6 +53,11 @@ Tag names in the design and in these notes are placeholders.
 - Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it
   checked again.
 
+### Joining text
+
+- Does a filter come before or after joining? With bold text skipped, `**un**believable` leaves "believable" when the
+  filter comes first. When joining comes first, it leaves "unbelievable", which no longer counts as bold.
+
 ### Embedded blocks
 
 - Where does the list that matches names to file types live: in `@cspell/filetypes`, or in a new library it uses?
