@@ -271,14 +271,28 @@ describe('python-strings-comments parser', () => {
       expect(textsOf(content)).toEqual([expected]);
     });
 
+    it.each([String.raw`\q \8 \. \{`, String.raw`\N{BULLET} \N{NO SUCH NAME}`, '{{literal}}', '\\\u{1f600}'])(
+      'keeps %s as written',
+      (text) => {
+        expect(textsOf(`"${text}"`)).toEqual([text]);
+      },
+    );
+
     it.each([
-      String.raw`\q \8 \. \{`,
-      String.raw`\x4 \u00e \U0001f60 \U00110000`,
-      String.raw`\N \N{} \N{BULLET}`,
-      '{{literal}}',
-      '\\\u{1f600}',
-    ])('keeps %s as written', (text) => {
-      expect(textsOf(`"${text}"`)).toEqual([text]);
+      [String.raw`"a \x4 word"`, 'a \ufffd word'],
+      [String.raw`"a \u12 \u00e word"`, 'a \ufffd \ufffd word'],
+      [String.raw`"\U0001f60 \U00110000"`, '\ufffd \ufffd'],
+      [String.raw`"\x4g \xZ \x"`, '\ufffdg \ufffdxZ \ufffdx'],
+      [String.raw`"C:\users C:\Users"`, 'C:\ufffdusers C:\ufffdUsers'],
+      [String.raw`"\u{zz} \Nope \N{} \N"`, '\ufffdu{zz} \ufffdNope \ufffdN{} \ufffdN'],
+      [String.raw`"\x4 caf\u00e9"`, '\ufffd caf\u00e9'],
+      [String.raw`f"\x4 C:\users"`, '\ufffd C:\ufffdusers'],
+      [String.raw`b"\x4 \xZ \xc3\xa9"`, '\ufffd \ufffdxZ \u00e9'],
+      [String.raw`b"\xc3\x4"`, '\ufffd\ufffd'],
+      [String.raw`b"\u12 C:\users \Nope"`, String.raw`\u12 C:\users \Nope`],
+      [String.raw`r"\x4 C:\users"`, String.raw`\x4 C:\users`],
+    ])('replaces the broken escapes in %s', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
     });
 
     it.each([

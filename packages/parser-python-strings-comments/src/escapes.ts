@@ -27,16 +27,27 @@ const HIGH_BYTE = String.raw`(?:\\x[89a-fA-F][0-9a-fA-F]|\\[2367][0-7]{2})`;
 /** Neighboring high bytes. An escaped line break between them adds nothing to the string. */
 const HIGH_BYTES = `${HIGH_BYTE}(?:(?:${LINE_BREAK})*${HIGH_BYTE})*`;
 
+/**
+ * An escape that Python rejects.
+ *
+ * - With too few digits, it's the whole escape.
+ * - With no digits or no name, it's only the backslash. The letters after it are most likely part of a word.
+ */
+const BROKEN_BYTE = String.raw`\\x[0-9a-fA-F]|\\(?=x)`;
+const BROKEN_TEXT = String.raw`${BROKEN_BYTE}|\\u[0-9a-fA-F]{1,3}|\\U[0-9a-fA-F]{1,7}|\\(?=[uUN])`;
+
 const DOUBLED_BRACE = String.raw`\{\{|\}\}`;
 
 /**
- * Each matches one well-formed escape, or a run of high bytes.
+ * Each matches one escape, or a run of high bytes.
+ *
+ * The broken escapes come last, so they only match what no other escape does.
  *
  * See https://docs.python.org/3/reference/lexical_analysis.html#escape-sequences.
  */
-const TEXT_ESCAPES = new RegExp(`(${COMMON}|${UNICODE})`);
-const BYTES_ESCAPES = new RegExp(`(${HIGH_BYTES}|${COMMON})`);
-const F_STRING_ESCAPES = new RegExp(`(${COMMON}|${UNICODE}|${DOUBLED_BRACE})`);
+const TEXT_ESCAPES = new RegExp(`(${COMMON}|${UNICODE}|${BROKEN_TEXT})`);
+const BYTES_ESCAPES = new RegExp(`(${HIGH_BYTES}|${COMMON}|${BROKEN_BYTE})`);
+const F_STRING_ESCAPES = new RegExp(`(${COMMON}|${UNICODE}|${BROKEN_TEXT}|${DOUBLED_BRACE})`);
 const RAW_F_STRING_ESCAPES = new RegExp(`(${DOUBLED_BRACE})`);
 
 const STARTS_WITH_HIGH_BYTE = new RegExp(`^${HIGH_BYTE}`);
@@ -49,7 +60,7 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 /**
  * Splits the text of a string into plain text and decoded escapes.
  *
- * An unknown or malformed escape stays as it's written, backslash included.
+ * An escape that Python doesn't know, such as `\q`, stays as it's written. One that it rejects becomes U+FFFD.
  */
 export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] {
   const escapes = escapesOf(kind);
@@ -117,7 +128,7 @@ function sequenceLength(firstByte: number): number {
   return 2;
 }
 
-/** Decodes one well-formed escape that isn't a high byte. */
+/** Decodes one escape that isn't a high byte. */
 function decodeEscape(escape: string, kind: StringKind): string {
   const c = escape[1];
   switch (c) {
@@ -141,9 +152,13 @@ function decodeEscape(escape: string, kind: StringKind): string {
     case 'N':
       return escape;
     case 'x':
+      return decodeCodePoint(escape.slice(2), 2);
     case 'u':
+      return decodeCodePoint(escape.slice(2), 4);
     case 'U':
-      return decodeCodePoint(escape, parseInt(escape.slice(2), 16));
+      return decodeCodePoint(escape.slice(2), 8);
+    case undefined:
+      return REPLACEMENT_CHARACTER; // The backslash of a broken escape.
   }
   if (/[0-7]/.test(c)) {
     const digits = escape.slice(1);
@@ -152,9 +167,10 @@ function decodeEscape(escape: string, kind: StringKind): string {
   return c; // A quote, a backslash, or a doubled brace.
 }
 
-/** Decodes an escape that gives a code point. One past the end of Unicode is malformed. */
-function decodeCodePoint(escape: string, codePoint: number): string {
-  if (codePoint > 0x10ffff) return escape;
+/** Decodes the hex digits of a code point. Too few digits, or a value that isn't a character, become U+FFFD. */
+function decodeCodePoint(digits: string, expectedLength: number): string {
+  const codePoint = parseInt(digits, 16);
   const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
-  return isSurrogate ? REPLACEMENT_CHARACTER : String.fromCodePoint(codePoint);
+  const isCharacter = digits.length === expectedLength && codePoint <= 0x10ffff && !isSurrogate;
+  return isCharacter ? String.fromCodePoint(codePoint) : REPLACEMENT_CHARACTER;
 }

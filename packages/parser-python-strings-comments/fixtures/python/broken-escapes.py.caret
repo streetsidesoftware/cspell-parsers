@@ -1,0 +1,33 @@
+---
+source: broken-escapes.py
+parser: python-strings-comments
+---
+> too_few_digits = "a \x4 word \u12 \U0001f60 end"
+#                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   a � word � � end
+> too_large = "a \U00110000 word"
+#             -^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=              a � word
+> no_digits = "C:\users \xZ \u{zz}"
+#             -^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=              C:�users �xZ �u{zz}
+> no_name = "\Nope \N{} end"
+#           -^^^^^^^^^^^^^^- string string.doubleQuote
+=            �Nope �N{} end
+> in_f_string = f"C:\users {no_digits} \x4 end"
+#                 ^^^^^^^^^ string string.doubleQuote string.interpolated
+=                 C:�users
+#                                     ^^^^^^^^ string string.doubleQuote string.interpolated
+=                                      � end
+> in_bytes = b"\x4 \xZ caf\xc3\xa9"
+#            --^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=              � �xZ café
+>
+> # Python allows these, so they aren't broken.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> unknown = "\question \8"
+#           -^^^^^^^^^^^^- string string.doubleQuote
+> not_escapes_in_bytes = b"C:\users \Nope \u12"
+#                        --^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> raw = r"C:\users \x4"
+#       --^^^^^^^^^^^^- string string.doubleQuote string.raw

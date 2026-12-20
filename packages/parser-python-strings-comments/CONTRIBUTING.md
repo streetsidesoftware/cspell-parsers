@@ -64,7 +64,9 @@ A string's text is its result, as [What a parser sends for a string](../../docs/
 `src/escapes.ts` decodes the escapes in the
 [Python reference](https://docs.python.org/3/reference/lexical_analysis.html#escape-sequences):
 
-- An unknown or malformed escape, such as `\q` or `\x4`, stays as written, backslash included.
+- An unknown escape, such as `\q`, keeps its backslash, as it does in Python.
+- An escape that Python rejects becomes U+FFFD: the whole escape when it has too few digits or too large a value, as
+  in `\x4`, and only the backslash when it has no digits, as in `"C:\users"`.
 - In a bytes string, neighboring byte escapes are decoded together as UTF-8. A byte that isn't part of a valid
   character becomes U+FFFD. `\u`, `\U` and `\N` aren't escapes there.
 - In any other string, `\xc3` is a character of its own.
