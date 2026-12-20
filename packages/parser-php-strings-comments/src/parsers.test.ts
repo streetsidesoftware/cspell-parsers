@@ -1,4 +1,4 @@
-// cspell:ignore EOTHING
+// cspell:ignore EOTHING jalape tudes
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -358,10 +358,36 @@ describe('php-strings-comments parser', () => {
       });
 
       it.each([
-        [String.raw`caf\xc3\xa9 word`, 'caf\uFFFD\uFFFD word'],
-        [String.raw`caf\303\251 word`, 'caf\uFFFD\uFFFD word'],
-        [String.raw`\u{d800} word`, '\uFFFD word'],
-      ])("replaces the escapes in %j that aren't characters", (source, expected) => {
+        ['a valid sequence', String.raw`\xc3\xa9 word`, '\u00e9 word', 'word'],
+        ['a sequence next to plain text', String.raw`jalape\xc3\xb1os`, 'jalape\u00f1os', 'os'],
+        ['octal escapes', String.raw`\303\251tudes`, '\u00e9tudes', 'tudes'],
+        ['hex and octal escapes together', String.raw`\xc3\251tudes`, '\u00e9tudes', 'tudes'],
+        ['a sequence of three bytes', String.raw`\xe2\x82\xac word`, '\u20ac word', 'word'],
+        ['a sequence of four bytes', String.raw`\xf0\x9f\x98\x80 word`, '\u{1F600} word', 'word'],
+        ['a byte order mark', String.raw`\xef\xbb\xbfword`, '\uFEFFword', 'word'],
+        ['neighboring characters', String.raw`\xc3\xa9\xc3\xa8 word`, '\u00e9\u00e8 word', 'word'],
+      ])('decodes byte escapes as UTF-8: %s', (_, source, expected, word) => {
+        const { content, str, text } = parseForm(form, source);
+        expect(text).toBe(expected);
+        expectWordMapsBack(content, str, word);
+      });
+
+      it('maps each character of a run of byte escapes back to its own escapes', () => {
+        const { content, str } = parseForm(form, String.raw`\xc3\xa9\xc3\xa8`);
+        expect(toSourceOffset(str, 1)).toBe(content.lastIndexOf(String.raw`\xc3`));
+      });
+
+      it.each([
+        ['an incomplete sequence', String.raw`caf\xc3 word`, 'caf\uFFFD word'],
+        ['a sequence split by plain text', String.raw`\xc3-\xa9 word`, '\uFFFD-\uFFFD word'],
+        ['a literal character after the first byte', '\\xc3\u00a9 word', '\uFFFD\u00a9 word'],
+        ['an ASCII byte after the first byte', String.raw`\xc3\x41 word`, '\uFFFDA word'],
+        ['a valid sequence after a first byte', String.raw`\xc3\xc3\xa9 word`, '\uFFFD\u00e9 word'],
+        ['a byte that never starts a character', String.raw`\xff\xa9 word`, '\uFFFD\uFFFD word'],
+        ['an overlong sequence', String.raw`\xc0\x80 word`, '\uFFFD\uFFFD word'],
+        ['a surrogate in bytes', String.raw`\xed\xa0\x80 word`, '\uFFFD\uFFFD\uFFFD word'],
+        ['a surrogate code point', String.raw`\u{d800} word`, '\uFFFD word'],
+      ])("replaces what isn't a character: %s", (_, source, expected) => {
         const { content, str, text } = parseForm(form, source);
         expect(text).toBe(expected);
         expectWordMapsBack(content, str, 'word');
@@ -424,15 +450,24 @@ describe('php-strings-comments parser', () => {
     });
 
     describe.each(['single', 'double', 'heredoc', 'nowdoc'] as const)('in an unterminated %s string', (form) => {
-      it.each(['\\', 'abc\\', '\\\\', 'abc\\u', 'abc\\u{', 'abc\\u{4', 'abc\\x', 'abc\\x4', 'abc\\1', '{$x[\\'])(
-        'keeps the range and map of %j within the content',
-        (source) => {
-          const content = forms[form][0] + source;
-          const str = parseString(content);
-          expect(str.range[1]).toBe(content.length);
-          expect(toSourceOffset(str, str.text.length)).toBe(content.length);
-        },
-      );
+      it.each([
+        '\\',
+        'abc\\',
+        '\\\\',
+        'abc\\u',
+        'abc\\u{',
+        'abc\\u{4',
+        'abc\\x',
+        'abc\\x4',
+        'abc\\1',
+        'abc\\xc3',
+        '{$x[\\',
+      ])('keeps the range and map of %j within the content', (source) => {
+        const content = forms[form][0] + source;
+        const str = parseString(content);
+        expect(str.range[1]).toBe(content.length);
+        expect(toSourceOffset(str, str.text.length)).toBe(content.length);
+      });
 
       it('keeps a lone backslash at the end of the file', () => {
         expect(parseString(forms[form][0] + 'abc\\').text).toBe('abc\\');

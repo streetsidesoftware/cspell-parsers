@@ -3,7 +3,7 @@ import type { DecodedPart, DecodedText } from '@internal/utils';
 import { joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
 import type { EscapedStringKind } from './escapes.ts';
-import { decodeEscape, readEscape } from './escapes.ts';
+import { decodeEscapeAt } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -56,8 +56,7 @@ function* decodeContent(content: string, kind: EscapedStringKind): Generator<Dec
       i++;
       continue;
     }
-    const rawText = readEscape(content, i);
-    const text = decodeEscape(rawText, kind);
+    const { rawText, text } = decodeEscapeAt(content, i, kind);
     if (text !== rawText) {
       const plain = content.slice(plainStart, i);
       yield { rawText: plain, text: plain };

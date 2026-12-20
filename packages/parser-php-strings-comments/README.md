@@ -228,10 +228,6 @@ interface TagFilterOptions {
   interpolated variables and expressions such as `$name` and `{$user->name}` are spell checked along with the
   rest of the string's text.
   <!--- Tested by src/parsers.test.ts: "interpolated variables stay in the string text" --->
-- **Byte escapes above `\x7f` aren't read as letters.** An escape such as `\xc3` is only a part of a character, so
-  it separates words: in `"jalape\xc3\xb1o"`, cspell reports `jalape`. Write `"jalape\u{f1}o"` to have the whole
-  word checked.
-  <!--- Tested by src/parsers.test.ts: "replaces the escapes in %j that aren't characters" --->
 
 ## Requirements
 
@@ -267,5 +263,3 @@ Please show your support through one of the following sites:
 <p align="center">Brought to you by <a href="https://streetsidesoftware.com" title="Street Side Software"><img width="16" alt="Street Side Software Logo" src="https://i.imgur.com/CyduuVY.png" /> Street Side Software</a></p>
 
 <!--- @@inject-end: ../../static/footer.md --->
-
-<!-- cspell:ignore jalape -->

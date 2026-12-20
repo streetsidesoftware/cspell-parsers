@@ -140,8 +140,9 @@ The emitted text has its escapes decoded, with a `map` back to the source. `deco
 - **Heredocs** have the same set, except `\"`. PHP keeps the backslash there, which the manual doesn't say.
 - **Nowdocs** have none.
 - **Unknown escapes** keep their backslash, unlike in JavaScript. So do those that PHP rejects, such as `\u{110000}`.
-- **Byte escapes of `\x80` and above** each become U+FFFD, the replacement character. One byte isn't a character, and
-  showing it as a letter, such as `Ã` for `\xc3`, would make up a word that isn't in the string.
+- **Byte escapes** are hex or octal, such as `\xc3` or `\303`. A PHP string is a series of bytes, so neighboring byte
+  escapes that form a UTF-8 character are decoded together: `\xc3\xa9` is `é`. Each byte that isn't part of a valid
+  character becomes U+FFFD, the replacement character.
 - **The code in a `{$...}` or `${...}` hole** stays as it is.
 
 See `fixtures/php/escapes.php` and its caret file for examples.

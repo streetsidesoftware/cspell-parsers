@@ -25,9 +25,12 @@ parser: php-strings-comments
 > $codePoint = "caf\u{e9} \u{1F600} smile";
 #              -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =               café 😀 smile
-> $bytes = "caf\xc3\xa9 \303\251 \501";
-#          -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=           caf�� �� A
+> $bytes = "caf\xc3\xa9 \303\251tudes \501";
+#          -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=           café études A
+> $invalidBytes = "caf\xc3 bar \xa9 \xe2\x82";
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  caf� bar � ��
 > $unknown = "\quiet \xZed \u00e9 \{brace} \8";
 #            -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 > $hole = "\tname: {$names["for\never"]} \{$name}\n";

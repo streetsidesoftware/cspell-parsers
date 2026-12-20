@@ -1,3 +1,5 @@
+import type { DecodedPart } from '@internal/utils';
+
 /** A kind of string whose content has escapes. A nowdoc has none. */
 export type EscapedStringKind = 'single' | 'double' | 'heredoc';
 
@@ -19,41 +21,80 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   $: '$',
 };
 
-/** Stands for an escape that isn't a character on its own, such as one byte of a UTF-8 sequence. */
+/** Stands for bytes that don't form a character. */
 const NOT_A_CHARACTER = '\uFFFD';
 
+/** Keeps a byte order mark, which the decoder would otherwise drop. */
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/**
+ * Decodes the escape that starts at the backslash at `start`.
+ *
+ * Byte escapes that form one UTF-8 character together, such as `\xc3\xa9`, are decoded as one part.
+ */
+export function decodeEscapeAt(content: string, start: number, kind: EscapedStringKind): DecodedPart {
+  const rawText = readEscape(content, start);
+  const byte = kind === 'single' ? undefined : readByte(rawText);
+  if (byte === undefined) return { rawText, text: decodeEscape(rawText, kind) };
+  if (byte < 0x80) return { rawText, text: String.fromCharCode(byte) };
+  return decodeByteSequence(content, start, sequenceLength(byte)) ?? { rawText, text: NOT_A_CHARACTER };
+}
+
 /** Returns the source text of the escape that starts at the backslash at `start`. */
-export function readEscape(content: string, start: number): string {
+function readEscape(content: string, start: number): string {
   ESCAPE_SEQUENCE.lastIndex = start;
-  return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '\\';
+  return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '';
 }
 
 /**
- * Decodes the text of one escape.
+ * Returns the byte that an octal or hex escape writes, or undefined for any other text.
+ *
+ * PHP drops the high bits of an octal escape above `\377`.
+ */
+function readByte(rawText: string): number | undefined {
+  if (/^\\[0-7]/.test(rawText)) return parseInt(rawText.slice(1), 8) & 0xff;
+  if (/^\\x./i.test(rawText)) return parseInt(rawText.slice(2), 16);
+  return undefined;
+}
+
+/** Returns how many bytes the UTF-8 character has that starts with `firstByte`. */
+function sequenceLength(firstByte: number): number {
+  if (firstByte >= 0xf0) return 4;
+  return firstByte >= 0xe0 ? 3 : 2;
+}
+
+/** Decodes `length` neighboring byte escapes to one character, or returns undefined when they don't form one. */
+function decodeByteSequence(content: string, start: number, length: number): DecodedPart | undefined {
+  const bytes: number[] = [];
+  let end = start;
+  while (bytes.length < length) {
+    const rawText = readEscape(content, end);
+    const byte = readByte(rawText);
+    if (byte === undefined) return undefined;
+    bytes.push(byte);
+    end += rawText.length;
+  }
+  try {
+    return { rawText: content.slice(start, end), text: utf8.decode(Uint8Array.from(bytes)) };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Decodes the text of one escape that doesn't write a byte.
  *
  * An unknown escape is returned as is, since PHP keeps its backslash.
  */
-export function decodeEscape(rawText: string, kind: EscapedStringKind): string {
+function decodeEscape(rawText: string, kind: EscapedStringKind): string {
   if (rawText === '\\') return rawText;
   const c = rawText[1];
   if (kind === 'single') return c === '\\' || c === "'" ? c : rawText;
   // A quote needs no escape in a heredoc, so PHP keeps the backslash there.
   if (c === '"') return kind === 'double' ? c : rawText;
   if (c in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[c];
-  if (/[0-7]/.test(c)) return decodeByte(parseInt(rawText.slice(1), 8));
-  if (/^\\x./i.test(rawText)) return decodeByte(parseInt(rawText.slice(2), 16));
   if (rawText.startsWith('\\u{')) return decodeCodePoint(rawText);
   return rawText;
-}
-
-/**
- * Decodes the value of an octal or hex escape.
- *
- * PHP drops the high bits of an octal escape above `\377`.
- */
-function decodeByte(value: number): string {
-  const byte = value & 0xff;
-  return byte < 0x80 ? String.fromCharCode(byte) : NOT_A_CHARACTER;
 }
 
 /**
