@@ -26,7 +26,7 @@ Many questions are settled by what cspell fixes, or by what this repo already de
 - **cspell's rules:** how parsers are registered, named, and chosen, and what a parser is told. See
   [How cspell uses plugins and parsers](./guides/plugin-author-guide.md#how-cspell-uses-plugins-and-parsers).
 - **The design principles:** judge everything by the config a user writes, and change only what the user names. See
-  [the design principles](./ADRs/plugin-customization/0001-design-principles.md).
+  the [plugin author guide](./guides/plugin-author-guide.md).
 
 ### The approach
 
@@ -43,6 +43,9 @@ Many questions are settled by what cspell fixes, or by what this repo already de
   disagreements early.
 - Does an existing package already cover it, or come close? A new file type may be a change to that package.
 - Is it one parser or several?
+- Which existing package is the best one to start from? See
+  [Copy a template](./guides/new-parser-package.md#1-copy-a-template).
+- Does it belong in the `@cspell/parser-strings-comments` bundle too?
 
 ### Names
 
@@ -82,7 +85,8 @@ nested comments work?"
   isn't closed, or for a fragment that starts inside a comment?
 - **Nesting:** a comment in a string, or a string in a comment.
 - **The start and end of a file:** front matter, a byte order mark, or no line break at the end.
-- **Escapes:** does an escape sequence split a word?
+- **Escapes:** which kinds of strings have them, and what does each escape stand for in this language? The text to check
+  is [the result of the string](./string-text.md).
 
 ### Tests and samples
 
@@ -103,5 +107,5 @@ nested comments work?"
 - Is it a new capability or a fix, and is it breaking? See
   [Commits & pull requests](../CONTRIBUTING.md#commits--pull-requests).
 - Is any name still a placeholder?
-- Is a new package published? Does the `@cspell/parser-strings-comments` bundle include it?
+- Is a new package published?
 - Which READMEs, guides, and samples change?

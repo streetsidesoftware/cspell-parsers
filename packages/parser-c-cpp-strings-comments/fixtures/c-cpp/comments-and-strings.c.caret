@@ -27,3 +27,4 @@ parser: c-cpp-strings-comments
 #                -^- string string.singleQuote
 > const char *quoteInside = "she said \"hi\" then left";
 #                           -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                            she said "hi" then left

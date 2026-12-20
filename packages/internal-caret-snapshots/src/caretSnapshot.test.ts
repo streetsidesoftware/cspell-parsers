@@ -51,6 +51,20 @@ describe('caretSnapshot', () => {
     expect(snapshot).toBe(front('fake') + '> one two\n# ^^^^^^^ b\n# ^^^ a\n#     ^^^ c\n');
   });
 
+  it('repeats the source line after three texts, when more follow', () => {
+    const texts = ['a', 'b', 'c', 'd'].map((text, i) => ({
+      text,
+      range: [i * 2, i * 2 + 1] as const,
+      tags: { w: true },
+    }));
+    expect(caretSnapshot(parserOf(...texts), 'a b c d\n', 'a.txt')).toBe(
+      front('fake') + '> a b c d\n# ^ w\n#   ^ w\n#     ^ w\n^ a b c d\n#       ^ w\n',
+    );
+    expect(caretSnapshot(parserOf(...texts.slice(0, 3)), 'a b c\n', 'a.txt')).toBe(
+      front('fake') + '> a b c\n# ^ w\n#   ^ w\n#     ^ w\n',
+    );
+  });
+
   it('shows only the enabled tags, and allows a text without any', () => {
     const tags = { on: true, off: false, unset: undefined };
     expect(caretSnapshot(parserOf({ text: 'a', range: [0, 1], tags }), 'a\n', 'a.txt')).toBe(
