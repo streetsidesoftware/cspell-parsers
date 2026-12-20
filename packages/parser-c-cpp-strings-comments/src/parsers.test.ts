@@ -186,6 +186,22 @@ describe('c-cpp-strings-comments parser', () => {
     });
   });
 
+  describe('message-directives.c', () => {
+    const texts = parseFixture('message-directives.c').map((p) => p.text);
+
+    it('does not read an apostrophe or a lone quote in an #error or #warning message as a literal', () => {
+      expect(texts).toEqual([
+        'file.h',
+        'text',
+        'checked after error',
+        'a comment',
+        'checked after warning',
+        'a quoted message',
+        'A',
+      ]);
+    });
+  });
+
   describe('header.hpp', () => {
     // A header file has no special handling of its own (this parser doesn't dialect-detect by extension at
     // all), but it's a realistic file to run the full scanner over end-to-end: a line comment, a block doc

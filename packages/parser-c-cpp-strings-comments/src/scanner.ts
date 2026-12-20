@@ -47,11 +47,35 @@ function isIdentChar(ch: string | undefined): boolean {
   return !!ch && /[A-Za-z0-9_]/.test(ch);
 }
 
+/** Matches the `#` of an `#error` or `#warning` directive, at the start of a line. */
+const MESSAGE_DIRECTIVE = /(?<=^[ \t]*)#[ \t]*(?:error|warning)\b/my;
+
+/**
+ * Finds the end of the line at `i`.
+ *
+ * A line that ends in a backslash goes on in the next one.
+ */
+function findLogicalLineEnd(content: string, i: number): number {
+  let start = i;
+  let end = content.indexOf('\n', start);
+  while (end !== -1 && content.slice(start, end).trimEnd().endsWith('\\')) {
+    start = end + 1;
+    end = content.indexOf('\n', start);
+  }
+  return end === -1 ? content.length : end;
+}
+
 /** Scans C/C++ source for comments and string/char literals, tagging everything else as `code`. */
 export class Scanner {
   private i = 0;
   /** The position of the last `'` read as a digit separator, so a run of them is checked in linear time. */
   private lastDigitSeparator = -1;
+  /**
+   * The end of the last `#error` or `#warning` line.
+   *
+   * The message on that line is free text, so its quotes don't have to be in pairs.
+   */
+  private messageEnd = -1;
 
   constructor(private readonly content: string) {}
 
@@ -80,17 +104,29 @@ export class Scanner {
         yield rawString;
         continue;
       }
-      if (c === '"') {
+      if (c === '#') this.checkMessageDirective();
+      if (c === '"' && !this.isQuoteInMessage()) {
         yield this.scanQuotedString('"');
         continue;
       }
-      if (c === "'" && !this.isDigitSeparator()) {
+      if (c === "'" && this.i >= this.messageEnd && !this.isDigitSeparator()) {
         yield this.scanQuotedString("'");
         continue;
       }
 
       this.i++;
     }
+  }
+
+  private checkMessageDirective(): void {
+    MESSAGE_DIRECTIVE.lastIndex = this.i;
+    if (MESSAGE_DIRECTIVE.test(this.content)) this.messageEnd = findLogicalLineEnd(this.content, this.i);
+  }
+
+  /** Reports whether the `"` at `i` is part of a message, because no other `"` follows it there. */
+  private isQuoteInMessage(): boolean {
+    const { content, i, messageEnd } = this;
+    return i < messageEnd && !content.slice(i + 1, messageEnd).includes('"');
   }
 
   /**

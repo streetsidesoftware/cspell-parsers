@@ -99,6 +99,12 @@ run of separators is checked in linear time. When that `'` closes a char literal
 in `'a'1'2` the `1'2` is a number. `fixtures/c-cpp/digit-separators.cpp` and the inline tests next to it
 cover these cases.
 
+## Messages of `#error` and `#warning`
+
+The message of an `#error` or `#warning` directive is free text, so an apostrophe in it, as in `#error don't do this`,
+doesn't start a char literal. A `"` starts a string only when another `"` follows in the same message. Comments on the
+line are still read. A line that ends in a backslash goes on in the next one.
+
 ## Testing
 
 - `parsers.test.ts` reads fixtures out of `fixtures/c-cpp/` (via `readFixture`/`parseFixture` helpers) rather than
