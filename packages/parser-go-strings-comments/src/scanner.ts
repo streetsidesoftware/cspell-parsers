@@ -160,20 +160,19 @@ function decodeString(content: string): DecodedPart[] {
 }
 
 /**
- * The form of the escapes in the Go specification: a run of byte escapes above ASCII, or any other single escape.
+ * The form of the escapes in the Go specification: a run of byte escapes, or any other single escape.
  *
  * - Text that doesn't have this form, such as `\q` or `\x4`, stays as written.
  * - The value of a `\u` or `\U` escape is checked by `decodeCodePoint`.
  */
-const ESCAPES =
-  /((?:\\(?:[23][0-7]{2}|x[89a-fA-F][0-9a-fA-F]))+|\\(?:[abfnrtv\\'"]|[01][0-7]{2}|x[0-7][0-9a-fA-F]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
+const ESCAPES = /((?:\\(?:[0-3][0-7]{2}|x[0-9a-fA-F]{2}))+|\\(?:[abfnrtv\\'"]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
 
-/** Splits `content` into plain text and decoded escapes, with `decodeBytes` for each run of byte escapes above ASCII. */
+/** Splits `content` into plain text and decoded escapes, with `decodeBytes` for each run of byte escapes. */
 function decodeEscapes(content: string, decodeBytes: (escapes: string[]) => DecodedPart[]): DecodedPart[] {
   // Splitting on a capture group puts the escapes at the odd indexes.
   return content.split(ESCAPES).flatMap((rawText, i) => {
     if (i % 2 === 0) return [{ rawText, text: rawText }];
-    if (/^\\(?:[23]|x[89a-fA-F])/.test(rawText)) return decodeBytes(splitByteEscapes(rawText));
+    if (/^\\[0-3x]/.test(rawText)) return decodeBytes(splitByteEscapes(rawText));
     return [{ rawText, text: decodeEscape(rawText) }];
   });
 }
@@ -193,10 +192,13 @@ function decodeUtf8(escapes: string[]): DecodedPart[] {
   while (i < bytes.length) {
     const end = i + utf8Length(bytes[i]);
     const text = end <= bytes.length ? utf8Decoder.decode(bytes.subarray(i, end)) : '';
-    const isCharacter = [...text].length === 1;
-    const next = isCharacter ? end : i + 1;
-    parts.push({ rawText: escapes.slice(i, next).join(''), text: isCharacter ? text : '\ufffd' });
-    i = next;
+    if ([...text].length === 1) {
+      parts.push({ rawText: escapes.slice(i, end).join(''), text });
+      i = end;
+    } else {
+      parts.push({ rawText: escapes[i], text: '\ufffd' });
+      i++;
+    }
   }
   return parts;
 }
@@ -214,7 +216,7 @@ function byteValue(escape: string): number {
   return escape[1] === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
 }
 
-const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
+const SIMPLE_ESCAPES: Readonly<Record<string, string | undefined>> = {
   a: '\u0007',
   b: '\b',
   f: '\f',
@@ -227,12 +229,9 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   '"': '"',
 };
 
-/** Decodes one escape that isn't a byte above ASCII. */
+/** Decodes one escape that isn't a byte escape. */
 function decodeEscape(escape: string): string {
-  const kind = escape[1];
-  if (kind in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[kind];
-  if (kind === 'u' || kind === 'U') return decodeCodePoint(escape);
-  return String.fromCharCode(byteValue(escape));
+  return SIMPLE_ESCAPES[escape[1]] ?? decodeCodePoint(escape);
 }
 
 /**
