@@ -31,3 +31,4 @@ export type {
   TagPattern,
   TagsFilter,
 } from './types.ts';
+export { lookupUnicodeName } from './unicodeNames.ts';
