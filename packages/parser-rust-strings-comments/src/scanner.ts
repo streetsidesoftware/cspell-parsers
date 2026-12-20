@@ -1,8 +1,15 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
 import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import type { StringKind } from './escapes.ts';
 import { decodeEscapes } from './escapes.ts';
 import { TAGS } from './tags.ts';
+
+const STRING_TAGS = {
+  plain: TAGS.STRING,
+  byte: TAGS.STRING_BYTE,
+  c: TAGS.STRING_C,
+} as const satisfies Record<StringKind, unknown>;
 
 /**
  * Strips a line comment's marker and one following space, if present. Takes the marker's length explicitly
@@ -56,6 +63,13 @@ function skipEscape(content: string, i: number): number {
 
 function isIdentChar(ch: string | undefined): boolean {
   return !!ch && /[A-Za-z0-9_]/.test(ch);
+}
+
+/** The kind of a string that isn't raw, from its first character: a prefix or the opening quote. */
+function stringKind(firstChar: string): StringKind {
+  if (firstChar === 'b') return 'byte';
+  if (firstChar === 'c') return 'c';
+  return 'plain';
 }
 
 /**
@@ -183,10 +197,8 @@ export class Scanner {
    */
   private scanQuotedString(literalStart: number): ParsedText {
     const { content } = this;
-    const prefix = content[literalStart];
-    const isByte = prefix === 'b';
-    const isC = prefix === 'c';
-    const quoteStart = isByte || isC ? literalStart + 1 : literalStart;
+    const kind = stringKind(content[literalStart]);
+    const quoteStart = kind === 'plain' ? literalStart : literalStart + 1;
     let i = quoteStart + 1;
     let closed = false;
     while (i < content.length) {
@@ -204,12 +216,11 @@ export class Scanner {
     const rawText = content.slice(literalStart, end);
     const { text, map } = joinDecodedParts([
       { rawText: content.slice(literalStart, quoteStart + 1), text: '' },
-      ...decodeEscapes(content.slice(quoteStart + 1, i), isByte ? 'byte' : isC ? 'c' : 'plain'),
+      ...decodeEscapes(content.slice(quoteStart + 1, i), kind),
       { rawText: closed ? '"' : '', text: '' },
     ]);
     this.i = end;
-    const tags = isByte ? TAGS.STRING_BYTE : isC ? TAGS.STRING_C : TAGS.STRING;
-    return { text, rawText, map, range: [literalStart, end], tags };
+    return { text, rawText, map, range: [literalStart, end], tags: STRING_TAGS[kind] };
   }
 
   /**

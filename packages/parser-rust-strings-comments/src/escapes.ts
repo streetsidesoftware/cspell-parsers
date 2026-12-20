@@ -1,8 +1,9 @@
 import type { DecodedPart } from '@internal/utils';
 
+/** The kinds of string that have escapes. Raw strings have none. */
 export type StringKind = 'plain' | 'byte' | 'c';
 
-/** The escapes that every kind of string has. The line break takes the whitespace after it along. */
+/** The escapes that every kind of string has. An escaped line break includes the whitespace after it. */
 const COMMON = String.raw`[nrt0\\'"]|\r?\n[ \t\r\n]*`;
 const ASCII = 'x[0-7][0-9a-fA-F]';
 const BYTE = 'x[0-9a-fA-F]{2}';
@@ -58,7 +59,7 @@ function decodeEscape(escape: string): string {
   }
 }
 
-/** `false` for a surrogate, or a number past the end of Unicode. Rust allows neither. */
+/** Checks that Rust allows the code point, so it isn't a surrogate or past the end of Unicode. */
 function isScalarValue(codePoint: number): boolean {
   return codePoint < 0xd800 || (codePoint > 0xdfff && codePoint <= 0x10ffff);
 }
