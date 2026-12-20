@@ -47,10 +47,11 @@ tree or other resource a consumer could leak by not fully draining the result.
 - `$@"..."` / `@$"..."` - both prefix orderings are legal C# and handled identically:
   `scanCSharpInterpolatedString(start, verbatim: true)`. Still splits on `{...}` holes, but uses the
   verbatim string's doubled-`""` escaping instead of backslash escapes.
-- A run of 3-or-more `"` (optionally preceded by `@`/`$`/`$@`/`@$`) - the C# 11 "raw string literal",
-  `scanCSharpRawString`. Closed by a run of **at least** as many quotes as opened it (not necessarily the
-  same length), so a shorter run of quotes inside the body (e.g. `"""` inside a `""""`-delimited literal)
-  never ends it early.
+- A run of 3-or-more `"`, optionally preceded by `$` - the C# 11 "raw string literal", `scanCSharpRawString`.
+  Closed by a run of **at least** as many quotes as opened it (not necessarily the same length), so a shorter
+  run of quotes inside the body (e.g. `"""` inside a `""""`-delimited literal) never ends it early. With
+  `@` in the prefix, the string is verbatim, never raw: its first quote opens it, and each `""` inside it is an
+  escaped quote.
 
 A bare `@identifier` (C#'s syntax for using a keyword as an identifier, e.g. `var @class = ...`) is not a
 string at all: `tryScanCSharpString` returns `false` without consuming anything once it sees the character
