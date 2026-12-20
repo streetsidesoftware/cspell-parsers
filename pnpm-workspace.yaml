@@ -26,6 +26,14 @@ minimumReleaseAgeExclude:
 
 nodeLinker: isolated
 
+# Security fixes for packages that `@lerna-lite` pulls in.
+# The npm libraries that use them still ask for vulnerable versions.
+# Remove an override once nothing asks for the version it replaces.
+overrides:
+  glob@<14.0.6: ^14.0.6
+  minimatch@<11.0.10: ^11.0.10
+  tar@<8.0.2: ^8.0.2
+
 saveWorkspaceProtocol: rolling
 
 trustPolicy: no-downgrade
