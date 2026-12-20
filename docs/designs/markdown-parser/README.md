@@ -180,6 +180,10 @@ A piece gets only its path, and no extra tag for each place in it. `location.quo
 inside anything, and `location.*.quote` reaches every quote. An extra `location.quote` on a quote in a list would give
 the same words two meanings, and would add a tag for every level.
 
+An alert, such as a quote that starts with `[!WARNING]`, is an ordinary quote for now, and its first line is text in it.
+GitHub, GitLab, and Obsidian show these in their own way, but Markdown itself only sees a quote. A tag of its own can be
+added below the quote's tag later.
+
 A heading's level is part of the path, as in `location.heading.h2`. The words in it are also `text.heading.h2`, but only
 the path reaches the code and links in it. The path keeps the word `heading`, because `location.*.h2` alone would also
 find the title of a table's second column.

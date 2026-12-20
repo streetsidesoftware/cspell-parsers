@@ -27,8 +27,6 @@ Tag names in the design and in these notes are placeholders.
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
-- Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
-  own words, so someone who skips quotes may still want them checked.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
