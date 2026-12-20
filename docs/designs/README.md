@@ -8,8 +8,6 @@ To write one, see:
 - [Designing a feature](../feature-design.md): when to write a design, what goes in it, and how to work through it.
 - [Design questions](../design-questions.md): the questions that come up for features in this repo.
 
-Earlier decisions are recorded as [ADRs](../ADRs/README.md).
-
 ## Designs
 
 A design lives in a folder here, or with its package when the package will move, or has moved, to another repository.

@@ -6,8 +6,7 @@ by that goal. This guide explains the rules cspell imposes, what users do with a
 means for how you write one.
 
 > **Status:** every package uses the `IPlugin`/`IPluginBuilder` API described here, implemented in
-> `@internal/utils`. The decisions behind it are in
-> [`docs/ADRs/plugin-customization/`](../ADRs/plugin-customization/README.md).
+> `@internal/utils`.
 
 ## How cspell uses plugins and parsers
 

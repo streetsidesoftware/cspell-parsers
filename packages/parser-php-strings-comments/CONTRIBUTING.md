@@ -164,8 +164,7 @@ parser's default filter from `tags`, so the parser, `plugin`, and `recommended` 
 
 Every filter, a consumer's included, is compiled against the parser's unfiltered output and its `tags`, never
 on top of an earlier filter. That's what lets a consumer turn `code` or `html` back on. The filtering happens
-inside the parser before cspell sees the result, so it works with any cspell version. See the
-plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md`) for the design.
+inside the parser before cspell sees the result, so it works with any cspell version.
 
 ## Testing
 

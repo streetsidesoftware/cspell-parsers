@@ -33,7 +33,7 @@ folder, so it moves along with the package.
 The folder holds:
 
 - **`README.md`:** the design.
-- **`working-notes.md`:** what's left to do, open questions, and details tied to the code. See
+- **`working-notes.md`:** what's left to do, the approaches explored, open questions, and details tied to the code. See
   [Working notes](#working-notes).
 - **A file for a part** that can be read on its own, when the design gets long. The `README.md` links to it.
 
@@ -100,6 +100,10 @@ Working notes for [the design](./README.md). The code is the source of truth.
 
 - [ ] <What's left to design or build.>
 
+## Approaches
+
+- <An approach, and why it was or wasn't chosen.>
+
 ## Open questions
 
 - <A question to settle later, or a detail parked until its part comes up.>
@@ -139,6 +143,10 @@ compare them.
   description.
 - **Show each approach at its best.** An approach described only by its drawbacks isn't a real choice.
 - **Include one in the middle.** The best answer often lies between two extremes.
+- **Consider doing nothing, or not now.** Both are good outcomes. A feature that isn't built has nothing to maintain, and
+  waiting often shows what's really needed.
+- **Write the approaches down** in the working notes, with why each was or wasn't chosen. The design stays readable, and
+  reviewers and later sessions can see what the choice was made between.
 - **Check the facts first.** Try out how cspell or a library behaves when an option depends on it.
 
 ### 3. Agree on the outline
