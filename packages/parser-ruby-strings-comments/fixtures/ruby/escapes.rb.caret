@@ -67,6 +67,7 @@ parser: ruby-strings-comments
 =                               in    ner
 #                                        ^^^^^^^^^^^^^ string string.doubleQuote
 =                                         three   four
+^ holes = "one\ttwo #{single + "in\tner"} three\tfour #{hex}\nfive"
 #                                                           ^^^^^^ string string.doubleQuote
 =                                                           ␊five
 >
