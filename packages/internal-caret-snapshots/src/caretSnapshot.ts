@@ -19,7 +19,10 @@ export function caretSnapshot(parser: Pick<IParser, 'name' | 'parse'>, content: 
   const annotations = Array.from(parser.parse(content, name).parsedTexts, toAnnotation);
   // The sort is stable, so texts that start at the same place stay in the order the parser emits them.
   annotations.sort((a, b) => a.range[0] - b.range[0]);
-  return caret(content, annotations, { frontMatter: `source: ${name}\nparser: ${parser.name}` });
+  return caret(content, annotations, {
+    frontMatter: `source: ${name}\nparser: ${parser.name}`,
+    annotationsPerSourceLine: 3,
+  });
 }
 
 function toAnnotation(parsedText: ParsedText): Annotation {
