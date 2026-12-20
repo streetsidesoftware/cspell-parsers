@@ -62,7 +62,10 @@ and the `map`. These choices aren't in the language rules:
 - An octal or hex escape that isn't part of a valid character becomes U+FFFD, the replacement character.
 - A named escape, such as `\N{EM DASH}`, also becomes U+FFFD. Finding the character would take the Unicode name table.
 - An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
-- An unknown or malformed escape only loses its backslash.
+- An unknown letter, such as `\d`, only loses its backslash, as in GCC and Clang.
+- The standard rejects an escape that starts with `N`, `o`, `u`, `U` or `x` and isn't complete. With too few digits or
+  no closing brace, as in `\u12`, the escape becomes U+FFFD. When no digits or name follow, as in `C:\users`, only the
+  backslash does. See [What a parser sends for a string](../../docs/string-text.md).
 
 A backslash before a line break joins the two lines. Compilers do this before they read any escape, so in `"a\\` at
 the end of a line, the second backslash joins the lines. The scanner reads `\\` as an escaped backslash there.

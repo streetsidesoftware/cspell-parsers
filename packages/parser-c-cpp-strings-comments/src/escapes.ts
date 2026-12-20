@@ -1,25 +1,29 @@
 import type { DecodedPart } from '@internal/utils';
 
-/** The patterns of what can follow the backslash, in the order to try them. */
+/**
+ * The patterns of what can follow the backslash, in the order to try them.
+ *
+ * They also match an incomplete escape, such as `\u12` or `\x{41`.
+ */
 const ESCAPE_PATTERNS = [
   /[0-7]{1,3}/,
-  /o\{[0-7]+\}/,
+  /o\{[0-7]+\}?/,
   /x[0-9a-fA-F]+/,
-  /x\{[0-9a-fA-F]+\}/,
-  /u[0-9a-fA-F]{4}/,
-  /u\{[0-9a-fA-F]+\}/,
-  /U[0-9a-fA-F]{8}/,
+  /x\{[0-9a-fA-F]+\}?/,
+  /u[0-9a-fA-F]{1,4}/,
+  /u\{[0-9a-fA-F]+\}?/,
+  /U[0-9a-fA-F]{1,8}/,
   /N\{[A-Z0-9 -]+\}/,
   // A line splice. C++23 allows spaces before the line break, as GCC and Clang do.
   /[ \t\v\f]*\r?\n/,
-  // Any other character, which also covers malformed escapes such as `\xZ`.
-  /[^]/,
+  // Any other character, except the letters that have to start one of the escapes above.
+  /[^NoUux]/,
 ];
 
 /**
  * One escape sequence.
  *
- * The final `?` allows a backslash at the end of the content.
+ * The final `?` allows a backslash alone, as in `C:\users` or at the end of the content.
  */
 const ESCAPE_SEQUENCE = new RegExp(`(\\\\(?:${ESCAPE_PATTERNS.map((pattern) => pattern.source).join('|')})?)`);
 
@@ -46,6 +50,9 @@ const CONTROL_ESCAPES: ReadonlyMap<string, string> = new Map([
  * It isn't a letter, so it ends a word.
  */
 const REPLACEMENT_CHARACTER = '\ufffd';
+
+/** Matches an escape with too few digits, or without its closing brace. */
+const INCOMPLETE_ESCAPE = /^\\(?:u[0-9a-fA-F]{1,3}|U[0-9a-fA-F]{1,7}|[oux]\{[0-9a-fA-F]+)$/;
 
 /** Keeps a byte order mark, which is dropped by default. */
 const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
@@ -81,6 +88,7 @@ export function* decodeEscapes(content: string, isWide: boolean): Generator<Deco
 
 /** Returns the value of an octal or hex escape, or `undefined` for any other escape. */
 function parseCodeUnit(rawText: string): number | undefined {
+  if (INCOMPLETE_ESCAPE.test(rawText)) return undefined;
   const isOctal = /^\\(?:[0-7]|o\{)/.test(rawText);
   if (!isOctal && !/^\\x./.test(rawText)) return undefined;
   return parseInt(rawText.replace(/[\\ox{}]/g, ''), isOctal ? 8 : 16);
@@ -164,10 +172,12 @@ function isLineSplice(rawText: string): boolean {
 /**
  * Decodes one match of `ESCAPE_SEQUENCE`, other than an octal or hex escape.
  *
- * An unknown or malformed escape only loses its backslash.
+ * - An unknown letter only loses its backslash, as in GCC and Clang.
+ * - An escape that isn't valid C or C++ is replaced.
  */
 function decodeEscape(rawText: string): string {
   if (isLineSplice(rawText)) return '';
+  if (rawText === '\\' || INCOMPLETE_ESCAPE.test(rawText)) return REPLACEMENT_CHARACTER;
   const body = rawText.slice(1);
   if (body.length < 2) return CONTROL_ESCAPES.get(body) ?? body;
   // Finding the character of a named escape would take the Unicode name table.
