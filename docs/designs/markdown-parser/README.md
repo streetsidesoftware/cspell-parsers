@@ -77,7 +77,8 @@ The decisions this rests on:
 Text is split wherever the Markdown changes:
 
 - **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the tags say that "un" is
-  bold.
+  bold. The `**` isn't a piece of its own. It belongs to the part of the file that "un" came from, so the two pieces
+  touch.
 - **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted, and tagged as
   coming from an entity.
 - **At line breaks.** Checking the spelling doesn't need whole paragraphs.

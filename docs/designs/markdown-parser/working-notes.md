@@ -24,8 +24,6 @@ Tag names in the design and in these notes are placeholders.
 - What's the tag for text in bold or italics? `.bold` is part of it. What does a bold word in a heading or a link get?
 - What's the tag for a character that comes from an HTML entity? Is a backslash escape, such as `\*`, the same kind of
   thing?
-- Where does the formatting itself go, such as the `**`? It could be covered by the bold piece, or come out as pieces of
-  its own. The later step needs one or the other to see which pieces sit next to each other.
 - `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
