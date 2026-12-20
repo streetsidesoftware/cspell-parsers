@@ -9,7 +9,7 @@ source of truth.
 
 - [ ] Agree on the whole overview.
 - [ ] Work through each part, with its open questions below.
-- [ ] Decide on the three licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
+- [ ] Decide on the two licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Build the new tag filter next to the current one in `@internal/utils`.
 - [ ] Build the parser package or packages.
 - [ ] Put the design in the order of [the guide](../../feature-design.md), which starts with "What", once the tags are
@@ -30,7 +30,6 @@ Tag names in the design and in these notes are placeholders.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
-- Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
 ### Filtering and defaults
@@ -182,8 +181,8 @@ to the file, and ships the wasm in our own package.
 - The wasm build goes one position too far when a fragment ends in the middle of an emoji.
 - A reference link in an image's alt text, as in `![the [guide][1]](address)`, can't be mapped exactly. A mistake in it is
   reported on the whole image.
-- Three licenses in the wasm aren't covered by `docs/dependency-licenses.md` yet: Zlib, Unicode-3.0, and a choice between
-  Boost and Apache-2.0 with the LLVM exception.
+- Two licenses in the wasm aren't covered by `docs/dependency-licenses.md` yet: Zlib, and a choice between Boost and
+  Apache-2.0 with the LLVM exception. A third one, Unicode-3.0, is fine when its notice is in `licenses/`.
 - It gives the cleaned-up text and its position, but no map between the two. Link addresses, link titles, and image alt
   text have no positions of their own.
 

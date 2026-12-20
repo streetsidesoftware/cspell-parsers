@@ -318,6 +318,9 @@ HTML.
 - **For anything else, the parser follows Markdown's own structure.** If Markdown sees one block, it's passed on as one
   block. If Markdown sees separate pieces, they stay separate.
 
+An HTML comment is tagged `comment.block`, like a block comment in the other parsers. It's the same kind of thing, a
+note for whoever reads the file. Its text comes without the `<!--` and `-->`.
+
 ## Filtering
 
 What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The current tag
