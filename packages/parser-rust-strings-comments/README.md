@@ -118,6 +118,20 @@ style. A nested block comment, such as `/* outer /* inner */ still outer */`, is
 
 <!--- Tested by src/parsers.test.ts: "treats "/* /* nested */ still open */" as ONE comment, not two" --->
 
+### Escapes in strings
+
+Escapes in plain, byte, and C strings are decoded before the text is spell checked:
+
+- `"caf\u{e9}"` is checked as `café`.
+- A backslash at the end of a line joins the text to the next line, without its indentation.
+- Bytes written as `\xXX` are read as UTF-8, so `b"caf\xc3\xa9"` is also checked as `café`. A byte that isn't part of a
+  valid character separates words.
+- A broken escape, such as `\x4` or the `\` in `"C:\users"`, separates words. The text around it is checked as usual.
+
+Raw strings have no escapes, so their text is checked as it's written.
+
+<!--- Tested by src/parsers.test.ts: "decodes $literal: $comment" --->
+
 ### The `code` tag
 
 By default, keywords, identifiers, and everything else tagged `code` aren't spell checked. To check them too:
