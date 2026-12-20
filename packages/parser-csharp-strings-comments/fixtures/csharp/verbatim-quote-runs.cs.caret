@@ -1,0 +1,57 @@
+---
+source: verbatim-quote-runs.cs
+parser: csharp-strings-comments
+---
+> public class VerbatimQuoteRuns
+> {
+>     // After "@", only the first quote opens the string. Each following pair is an escaped quote.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string leading = @"""Hello"" she said"; string afterLeading = "first"; // after leading
+#                      --^^^^^^^^^^^^^^^^^^- string string.verbatim
+#                                                                   -^^^^^- string string.doubleQuote
+#                                                                            ---^^^^^^^^^^^^^ comment comment.line
+>
+>     string dollarAt = $@"""{name}"" said"; string afterDollarAt = "second"; // after dollar-at
+#                          ^^ string string.verbatim string.interpolated
+#                                  ^^^^^^^ string string.verbatim string.interpolated
+#                                                                   -^^^^^^- string string.doubleQuote
+#                                                                             ---^^^^^^^^^^^^^^^ comment comment.line
+>
+>     string atDollar = @$"""{name}"" said"; string afterAtDollar = "third"; // after at-dollar
+#                          ^^ string string.verbatim string.interpolated
+#                                  ^^^^^^^ string string.verbatim string.interpolated
+#                                                                   -^^^^^- string string.doubleQuote
+#                                                                            ---^^^^^^^^^^^^^^^ comment comment.line
+>
+>     string twoPairs = @"""""twice"""""; string afterTwoPairs = "fourth"; // after two pairs
+#                       --^^^^^^^^^^^^^- string string.verbatim
+#                                                                -^^^^^^- string string.doubleQuote
+#                                                                          ---^^^^^^^^^^^^^^^ comment comment.line
+>
+>     string empty = @""; string afterEmpty = "fifth"; // after empty
+#                    --- string string.verbatim
+#                                             -^^^^^- string string.doubleQuote
+#                                                      ---^^^^^^^^^^^ comment comment.line
+>
+>     string oneQuote = @""""; string afterOneQuote = "sixth"; // after one quote
+#                       --^^- string string.verbatim
+#                                                     -^^^^^- string string.doubleQuote
+#                                                              ---^^^^^^^^^^^^^^^ comment comment.line
+>
+>     string interpolatedQuote = $@""""; string afterInterpolatedQuote = "seventh"; // after interpolated quote
+#                                   ^^ string string.verbatim string.interpolated
+#                                                                        -^^^^^^^- string string.doubleQuote
+#                                                                                   ---^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>
+>     // Without "@", three or more quotes still open a raw string.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string raw = """say "hello" now"""; string afterRaw = "eighth"; // after raw
+#                  ---^^^^^^^^^^^^^^^--- string string.raw
+#                                                           -^^^^^^- string string.doubleQuote
+#                                                                     ---^^^^^^^^^ comment comment.line
+>
+>     string interpolatedRaw = $"""say "{name}" now"""; string afterInterpolatedRaw = "ninth"; // after interpolated raw
+#                              ----^^^^^^^^^^^^^^^^--- string string.raw string.interpolated
+#                                                                                     -^^^^^- string string.doubleQuote
+#                                                                                              ---^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> }
