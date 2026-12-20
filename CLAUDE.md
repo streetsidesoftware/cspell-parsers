@@ -43,6 +43,10 @@ or to keep data normalized. A convenience method is built from the explicit step
 step that touches something the user didn't name. Where that leaves overlap, rely on order (for example, the
 last parser wins) rather than changing other entries.
 
+A string's `text` is the result of the string, what the program holds or shows when it runs, not the format its
+language needs to express it. Decode escapes by the language's own rules. The text must always be valid Unicode:
+use U+FFFD for anything that isn't a valid character. See `docs/string-text.md`.
+
 ## Designing a feature
 
 A feature with more than one reasonable answer is worth designing first, in a design document.
@@ -52,10 +56,6 @@ work one out with the user.
 When you write code for a feature that has a design, don't edit the design along the way: small edits made to fit the
 code make it hard to read as a whole. List what you find in its working notes instead. If a finding goes against a
 decision, raise it with the user right away, before more code depends on it.
-
-A string's `text` is the result of the string, what the program holds or shows when it runs, not the format its
-language needs to express it. Decode escapes by the language's own rules. The text must always be valid Unicode:
-use U+FFFD for anything that isn't a valid character. See `docs/string-text.md`.
 
 ## Code style
 
