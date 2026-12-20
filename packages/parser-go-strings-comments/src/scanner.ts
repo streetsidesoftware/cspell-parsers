@@ -141,7 +141,7 @@ function stripQuotes(
   ]);
 }
 
-/** The content of a raw string, which has no escapes. */
+/** Keeps the content of a raw string as one part, because it has no escapes. */
 function keepAsWritten(content: string): DecodedPart[] {
   return [{ rawText: content, text: content }];
 }
