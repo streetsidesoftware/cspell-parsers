@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.2](https://github.com/streetsidesoftware/cspell-parsers/compare/cspell-parsers@1.3.1...cspell-parsers@1.3.2) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* keep the backslashes of String.raw templates in TypeScript and JavaScript ([#307](https://github.com/streetsidesoftware/cspell-parsers/issues/307)) ([a633afb](https://github.com/streetsidesoftware/cspell-parsers/commit/a633afb10d61a046a200a7fe3c802881b5f0668c))
+* **parser-c-cpp-strings-comments:** decode escape sequences in strings ([#324](https://github.com/streetsidesoftware/cspell-parsers/issues/324)) ([3c6a83c](https://github.com/streetsidesoftware/cspell-parsers/commit/3c6a83c736d4e13c46e9213f05e294d220138ee0))
+* **parser-csharp-strings-comments:** end verbatim strings that start with an escaped quote ([#321](https://github.com/streetsidesoftware/cspell-parsers/issues/321)) ([aca31f7](https://github.com/streetsidesoftware/cspell-parsers/commit/aca31f78b138992ce57ee61e2d863c30dbc3e987))
+* **parser-python-strings-comments:** don't read a # in an f-string format spec as a comment ([#323](https://github.com/streetsidesoftware/cspell-parsers/issues/323)) ([a46fa7b](https://github.com/streetsidesoftware/cspell-parsers/commit/a46fa7b7483f40c3038641518562674d94a8d2d3))
+* **parser-typescript-strings-comments:** decode escape sequences in strings ([#298](https://github.com/streetsidesoftware/cspell-parsers/issues/298)) ([ad566aa](https://github.com/streetsidesoftware/cspell-parsers/commit/ad566aa405f52f0ce003e7781cdd555e7a7589f2))
+
 ## [1.3.1](https://github.com/streetsidesoftware/cspell-parsers/compare/cspell-parsers@1.3.0...cspell-parsers@1.3.1) (2026-10-01)
 
 

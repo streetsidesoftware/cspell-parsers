@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-strings-comments@1.1.1...@cspell/parser-strings-comments@1.1.2) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @cspell/parser-c-cpp-strings-comments bumped to 1.1.2
+    * @cspell/parser-csharp-strings-comments bumped to 1.1.2
+    * @cspell/parser-python-strings-comments bumped to 1.1.2
+    * @cspell/parser-typescript-strings-comments bumped to 1.1.2
+
 ## [1.1.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-strings-comments@1.1.0...@cspell/parser-strings-comments@1.1.1) (2026-10-01)
 
 

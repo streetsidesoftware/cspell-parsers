@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript@1.3.1...@cspell/parser-typescript@1.3.2) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @cspell/parser-typescript-tree-sitter-wasm bumped to 1.1.1
+
 ## [1.3.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript@1.3.0...@cspell/parser-typescript@1.3.1) (2026-10-01)
 
 

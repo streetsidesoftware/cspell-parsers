@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-c-cpp-strings-comments@1.1.1...@cspell/parser-c-cpp-strings-comments@1.1.2) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* **parser-c-cpp-strings-comments:** decode escape sequences in strings ([#324](https://github.com/streetsidesoftware/cspell-parsers/issues/324)) ([3c6a83c](https://github.com/streetsidesoftware/cspell-parsers/commit/3c6a83c736d4e13c46e9213f05e294d220138ee0))
+
 ## [1.1.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-c-cpp-strings-comments@1.1.0...@cspell/parser-c-cpp-strings-comments@1.1.1) (2026-10-01)
 
 

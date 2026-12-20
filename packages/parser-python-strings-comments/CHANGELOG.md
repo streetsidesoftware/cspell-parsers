@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-python-strings-comments@1.1.1...@cspell/parser-python-strings-comments@1.1.2) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* **parser-python-strings-comments:** don't read a # in an f-string format spec as a comment ([#323](https://github.com/streetsidesoftware/cspell-parsers/issues/323)) ([a46fa7b](https://github.com/streetsidesoftware/cspell-parsers/commit/a46fa7b7483f40c3038641518562674d94a8d2d3))
+
 ## [1.1.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-python-strings-comments@1.1.0...@cspell/parser-python-strings-comments@1.1.1) (2026-10-01)
 
 
