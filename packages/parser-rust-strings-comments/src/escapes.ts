@@ -10,7 +10,7 @@ const LINE_BREAK = String.raw`\\\r?\n[ \t\r\n]*`;
 const COMMON = String.raw`\\[nrt0\\'"]|\\x[0-7][0-9a-fA-F]|${LINE_BREAK}`;
 const UNICODE = String.raw`\\u\{(?:[0-9a-fA-F]_*){1,6}\}`;
 
-/** The escape of a byte that isn't ASCII, so it's part of a longer UTF-8 sequence. */
+/** The escape of a byte that isn't ASCII. */
 const HIGH_BYTE = String.raw`\\x[89a-fA-F][0-9a-fA-F]`;
 
 /** Neighboring high bytes. An escaped line break between them adds nothing to the string. */
@@ -69,7 +69,11 @@ function decodeHighBytes(run: string): DecodedPart[] {
   return parts;
 }
 
-/** Gets the length of the UTF-8 sequence that starts with a high byte. */
+/**
+ * Gets the length of the UTF-8 sequence that a high byte starts.
+ *
+ * A byte that can't start one gets a length too. The decoder rejects it.
+ */
 function sequenceLength(firstByte: number): number {
   if (firstByte >= 0xf0) return 4;
   if (firstByte >= 0xe0) return 3;
