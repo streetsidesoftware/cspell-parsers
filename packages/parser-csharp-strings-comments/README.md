@@ -114,15 +114,29 @@ it needs.
 A string can have two string tags. A `$@"..."` or `@$"..."` string is tagged both `string.verbatim` and
 `string.interpolated`. An interpolated raw string is tagged both `string.raw` and `string.interpolated`.
 
-<!--- Tested by src/parsers.test.ts: "splits a combined $@ verbatim-interpolated string, keeping doubled quotes literal" --->
+<!--- Tested by src/parsers.test.ts: "splits a combined $@ verbatim-interpolated string, decoding doubled quotes" --->
 <!--- Tested by src/parsers.test.ts: "treats $@ and @$ prefixes identically" --->
 
 In an interpolated string, the code in each `{...}` hole is scanned like any other code, so a string or comment
-inside it is checked and tagged as usual. Doubled braces, `{{` and `}}`, are literal braces.
+inside it is checked and tagged as usual.
 
 <!--- Tested by src/parsers.test.ts: "recurses into a {...} hole to find the nested string literals in a ternary's branches" --->
 <!--- Tested by src/parsers.test.ts: "recognizes a comment nested inside an interpolation hole" --->
-<!--- Tested by src/parsers.test.ts: "keeps doubled {{ and }} as literal braces, not the start of a hole" --->
+
+Strings are checked as your program sees them, with their escapes decoded:
+
+- `"caf\u00e9"` is checked as `café`.
+- `@"say ""hello"""` is checked as `say "hello"`.
+- `$"Use {{braces}}"` is checked as `Use {braces}`.
+
+<!--- Tested by src/parsers.test.ts: "decodes %s in a regular and an interpolated string" --->
+<!--- Tested by src/parsers.test.ts: "decodes a verbatim string's doubled "" to one quote" --->
+<!--- Tested by src/parsers.test.ts: "decodes doubled {{ and }} to literal braces, not the start of a hole" --->
+
+Raw strings have no escapes, so they're checked as written. So is a malformed escape, such as `\q`.
+
+<!--- Tested by src/parsers.test.ts: "keeps backslashes in verbatim and raw strings" --->
+<!--- Tested by src/parsers.test.ts: "keeps the malformed %j as written" --->
 
 ### The `code` tag
 

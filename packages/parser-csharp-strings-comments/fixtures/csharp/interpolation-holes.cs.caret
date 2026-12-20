@@ -28,6 +28,7 @@ parser: csharp-strings-comments
 #          ^^^^^^^^^^^^^^^^ string string.interpolated
 >         var braces = $"Use {{braces}} around {visitor}.";
 #                        ^^^^^^^^^^^^^^^^^^^^^^ string string.interpolated
+=                        Use {braces} around
 #                                                       ^ string string.interpolated
 >         return summary + withComment;
 @@ 2 lines @@
