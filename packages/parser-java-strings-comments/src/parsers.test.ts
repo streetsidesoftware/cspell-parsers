@@ -85,12 +85,12 @@ describe('java-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote inside a char literal as staying inside it', () => {
-      const str = byText(parsedTexts, "\\'");
+      const str = byText(parsedTexts, "'");
       expect(str?.tags).toEqual({ string: true, 'string.singleQuote': true });
     });
 
     it('treats a backslash-escaped double quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
@@ -233,6 +233,55 @@ describe('java-strings-comments parser', () => {
       const str = parsedTexts.find((p) => p.tags?.string);
       expectRangeMatchesRawText(str, content);
       expect(str?.tags).toEqual({ string: true, 'string.textBlock': true });
+    });
+  });
+
+  describe('escapes', () => {
+    /** Parses a snippet that holds a single literal. */
+    function parseLiteral(literal: string): ParsedText {
+      const [parsed, ...rest] = parser.parse(literal, 'File.java').parsedTexts;
+      if (!parsed) throw new Error('Expected a literal');
+      expect(rest).toEqual([]);
+      expect(parsed.rawText).toBe(literal);
+      expect(parsed.range).toEqual([0, literal.length]);
+      const map = parsed.map ?? [];
+      const sum = (offset: number) => map.filter((_, i) => i % 2 === offset).reduce((a, b) => a + b, 0);
+      expect([sum(0), sum(1)]).toEqual([literal.length, parsed.text.length]);
+      return parsed;
+    }
+
+    it.each`
+      literal                       | expected            | comment
+      ${String.raw`"\b\t\n\f\r"`}   | ${'\b\t\n\f\r'}     | ${'control characters'}
+      ${String.raw`"a\sb"`}         | ${'a b'}            | ${'a space'}
+      ${String.raw`"\"\'\\"`}       | ${'"\'\\'}          | ${'quotes and a backslash'}
+      ${String.raw`"\0\60\101"`}    | ${'\u{0}0A'}        | ${'one to three octal digits'}
+      ${String.raw`"\110ello"`} | ${'Hello'} | ${'an octal escape at the start of a word'}
+      ${String.raw`"\377\400\78"`}  | ${'\u00ff 0\u00078'} | ${'octal escapes end at \\377'}
+      ${String.raw`"\u00e9\uuu00E9"`} | ${'\u00e9\u00e9'} | ${'one or more "u"'}
+      ${String.raw`"\ud83d\ude00"`} | ${'\u{1f600}'}      | ${'a surrogate pair'}
+      ${String.raw`"\\u00e9"`}      | ${'\\u00e9'}        | ${'not a Unicode escape after an escaped backslash'}
+      ${String.raw`"\\\u00e9"`}     | ${'\\\u00e9'}       | ${'a Unicode escape after an escaped backslash'}
+      ${String.raw`"\u005cn"`}      | ${'\n'}             | ${'a Unicode backslash that starts an escape'}
+      ${String.raw`'\u005c''`}      | ${"'"}              | ${'a Unicode backslash that escapes the quote'}
+      ${String.raw`"\u005c\u005c"`} | ${'\\'}             | ${'a Unicode backslash that escapes another'}
+      ${String.raw`"\u005cu005a"`}  | ${'\\u005a'}        | ${'a Unicode backslash cannot start a Unicode escape'}
+      ${String.raw`"\q \u12 \u"`}   | ${'\\q \\u12 \\u'}  | ${'malformed escapes are kept'}
+      ${'"a\\\nb"'}                 | ${'a\\\nb'}         | ${'a backslash before a line break is malformed in a string'}
+      ${'"""\na\\\nb"""'}           | ${'\nab'}           | ${'an LF line continuation'}
+      ${'"""\r\na\\\r\nb"""'}       | ${'\r\nab'}         | ${'a CRLF line continuation'}
+      ${'"""\na\\\rb"""'}           | ${'\nab'}           | ${'a CR line continuation'}
+      ${'"""\na \\""" b\\n"""'}     | ${'\na """ b\n'}    | ${'escaped quotes in a text block'}
+      ${'"abc\\'}                   | ${'abc\\'}          | ${'a backslash at the end of the file'}
+      ${'"abc\\u005c'}              | ${'abc\\'}          | ${'a Unicode backslash at the end of the file'}
+      ${'"""\nabc\\'}               | ${'\nabc\\'}        | ${'a backslash at the end of a file in a text block'}
+      ${'"abc\\"'}                  | ${'abc"'}           | ${'an unterminated string that ends in an escaped quote'}
+    `('decodes $literal: $comment', ({ literal, expected }) => {
+      expect(parseLiteral(literal).text).toBe(expected);
+    });
+
+    it('maps the decoded text back to the source', () => {
+      expect(parseLiteral(String.raw`"caf\u00e9 visit"`).map).toEqual([1, 0, 3, 3, 6, 1, 6, 6, 1, 0]);
     });
   });
 
