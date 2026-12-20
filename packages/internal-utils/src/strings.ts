@@ -59,8 +59,10 @@ export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
   const map: SourceMap = [];
   let text = '';
   for (const part of parts) {
-    // A `0, 0` pair would mark the next segment as one that can't be split.
+    // An empty part would add a `0, 0` pair by accident.
     if (!part.rawText && !part.text) continue;
+    // A `0, 0` pair marks the next segment as one that can't be split, even when both lengths are equal.
+    if (part.rawText !== part.text) map.push(0, 0);
     map.push(part.rawText.length, part.text.length);
     text += part.text;
   }
