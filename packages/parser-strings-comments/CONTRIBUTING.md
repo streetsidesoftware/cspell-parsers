@@ -23,8 +23,7 @@ To bundle a new language package:
 ## `customizePlugin`
 
 `customizePlugin(options?)` is a thin wrapper around `customizePluginWith`, the same as in every language package.
-To change one language only, use `filterTagsForFileType` on the result. See
-`docs/ADRs/plugin-customization/0008-customize-plugin-wrapper.md`.
+To change one language only, use `filterTagsForFileType` on the result.
 
 ## Testing
 

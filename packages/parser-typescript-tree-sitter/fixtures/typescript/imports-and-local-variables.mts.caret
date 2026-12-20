@@ -40,5 +40,6 @@ parser: typescript
 #          ^^^^^^^^ identifier identifier.variable
 #                          ^^^^ identifier identifier.variable
 #                                  ^^^^^^ identifier identifier.property
+^   return prettier.format(code, { parser: 'typescript' });
 #                                          -^^^^^^^^^^- string string.singleQuote
 > };

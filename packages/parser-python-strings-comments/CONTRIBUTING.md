@@ -15,11 +15,24 @@ numbers) as a `code` segment. `code` is `false` in `tags`, so the default filter
 
 ### `scanCode`'s recursion for f-string holes
 
-`scanCode(end, stopAtUnmatchedBrace)` is called recursively (`stopAtUnmatchedBrace: true`) to scan an
-f-string's `{...}` interpolation hole, whose end isn't known up front - only "the matching `}`" (tracked via
-its own brace-depth counter). Because it's the same function used for ordinary code, nested constructs
-(`f"{d['key']}"`, or a format spec's own nested replacement field `f"{value:{width}}"`) are handled with no
-separate expression scanner to keep in sync.
+`scanCode(fStringDelimiter)` is called recursively, with the enclosing f-string's delimiter, to scan an f-string's `{...}`
+interpolation hole. The hole's end isn't known up front, only "the matching `}`", which is tracked with a
+brace-depth counter. Because it's the same function used for ordinary code, nested constructs such as
+`f"{d['key']}"` are handled with no separate expression scanner to keep in sync.
+
+### Format specs aren't code
+
+A `:` outside any bracket or nested string ends the hole's expression and starts its format spec, as in Python's
+own tokenizer. That includes the `:` of `:=` and of a lambda without parentheses. `scanFormatSpec` scans the spec:
+
+- The spec's text is literal, so the `#` in `f"{value:#x}"` isn't a comment.
+- A nested replacement field, as in `f"{value:{width}}"`, is scanned as a hole of its own.
+- Doubled braces aren't escapes in a spec: the `}}` above closes both holes.
+- The f-string's closing quote ends an unterminated spec.
+- A line break ends the spec, unless it is escaped or the f-string is triple-quoted. The rest of the hole is
+  scanned as code, so an f-string that's still being typed doesn't hide the strings and comments after it.
+
+The spec gets the `code` tag, like the rest of the hole.
 
 ### Prefix detection and its word-boundary check
 
@@ -63,7 +76,7 @@ skipped two at a time without being collapsed in the emitted fragment - normaliz
 the segment away from a direct `content` slice, for no spell-checking benefit (a doubled brace isn't a word
 cspell would ever flag).
 
-`scanString` computes `delimLen` (1 or 3) once and passes it to both body scanners, so the triple-vs-single
+`scanString` computes the `delimiter` (1 or 3 quotes) once and passes it to both body scanners, so the triple-vs-single
 and f-string-vs-plain distinctions are fully orthogonal.
 
 ## Tags
@@ -82,8 +95,7 @@ each tag means to a consumer.
 default filter from `tags`. Every filter, a consumer's included, is compiled against the parser's unfiltered
 output and its `tags`, never on top of an earlier filter. The filtering happens inside the parser before
 cspell sees the result, so it works with any cspell version, including one too old to filter `ParsedText.tags`
-itself. See the plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md`) for the
-design.
+itself.
 
 ## Known limitation: no docstring detection
 
@@ -98,9 +110,9 @@ tag regardless of position - see `parsers.test.ts`'s docstring test and `README.
 - `parsers.test.ts` reads fixtures from `fixtures/python/` rather than embedding source inline for most cases - real
   Python source is easier to read than an escaped string literal. `fixtures/` is excluded from
   `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) since a fixture's exact bytes (quote style, spacing, a missing
-  closing delimiter) are often what's being asserted on. Two EOF-specific edge cases (an unterminated
-  single-quoted string, and a literal ending in a trailing lone backslash) use inline `content` strings
-  instead, since a fixture file can only have one thing at the true end of the file.
+  closing delimiter) are often what's being asserted on. Malformed input, such as an unterminated string
+  or format spec, mostly uses inline `content` strings instead, since it changes how the rest of a fixture is
+  read.
 - `samples/` is a real end-to-end check via `pnpm run test:cspell` (`cspell .` from the package root).
   `samples/customize` proves the `customizePlugin` tag filter does something real (a genuine misspelling in a
   segment the filter excludes). Check it both ways: run cspell with the sample's config and with

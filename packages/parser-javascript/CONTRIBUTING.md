@@ -7,8 +7,7 @@ the repo root `CONTRIBUTING.md` for the general shape (`plugin.ts`/`index.ts`/`r
 ## It's a thin alias, not a second implementation
 
 `src/plugin.ts` has no parsing logic of its own. Its plugin holds `@cspell/parser-typescript`'s `javascript`
-and `javascriptreact` parsers, the same objects under the same names
-(`docs/ADRs/typescript-parser-split/0004-parser-javascript.md`). Loading both plugins is harmless, since the
+and `javascriptreact` parsers, the same objects under the same names. Loading both plugins is harmless, since the
 parsers with those names are identical. Both parsers use the JavaScript grammar, which also reads JSX in a
 `.js` file.
 
