@@ -9,7 +9,7 @@ const ASCII = 'x[0-7][0-9a-fA-F]';
 const BYTE = 'x[0-9a-fA-F]{2}';
 const UNICODE = String.raw`u\{(?:[0-9a-fA-F]_*){1,6}\}`;
 
-/** Matches one valid escape. See https://doc.rust-lang.org/reference/tokens.html. */
+/** Matches one well-formed escape. See https://doc.rust-lang.org/reference/tokens.html. */
 const ESCAPES: Record<StringKind, RegExp> = {
   plain: new RegExp(String.raw`(\\(?:${COMMON}|${ASCII}|${UNICODE}))`),
   byte: new RegExp(String.raw`(\\(?:${COMMON}|${BYTE}))`),
@@ -30,7 +30,11 @@ export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] 
     .map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText }));
 }
 
-/** Decodes one valid escape. */
+/**
+ * Decodes one well-formed escape.
+ *
+ * A `\u{...}` that isn't a character, such as a surrogate, stays as it's written.
+ */
 function decodeEscape(escape: string): string {
   const c = escape[1];
   switch (c) {

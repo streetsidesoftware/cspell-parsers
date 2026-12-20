@@ -3,13 +3,14 @@ import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@i
 
 import type { StringKind } from './escapes.ts';
 import { decodeEscapes } from './escapes.ts';
+import type { Tags } from './tags.ts';
 import { TAGS } from './tags.ts';
 
-const STRING_TAGS = {
+const STRING_TAGS: Readonly<Record<StringKind, Tags>> = {
   plain: TAGS.STRING,
   byte: TAGS.STRING_BYTE,
   c: TAGS.STRING_C,
-} as const satisfies Record<StringKind, unknown>;
+};
 
 /**
  * Strips a line comment's marker and one following space, if present. Takes the marker's length explicitly
@@ -63,13 +64,6 @@ function skipEscape(content: string, i: number): number {
 
 function isIdentChar(ch: string | undefined): boolean {
   return !!ch && /[A-Za-z0-9_]/.test(ch);
-}
-
-/** The kind of a string that isn't raw, from its first character: a prefix or the opening quote. */
-function stringKind(firstChar: string): StringKind {
-  if (firstChar === 'b') return 'byte';
-  if (firstChar === 'c') return 'c';
-  return 'plain';
 }
 
 /**
@@ -191,9 +185,9 @@ export class Scanner {
   }
 
   /**
-   * A plain `"..."`, `b"..."` byte, or `c"..."` C string (`CStr` literal, stable since Rust 1.77), with
-   * its escapes decoded. `literalStart` is the segment's start: the `"` itself, or the
-   * `b`/`c` prefix before it.
+   * Scans a plain `"..."`, byte `b"..."` or C `c"..."` string, and decodes its escapes.
+   *
+   * `literalStart` is where the string starts: its prefix, or its opening quote when it has none.
    */
   private scanQuotedString(literalStart: number): ParsedText {
     const { content } = this;
@@ -269,4 +263,15 @@ export class Scanner {
     const tags = isByte ? TAGS.STRING_BYTE_RAW : isC ? TAGS.STRING_C_RAW : TAGS.STRING_RAW;
     return { text, rawText, map, range: [start, end], tags };
   }
+}
+
+/**
+ * Gets the kind of a string that isn't raw.
+ *
+ * `firstChar` is the string's prefix, or its opening quote when it has none.
+ */
+function stringKind(firstChar: string): StringKind {
+  if (firstChar === 'b') return 'byte';
+  if (firstChar === 'c') return 'c';
+  return 'plain';
 }

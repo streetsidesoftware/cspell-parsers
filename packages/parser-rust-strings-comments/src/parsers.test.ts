@@ -262,6 +262,8 @@ describe('rust-strings-comments parser', () => {
       ${'"when\\\n\u00a0ever"'}              | ${'when\u00a0ever'}                  | ${'other whitespace stays'}
       ${'"when\\ \never"'}                   | ${'when\\ \never'}                   | ${'a space before the line break'}
       ${String.raw`r"a\n\x41"`}              | ${String.raw`a\n\x41`}               | ${'raw string'}
+      ${String.raw`"\u{0000041}"`}           | ${String.raw`\u{0000041}`}           | ${'seven digits'}
+      ${String.raw`"\u{df_ff}"`}             | ${String.raw`\u{df_ff}`}             | ${'the last surrogate'}
     `('decodes $literal: $comment', ({ literal, expected }) => {
       expect(parseString(literal).text).toBe(expected);
     });
@@ -274,13 +276,13 @@ describe('rust-strings-comments parser', () => {
     it('keeps every range and map within the content for any truncated fixture', () => {
       const content = readFixture('escapes.rs');
       for (let end = 0; end <= content.length; end++) {
-        for (const { range, rawText, text, map = [] } of parse(content.slice(0, end), 'file.rs').parsedTexts) {
+        for (const { range, rawText, text, tags, map = [] } of parse(content.slice(0, end), 'file.rs').parsedTexts) {
           expect(range[1]).toBeLessThanOrEqual(end);
           expect(content.slice(...range)).toBe(rawText ?? text);
-          // A comment's map doesn't cover its whole text.
-          if (!rawText?.includes('"') || rawText.startsWith('/')) continue;
+          // Only a string's map covers its whole text.
+          if (!tags?.string) continue;
           const sum = (offset: number) => map.reduce((total, n, i) => (i % 2 === offset ? total + n : total), 0);
-          expect([sum(0), sum(1)]).toEqual([rawText.length, text.length]);
+          expect([sum(0), sum(1)]).toEqual([rawText?.length, text.length]);
         }
       }
     });
