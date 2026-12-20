@@ -1,6 +1,6 @@
 # Glossary
 
-Terminology introduced or clarified while designing features with the `feature-adr` skill. Alphabetical.
+Terminology introduced or clarified while designing features. Alphabetical.
 
 ## `code` tag
 
