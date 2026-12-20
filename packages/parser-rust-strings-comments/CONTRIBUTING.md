@@ -164,14 +164,16 @@ its `map`. The escapes follow the [Rust Reference](https://doc.rust-lang.org/ref
 | `\u{...}`                          | yes           | no            | yes           |
 | backslash and line break           | yes           | yes           | yes           |
 
-Some choices the Reference leaves to us:
+The text follows [What a parser sends for a string](../../docs/string-text.md). In Rust, that means:
+
+- **Bytes are decoded together, as UTF-8**, in both byte strings and C strings. An escaped line break between two bytes
+  adds nothing to the string, so they still count as neighbors.
+- **An invalid byte becomes U+FFFD**, the replacement character. Each invalid byte gets its own.
+
+Rust rejects these, so what to do with them is our choice:
 
 - **Malformed escapes stay as they're written**, backslash included. Rust gives them no meaning to decode.
-- **Bytes are decoded as UTF-8.** Rust gives neither byte strings nor C strings an encoding, but text in them is
-  nearly always UTF-8. Neighboring bytes are decoded together, even across an escaped line break.
-- **An invalid byte becomes U+FFFD**, the replacement character, so it can't join the text around it into a false
-  word. Each invalid byte gets its own.
-- **NUL in a C string is decoded**, although Rust rejects it. It can't affect a word, so it needs no rule of its own.
+- **NUL in a C string is decoded.** It can't affect a word, so it needs no rule of its own.
 
 Raw strings skip all of this: a backslash inside one is just a literal character.
 
