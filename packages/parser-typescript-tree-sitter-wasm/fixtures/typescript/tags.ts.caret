@@ -25,6 +25,7 @@ parser: typescript
 #       ^^^ identifier identifier.variable
 #              ^^^ string string.templateLiteral
 #                   ^^^^^^^^ identifier identifier.variable
+^ const msg = `hi ${userName} bye`;
 #                            ^^^^ string string.templateLiteral
 > const total = 42;
 #       ^^^^^ identifier identifier.variable
