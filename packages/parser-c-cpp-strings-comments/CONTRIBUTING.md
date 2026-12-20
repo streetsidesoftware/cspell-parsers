@@ -48,13 +48,13 @@ found in the parsed text back to the right place in the source file - getting th
 
 ### Escape handling
 
-`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone backslash at
-the end of the file doesn't push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s "unterminated
-literals ending in a trailing lone backslash" tests.
+The function `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
+backslash at the end of the file doesn't push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s
+"unterminated literals ending in a trailing lone backslash" tests.
 
-The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a `map` back to the source.
-`src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text and
-the `map`. These choices aren't in the language rules:
+The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a `map` back to the source. The code in
+`src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text
+and the `map`. These choices aren't in the language rules:
 
 - An octal or hex escape of 0x80 or more becomes U+FFFD, the replacement character. It's often one byte of a UTF-8
   character, so it isn't a letter on its own. The encoding prefix (`u8`, `u`, `U`, `L`) isn't looked at, so this also
@@ -63,14 +63,14 @@ the `map`. These choices aren't in the language rules:
 - An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
 - An unknown or malformed escape only loses its backslash.
 
-A backslash before a line break joins the two lines. Compilers do this before they read any escape, so in `"a\\` at the
-end of a line, the second backslash joins the lines. The scanner reads `\\` as an escaped backslash there.
+A backslash before a line break joins the two lines. Compilers do this before they read any escape, so in `"a\\` at
+the end of a line, the second backslash joins the lines. The scanner reads `\\` as an escaped backslash there.
 
 Two kinds of text are emitted as they are:
 
 - Raw strings, which have no escapes.
-- The file name of `#include`, `#import`, `#embed`, `__has_include`, and a C++20 `import`, as in `#include "dir\new.h"`. `isFileNameQuote`
-  finds them.
+- The file name of `#include`, `#import`, `#embed`, `__has_include`, and a C++20 `import`, as in
+  `#include "dir\new.h"`. The function `isFileNameQuote` finds them.
 
 ## Tags
 
