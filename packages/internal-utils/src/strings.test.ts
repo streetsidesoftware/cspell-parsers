@@ -116,8 +116,32 @@ describe('joinDecodedParts', () => {
     expect(joinDecodedParts([{ rawText: '\\U0001F600', text: '😀' }])).toEqual({ text: '😀', map: [10, 2] });
   });
 
-  it('leaves parts without source text out of the map', () => {
-    expect(joinDecodedParts([{ rawText: '', text: '' }])).toEqual({ text: '', map: [] });
+  it('marks a part that decodes to different text of the same length', () => {
+    const parts = [
+      { rawText: 'a', text: 'a' },
+      { rawText: '&#233;', text: '\\u00e9' },
+      { rawText: 'b', text: 'b' },
+    ];
+    expect(joinDecodedParts(parts)).toEqual({ text: 'a\\u00e9b', map: [1, 1, 0, 0, 6, 6, 1, 1] });
+  });
+
+  it('leaves empty parts out of the map, so the next part keeps its own offsets', () => {
+    const parts = [
+      { rawText: '"', text: '' },
+      { rawText: '', text: '' },
+      { rawText: 'hello', text: 'hello' },
+      { rawText: '"', text: '' },
+    ];
+    expect(joinDecodedParts(parts)).toEqual({ text: 'hello', map: [1, 0, 5, 5, 1, 0] });
+  });
+
+  it('keeps text that has no source text', () => {
+    const parts = [
+      { rawText: 'a', text: 'a' },
+      { rawText: '', text: 'x' },
+      { rawText: 'b', text: 'b' },
+    ];
+    expect(joinDecodedParts(parts)).toEqual({ text: 'axb', map: [1, 1, 0, 1, 1, 1] });
   });
 
   it('accepts a generator', () => {
