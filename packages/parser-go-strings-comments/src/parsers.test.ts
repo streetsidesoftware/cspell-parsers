@@ -70,7 +70,7 @@ describe('go-strings-comments parser', () => {
     });
 
     it('tags a single-quoted rune literal as string.singleQuote', () => {
-      const str = byText(parsedTexts, '\\n');
+      const str = byText(parsedTexts, '\n');
       expect(str?.rawText).toBe("'\\n'");
       expect(str?.tags).toEqual({ string: true, 'string.singleQuote': true });
     });
@@ -81,7 +81,7 @@ describe('go-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
@@ -150,6 +150,66 @@ describe('go-strings-comments parser', () => {
     it('still recognizes both leading line comments', () => {
       const nonStrings = parsedTexts.filter((p) => p.tags?.comment);
       expect(nonStrings).toHaveLength(2);
+    });
+  });
+
+  describe('escapes', () => {
+    function parseLiteral(literal: string): ParsedText | undefined {
+      return [...parse(literal, 'file.go').parsedTexts].find((p) => p.tags?.string);
+    }
+
+    it.each([
+      [String.raw`"\a\b\f\n\r\t\v\\\'\""`, '\u0007\b\f\n\r\t\v\\\'"'],
+      [String.raw`"\101\1012\x41\u0041\U00000041"`, 'AA2AAA'],
+      [String.raw`"\000\177\x7f"`, '\0\u007f\u007f'],
+      // Valid UTF-8, also next to plain text.
+      [String.raw`"\xc3\xa9tudes"`, '\u00e9tudes'],
+      [String.raw`"M\303\274nchen \xe2\x82\xac\360\237\230\200"`, 'M\u00fcnchen \u20ac\u{1f600}'],
+      [String.raw`"\xef\xbb\xbf\xef\xbf\xbd"`, '\ufeff\ufffd'],
+      // Incomplete or invalid UTF-8.
+      [String.raw`"caf\xc3 visit"`, 'caf\ufffd visit'],
+      [String.raw`"\xc3\x41\xa9"`, '\ufffdA\ufffd'],
+      [String.raw`"\xe2\x82"`, '\ufffd\ufffd'],
+      [String.raw`"\xe2\x82\xc3\xa9"`, '\ufffd\ufffd\u00e9'],
+      [String.raw`"\xc0\x80\xed\xa0\x80\xff"`, '\ufffd'.repeat(6)],
+      [String.raw`"\\xc3\xa9"`, '\\xc3\ufffd'],
+      // A byte escape in a rune is a whole character.
+      [String.raw`'\xe9'`, '\u00e9'],
+      [String.raw`'\377'`, '\u00ff'],
+      // Broken escapes.
+      [String.raw`"\1 \12 \x4 \u1 \u123 \U1 \U0001F60 word"`, '\ufffd \ufffd \ufffd \ufffd \ufffd \ufffd \ufffd word'],
+      [String.raw`"\400 \777word"`, '\ufffd \ufffdword'],
+      [String.raw`"\question \89 C:\users \xyz"`, '\ufffdquestion \ufffd89 C:\ufffdusers \ufffdxyz'],
+      [String.raw`"\x4\n\xc3\xa9\x4"`, '\ufffd\n\u00e9\ufffd'],
+      [String.raw`'\x4'`, '\ufffd'],
+      [String.raw`"\ud7ff\ud800\udfff\ue000"`, '\ud7ff\ufffd\ufffd\ue000'],
+      [String.raw`"\U0010ffff\U00110000"`, '\u{10ffff}\ufffd'],
+      [String.raw`"\q\n"`, '\ufffdq\n'],
+      ['"when\\\r\never"', 'when\ufffd\r\never'],
+      [String.raw`'\''`, "'"],
+      ['`\\n\\u0041`', '\\n\\u0041'],
+      ['""', ''],
+    ])('decodes %s', (literal, expected) => {
+      const str = parseLiteral(literal);
+      expect(str?.text).toBe(expected);
+      expect(str?.rawText).toBe(literal);
+      expect(str?.range).toEqual([0, literal.length]);
+
+      // The map covers all of the source and all of the text.
+      const map = str?.map ?? [];
+      const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+      expect(sum(map.filter((_, i) => i % 2 === 0))).toBe(literal.length);
+      expect(sum(map.filter((_, i) => i % 2 === 1))).toBe(expected.length);
+    });
+
+    it('maps each escape to its source', () => {
+      const str = parseLiteral(String.raw`"caf\u00e9\nbar"`);
+      expect(str?.map).toEqual([1, 0, 3, 3, 6, 1, 2, 1, 3, 3, 1, 0]);
+    });
+
+    it('maps each UTF-8 character to its byte escapes', () => {
+      const str = parseLiteral(String.raw`"a\xc3\xa9\xe2\x82\xac\xffb"`);
+      expect(str?.map).toEqual([1, 0, 1, 1, 8, 1, 12, 1, 4, 1, 1, 1, 1, 0]);
     });
   });
 
@@ -233,3 +293,5 @@ describe('go-strings-comments parser', () => {
     });
   });
 });
+
+// cspell:ignore nchen tudes

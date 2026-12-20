@@ -27,12 +27,14 @@ parser: go-strings-comments
 #                                        ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 >     newline := '\n'
 #                -^^- string string.singleQuote
+=                 ␊
 >     _ = newline
 >     initial := 'A'
 #                -^- string string.singleQuote
 >     _ = initial
 >     quoteInside := "she said \"hi\" then left"
 #                    -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                     she said "hi" then left
 >     _ = quoteInside
 >     pattern := `C:\path\to\file "quoted" // not a comment`
 #                -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.raw
