@@ -112,6 +112,13 @@ is scanned like any other code, so a string inside it keeps its own tag rather t
 
 <!--- Tested by src/parsers.test.ts: "keeps a string nested in a #{...} hole under its own tag, not the surrounding string's" --->
 
+Escapes in a string are decoded before it's checked, by Ruby's rules. For example, `"one\ttwo"` is checked as
+`one` and `two`, while `'one\ttwo'` keeps its backslash, and a `<<~'RAW'` heredoc is checked as it's written.
+
+<!--- Tested by src/parsers.test.ts: "decodes %j in a double-quoted string, a backtick command, and a heredoc" --->
+<!--- Tested by src/parsers.test.ts: "only decodes an escaped backslash or quote in a single-quoted string" --->
+<!--- Tested by src/parsers.test.ts: "leaves a single-quoted heredoc as it is" --->
+
 Regex literals (`/pattern/flags`) and percent-literals (`%w[]`, `%q()`, `%r{}`, ...) have no tag of their own.
 They're part of the surrounding `code`, so they're checked only when `code` is.
 
