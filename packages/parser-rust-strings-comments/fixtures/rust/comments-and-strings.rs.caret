@@ -43,6 +43,7 @@ parser: rust-strings-comments
 > pub fn escaped() -> &'static str {
 >     "she said \"hi\" then left"
 #     -^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      she said "hi" then left
 > }
 @@ 5 lines @@
 > pub fn magic_bytes() -> &'static [u8] {

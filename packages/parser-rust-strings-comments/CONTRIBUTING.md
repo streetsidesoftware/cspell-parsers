@@ -149,12 +149,29 @@ ending in "r"/"b"/"c" right before an unrelated quote (`author"data"`) isn't mis
 
 ## Escape handling
 
-`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
-backslash right at EOF (an unterminated string ending mid-escape) lands on the end of `content` instead of
-one past it. Every backslash-skip in `scanQuotedString` goes through this - without it, the emitted
-`range`/`map` can exceed `content.length`, inconsistent with the actual `rawText`. See `parsers.test.ts`'s
-"unterminated literals ending mid-token at EOF" tests. Raw strings never call this at all - a backslash
-inside one is just a literal character, per Rust's grammar.
+`scanQuotedString` first finds the end of the string. `skipEscape` skips each backslash along with the character
+after it, and stops at the end of the content, so a lone backslash at the end of a file can't push the `range`
+past it.
+
+`decodeEscapes` (`src/escapes.ts`) then decodes the string's content, and `joinDecodedParts` builds the text and
+its `map`. The escapes follow the [Rust Reference](https://doc.rust-lang.org/reference/tokens.html):
+
+| Escape                             | `"..."`       | `b"..."`      | `c"..."`      |
+| ---------------------------------- | ------------- | ------------- | ------------- |
+| `\n`, `\r`, `\t`, `\\`, `\'`, `\"` | yes           | yes           | yes           |
+| `\0`                               | yes           | yes           | not in Rust   |
+| `\xXX`                             | `\x00`-`\x7F` | `\x00`-`\xFF` | `\x01`-`\xFF` |
+| `\u{...}`                          | yes           | no            | yes           |
+| backslash and line break           | yes           | yes           | yes           |
+
+Some choices the Reference leaves to us:
+
+- **Malformed escapes stay as they're written**, backslash included. Rust gives them no meaning to decode.
+- **Bytes from `\x80` up become U+FFFD**, the replacement character. Such a byte is only part of a character, so
+  showing it as a letter would be wrong, and dropping it would join the text around it into a false word.
+- **NUL in a C string is decoded**, although Rust rejects it. It can't affect a word, so it needs no rule of its own.
+
+Raw strings skip all of this: a backslash inside one is just a literal character.
 
 ## Known limitations (see also README.md)
 
@@ -191,6 +208,8 @@ design.
   including through an unterminated comment.
 - `fixtures/rust/lifetimes-vs-chars.rs` covers char literals and lifetimes never being emitted, including both the
   `'"'` and `'\"'` special cases, proving a real string right after either is still recognized correctly.
+- `fixtures/rust/escapes.rs` covers each kind of escape in each form of string, malformed escapes, and a string that
+  ends in a backslash at the end of the file. Its caret file shows the decoded text.
 - `fixtures/rust/raw-strings.rs` covers the `#`-count delimiter matching, including a body containing a shorter,
   non-matching `#`-run that must not close a longer-delimited raw string early, plus a `cr#"..."#` C raw
   string.

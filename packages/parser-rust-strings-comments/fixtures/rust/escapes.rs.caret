@@ -1,0 +1,116 @@
+---
+source: escapes.rs
+parser: rust-strings-comments
+---
+> // Each kind of escape, in each form of string that has it.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>
+> pub const PLAIN: &[&str] = &[
+>     "for\never",
+#     -^^^^^^^^^- string
+=      for␊ever
+>     "the\train\r",
+#     -^^^^^^^^^^^- string
+=      the    rain␍
+>     "she said \"hi\" and it\'s quoted",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      she said "hi" and it's quoted
+>     "back\\slash and nul\0",
+#     -^^^^^^^^^^^^^^^^^^^^^- string
+=      back\slash and nul␀
+>     "\x41live\x7F",
+#     -^^^^^^^^^^^^- string
+=      Alive␡
+>     "caf\u{e9} visit",
+#     -^^^^^^^^^^^^^^^- string
+=      café visit
+>     "\u{1F600} smile",
+#     -^^^^^^^^^^^^^^^- string
+=      😀 smile
+>     "\u{1_F6__00_} underscores",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      😀 underscores
+>     "when\
+#     -^^^^- \
+=      whenever
+>         ever",
+# --------^^^^- string
+>     "blank \
+#     -^^^^^^- \
+=      blank lines
+>
+>         lines",
+# --------^^^^^- string
+> ];
+>
+> pub const BYTE: &[&[u8]] = &[
+>     b"for\never",
+#     --^^^^^^^^^- string string.byte
+=       for␊ever
+>     b"she said \"hi\"",
+#     --^^^^^^^^^^^^^^^- string string.byte
+=       she said "hi"
+>     b"\x41live",
+#     --^^^^^^^^- string string.byte
+=       Alive
+>     b"caf\xc3\xa9 visit",
+#     --^^^^^^^^^^^^^^^^^- string string.byte
+=       caf�� visit
+>     b"when\
+#     --^^^^- \
+=       whenever
+>         ever",
+# --------^^^^- string string.byte
+> ];
+>
+> pub const C: &[&std::ffi::CStr] = &[
+>     c"for\never",
+#     --^^^^^^^^^- string string.c
+=       for␊ever
+>     c"she said \"hi\"",
+#     --^^^^^^^^^^^^^^^- string string.c
+=       she said "hi"
+>     c"\x41live",
+#     --^^^^^^^^- string string.c
+=       Alive
+>     c"caf\xc3\xa9 visit",
+#     --^^^^^^^^^^^^^^^^^- string string.c
+=       caf�� visit
+>     c"caf\u{e9} visit",
+#     --^^^^^^^^^^^^^^^- string string.c
+=       café visit
+>     c"when\
+#     --^^^^- \
+=       whenever
+>         ever",
+# --------^^^^- string string.c
+> ];
+>
+> // Raw strings have no escapes.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pub const RAW: &str = r"for\never \x41live";
+#                       --^^^^^^^^^^^^^^^^^^- string string.raw
+> pub const BYTE_RAW: &[u8] = br"for\never \x41live";
+#                             ---^^^^^^^^^^^^^^^^^^- string string.byte string.byte.raw
+> pub const C_RAW: &std::ffi::CStr = cr#"for\never \x41live \"hi\""#;
+#                                    ----^^^^^^^^^^^^^^^^^^^^^^^^^-- string string.c string.c.raw
+>
+> // Malformed escapes stay as they are.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pub const MALFORMED: &[&str] = &[
+>     "\q \xZ \x4 \xe9 hex",
+#     -^^^^^^^^^^^^^^^^^^^- string
+>     "\u{} \u{_1} \u{1234567} \u{41 \u0041 unicode",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+>     "\u{d800} \u{110000} not characters",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+>     "after \q\never",
+#     -^^^^^^^^^^^^^^- string
+=      after \q␊ever
+> ];
+> pub const MALFORMED_BYTE: &[u8] = b"caf\u{e9} visit";
+#                                   --^^^^^^^^^^^^^^^- string string.byte
+>
+> pub const UNTERMINATED: &str = "ends in a tab\t and a backslash\
+#                                -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string
+=                                 ends in a tab    and a backslash\

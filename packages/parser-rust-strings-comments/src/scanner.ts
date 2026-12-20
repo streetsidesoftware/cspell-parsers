@@ -1,6 +1,7 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import { decodeEscapes } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -25,10 +26,10 @@ function stripRustBlockComment(rawText: string): { text: string; map: SourceMap 
 }
 
 /**
- * Strips a fixed-length opening/closing delimiter pair (quotes, or a raw string's opening/closing tokens)
- * from `rawText`. `hasClose` must come from the scan itself (whether it actually found a closing delimiter,
- * vs. running off the end of the file) - it can't be inferred from `rawText`'s length alone, since a
- * well-formed literal can end exactly at EOF.
+ * Strips a raw string's opening and closing tokens from `rawText`.
+ *
+ * `hasClose` must come from the scan itself. It can't be inferred from the length of `rawText`, since a well-formed
+ * literal can end exactly at the end of the file.
  */
 function stripDelimited(
   rawText: string,
@@ -176,8 +177,8 @@ export class Scanner {
   }
 
   /**
-   * A plain `"..."`, `b"..."` byte, or `c"..."` C string (`CStr` literal, stable since Rust 1.77) - same
-   * escape rules, differing only by tag. `literalStart` is the segment's start: the `"` itself, or the
+   * A plain `"..."`, `b"..."` byte, or `c"..."` C string (`CStr` literal, stable since Rust 1.77), with
+   * its escapes decoded. `literalStart` is the segment's start: the `"` itself, or the
    * `b`/`c` prefix before it.
    */
   private scanQuotedString(literalStart: number): ParsedText {
@@ -201,8 +202,11 @@ export class Scanner {
     }
     const end = closed ? i + 1 : i;
     const rawText = content.slice(literalStart, end);
-    const openLen = quoteStart - literalStart + 1;
-    const { text, map } = stripDelimited(rawText, openLen, 1, closed);
+    const { text, map } = joinDecodedParts([
+      { rawText: content.slice(literalStart, quoteStart + 1), text: '' },
+      ...decodeEscapes(content.slice(quoteStart + 1, i), isByte ? 'byte' : isC ? 'c' : 'plain'),
+      { rawText: closed ? '"' : '', text: '' },
+    ]);
     this.i = end;
     const tags = isByte ? TAGS.STRING_BYTE : isC ? TAGS.STRING_C : TAGS.STRING;
     return { text, rawText, map, range: [literalStart, end], tags };

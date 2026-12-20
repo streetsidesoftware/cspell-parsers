@@ -79,7 +79,7 @@ describe('rust-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true });
     });
@@ -229,6 +229,61 @@ describe('rust-strings-comments parser', () => {
     expect(comment?.rawText).toBe(content);
     expect(comment?.tags).toEqual({ comment: true, 'comment.block': true });
     expect(comment?.range).toEqual([0, content.length]);
+  });
+
+  describe('escapes', () => {
+    function parseString(literal: string): ParsedText {
+      const content = `let s = ${literal}; // after`;
+      const [str, comment] = parser.parse(content, 'file.rs').parsedTexts;
+      expect(str.rawText).toBe(literal);
+      expect(comment.text).toBe('after');
+      return str;
+    }
+
+    it.each`
+      literal                                | expected                             | comment
+      ${String.raw`"a\n\r\t\\\0\'\"b"`}      | ${'a\n\r\t\\\0\'"b'}                 | ${'simple escapes'}
+      ${String.raw`b"a\n\r\t\\\0\'\"b"`}     | ${'a\n\r\t\\\0\'"b'}                 | ${'simple escapes'}
+      ${String.raw`c"a\n\r\t\\\'\"b"`}       | ${'a\n\r\t\\\'"b'}                   | ${'simple escapes'}
+      ${String.raw`"\x41\x7f"`}              | ${'A\x7f'}                           | ${'ASCII'}
+      ${String.raw`"\x80"`}                  | ${String.raw`\x80`}                  | ${'out of range in a plain string'}
+      ${String.raw`b"\x41\x7f\x80\xFF"`}     | ${'A\x7f\uFFFD\uFFFD'}               | ${'any byte'}
+      ${String.raw`c"\x41\x7f\x80\xFF"`}     | ${'A\x7f\uFFFD\uFFFD'}               | ${'any byte'}
+      ${String.raw`"\u{e9}\u{1_F6__00_}"`}   | ${'\u00e9\u{1F600}'}                 | ${'underscores'}
+      ${String.raw`c"\u{E9}"`}               | ${'\u00e9'}                          | ${'unicode in a C string'}
+      ${String.raw`b"\u{e9}"`}               | ${String.raw`\u{e9}`}                | ${'no unicode in a byte string'}
+      ${String.raw`"\u{d7ff}\u{e000}"`}      | ${'\ud7ff\ue000'}                    | ${'next to the surrogates'}
+      ${String.raw`"\u{d800}\u{dc00}"`}      | ${String.raw`\u{d800}\u{dc00}`}      | ${'surrogates'}
+      ${String.raw`"\u{10ffff}\u{110000}"`}  | ${'\u{10ffff}\\u{110000}'}           | ${'the end of Unicode'}
+      ${String.raw`"\u{}\u{_1}\u{1234567}"`} | ${String.raw`\u{}\u{_1}\u{1234567}`} | ${'malformed unicode'}
+      ${String.raw`"\q\n\xZ\\n"`}            | ${'\\q\n\\xZ\\n'}                    | ${'valid escapes next to malformed ones'}
+      ${'"when\\\n \t\r\n  ever"'}           | ${'whenever'}                        | ${'line break'}
+      ${'b"when\\\r\n  ever"'}               | ${'whenever'}                        | ${'CRLF line break'}
+      ${'"when\\\n\u00a0ever"'}              | ${'when\u00a0ever'}                  | ${'other whitespace stays'}
+      ${'"when\\ \never"'}                   | ${'when\\ \never'}                   | ${'a space before the line break'}
+      ${String.raw`r"a\n\x41"`}              | ${String.raw`a\n\x41`}               | ${'raw string'}
+    `('decodes $literal: $comment', ({ literal, expected }) => {
+      expect(parseString(literal).text).toBe(expected);
+    });
+
+    it('maps the text back to the source', () => {
+      const str = parseString(String.raw`b"caf\xc3 \"x\""`);
+      expect(str.map).toEqual([2, 0, 3, 3, 4, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 0]);
+    });
+
+    it('keeps every range and map within the content for any truncated fixture', () => {
+      const content = readFixture('escapes.rs');
+      for (let end = 0; end <= content.length; end++) {
+        for (const { range, rawText, text, map = [] } of parse(content.slice(0, end), 'file.rs').parsedTexts) {
+          expect(range[1]).toBeLessThanOrEqual(end);
+          expect(content.slice(...range)).toBe(rawText ?? text);
+          // A comment's map doesn't cover its whole text.
+          if (!rawText?.includes('"') || rawText.startsWith('/')) continue;
+          const sum = (offset: number) => map.reduce((total, n, i) => (i % 2 === offset ? total + n : total), 0);
+          expect([sum(0), sum(1)]).toEqual([rawText.length, text.length]);
+        }
+      }
+    });
   });
 
   describe('unterminated literals ending mid-token at EOF', () => {
