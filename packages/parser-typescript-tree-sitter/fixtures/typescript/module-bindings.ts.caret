@@ -1,0 +1,17 @@
+---
+source: module-bindings.ts
+parser: typescript
+---
+> const varPrettier = await import('prettier');
+#       ^^^^^^^^^^^ identifier identifier.variable
+> varPrettier.check('value');
+# ^^^^^^^^^^^ identifier identifier.variable
+#                   -^^^^^- string string.singleQuote
+>
+> const treeSitter = require('tree-sitter');
+#       ^^^^^^^^^^ identifier identifier.variable
+#                    ^^^^^^^ identifier identifier.variable
+#                            -^^^^^^^^^^^- string string.singleQuote
+> treeSitter.parse('hello');
+# ^^^^^^^^^^ identifier identifier.variable
+#                  -^^^^^- string string.singleQuote

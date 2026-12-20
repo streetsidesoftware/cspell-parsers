@@ -1,0 +1,10 @@
+---
+source: string-raw.ts
+parser: typescript
+---
+> const dir = String.raw`C:\new`;
+#       ^^^ identifier identifier.variable
+#             ^^^^^^ identifier identifier.variable
+#                    ^^^ identifier identifier.property
+#                        ^^^^^^ string string.templateLiteral
+=                        C:␊ew
