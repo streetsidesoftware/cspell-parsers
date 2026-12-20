@@ -16,15 +16,17 @@ export interface DecodedText {
 }
 
 /**
- * Decodes a sequence of string/template-literal parts - as split out by a grammar that already
- * distinguishes literal text from escape sequences (e.g. tree-sitter's `string_fragment` and
- * `escape_sequence` node types) - into the text a spell checker should actually see, plus a `map` back
- * to the original (still-escaped) source. `\u00e9` and `\x41` become `é` and `A`; `\n`/`\t`/etc. become
- * their real control character; a line-continuation escape (backslash followed by an actual newline)
- * disappears entirely (zero-length replacement). Half of a surrogate pair without its other half
- * becomes U+FFFD, the replacement character. This does not handle the surrounding quotes/backticks
- * or the delimiters of a template substitution (`${`/`}`) - a caller splits those out separately, the
- * same way `parts` was already split from them.
+ * Decodes the parts of a JavaScript string into the text to spell check, with a map back to the source.
+ *
+ * Escapes are decoded by JavaScript's rules:
+ *
+ * - `\n`, `\x41`, `\u00e9` and octal escapes such as `\101` become their character.
+ * - A line continuation is left out.
+ * - Half of a surrogate pair without its other half becomes U+FFFD, the replacement character.
+ * - The broken part of a broken escape, such as `\x4`, becomes U+FFFD.
+ *
+ * The caller splits the string into parts.
+ * It leaves out the quotes, and the delimiters of a template substitution (`${` and `}`).
  */
 export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
   const map: SourceMap = [];
@@ -34,7 +36,8 @@ export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
     map.push(part.text.length, decoded.length);
     text += decoded;
   }
-  // Only the joined text shows which surrogates are unpaired. Replacing one keeps its length, so the map still fits.
+  // Only the joined text shows which surrogates are unpaired.
+  // The replacement has the same length, which keeps the map valid.
   return { text: text.toWellFormed(), map };
 }
 
@@ -75,7 +78,12 @@ export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
   return { text, map };
 }
 
-/** The digits of an octal escape. The highest value is 377, so `400` is `40` followed by a plain `0`. */
+/**
+ * Matches the digits of an octal escape.
+ *
+ * The highest value is 377.
+ * In `\400`, the escape is `\40` and the last `0` is plain text.
+ */
 const OCTAL_DIGITS = /^[0-3]?[0-7]{1,2}/;
 
 /** Decodes one escape sequence's raw text (always starting with `\`) to the character(s) it represents. */

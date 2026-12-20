@@ -333,6 +333,7 @@ describe('typescript parser', () => {
     [String.raw`\400`, '\x200'],
     [String.raw`a\ud83db`, 'a\ufffdb'],
     [String.raw`a\u{D800}b`, 'a\ufffdb'],
+    [String.raw`a\u{110000}b`, 'a\ufffdb'],
     [String.raw`\ud83d\ude00`, '😀'],
   ])('decodes %j to %j', (source, text) => {
     const content = `const s = '${source}';\n`;
