@@ -99,7 +99,7 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = decodeLiteral(rawText, closed, false);
+    const { text, map } = stripQuotes(rawText, closed, decodeEscapes);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -117,32 +117,40 @@ export class Scanner {
     const closed = closeIndex !== -1;
     const end = closed ? closeIndex + 1 : content.length;
     const rawText = content.slice(start, end);
-    const { text, map } = decodeLiteral(rawText, closed, true);
+    const { text, map } = stripQuotes(rawText, closed, keepAsWritten);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_RAW };
   }
 }
 
 /**
- * Strips the quotes or backticks from a literal, and decodes its escapes unless it's raw.
+ * Strips the quotes or backticks from a literal, and splits what's between them with `splitContent`.
  *
  * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
  */
-function decodeLiteral(rawText: string, hasClose: boolean, isRaw: boolean): DecodedText {
+function stripQuotes(
+  rawText: string,
+  hasClose: boolean,
+  splitContent: (content: string) => DecodedPart[],
+): DecodedText {
   const contentEnd = hasClose ? rawText.length - 1 : rawText.length;
-  const content = rawText.slice(1, contentEnd);
-  const parts = isRaw ? [{ rawText: content, text: content }] : decodeEscapes(content);
   return joinDecodedParts([
     { rawText: rawText.slice(0, 1), text: '' },
-    ...parts,
+    ...splitContent(rawText.slice(1, contentEnd)),
     { rawText: rawText.slice(contentEnd), text: '' },
   ]);
 }
 
+/** The content of a raw string, which has no escapes. */
+function keepAsWritten(content: string): DecodedPart[] {
+  return [{ rawText: content, text: content }];
+}
+
 /**
- * One escape sequence by the Go specification.
+ * The form of one escape sequence in the Go specification.
  *
- * A malformed escape, such as `\q` or `\x4`, doesn't match. It stays in the text as written.
+ * - Text that doesn't have this form, such as `\q` or `\x4`, stays as written.
+ * - The value of a `\u` or `\U` escape is checked by `decodeCodePoint`.
  */
 const ESCAPE_SEQUENCE = /(\\(?:[abfnrtv\\'"]|[0-3][0-7]{2}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
 
@@ -173,7 +181,7 @@ function decodeEscape(escape: string): string {
   if (kind in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[kind];
   if (kind === 'u' || kind === 'U') return decodeCodePoint(escape);
   const byte = kind === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
-  // A byte above ASCII is only part of a character, so it becomes the replacement character.
+  // In a string, a byte above ASCII is only part of a character. Runes follow the same rule, to keep it simple.
   return byte < 0x80 ? String.fromCharCode(byte) : '\ufffd';
 }
 

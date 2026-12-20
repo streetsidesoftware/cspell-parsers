@@ -31,9 +31,10 @@ there's no `emitFragment`-style helper and no need for any scan method itself to
 
 - Line/block comments reuse `@internal/utils`'s `stripCommentMarkers` directly (it already handles the
   doc-comment gutter-stripping correctly, and always starts with `//` or `/*`).
-- Strings and runes go through `decodeLiteral`, which strips the delimiters (quotes or backticks). Its `hasClose` must come from the scan itself (whether it
-  actually found a real closing delimiter, vs. running off the end of the file) - it can't be inferred from
-  `rawText` alone, since an unterminated string can also end with a quote character.
+- Every string and rune goes through `stripQuotes`, which strips the delimiters (quotes or backticks). Its `hasClose`
+  must come from the scan itself (whether it actually found a real closing delimiter, vs. running off the end of the
+  file) - it can't be inferred from `rawText` alone, since an unterminated string can also end with a quote
+  character.
 
 ### Escape handling
 
@@ -102,10 +103,9 @@ no module-specifier detection, and no template-literal interpolation:
   exercises real file content and makes intent easier to read than an escaped string literal. `fixtures/` is
   excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes - quote style,
   spacing, an unterminated literal's missing closing delimiter - are frequently what's being asserted on;
-  don't let a formatter "fix" one. The one exception is the trailing-lone-backslash-at-EOF regression case,
-  which is embedded inline in the test itself (matching
-  `@cspell/parser-typescript-strings-comments`'s convention) since the test needs precise control over the
-  file's very last character.
+  don't let a formatter "fix" one. Two groups of tests embed their source inline instead: the
+  trailing-lone-backslash-at-EOF cases, which need control over the file's very last character, and the `escapes`
+  cases, where each escape sits next to the text it decodes to.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). `samples/customize` in particular proves the
   `customizePlugin` tag filter is doing something real (a genuine misspelling in a segment the filter
