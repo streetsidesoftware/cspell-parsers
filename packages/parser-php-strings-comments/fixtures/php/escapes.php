@@ -9,6 +9,7 @@ $hex = "\x41live \x9tab \X42right";
 $codePoint = "caf\u{e9} \u{1F600} smile";
 $bytes = "caf\xc3\xa9 \303\251tudes \501";
 $invalidBytes = "caf\xc3 bar \xa9 \xe2\x82";
+$broken = "\u{zz} \u{} \u{41 word \u{110000}";
 $unknown = "\quiet \xZed \u00e9 \{brace} \8";
 $hole = "\tname: {$names["for\never"]} \{$name}\n";
 $oldHole = "\tname: ${names['for\never']} \${name}\n";

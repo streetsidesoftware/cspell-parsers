@@ -388,6 +388,17 @@ describe('php-strings-comments parser', () => {
         ['a surrogate in bytes', String.raw`\xed\xa0\x80 word`, '\uFFFD\uFFFD\uFFFD word'],
         ['a surrogate code point', String.raw`\u{d800} word`, '\uFFFD word'],
         ['a code point that is too large', String.raw`a\u{110000}b word`, 'a\uFFFDb word'],
+        ['a code point without its closing brace', String.raw`a \u{41 word`, 'a \uFFFD word'],
+        ['a code point that ends in other letters', String.raw`a \u{41zz} word`, 'a \uFFFDzz} word'],
+        [
+          'a code point without its closing brace before a hole',
+          String.raw`\u{41{$x['\n']} word`,
+          "\uFFFD{$x['\\n']} word",
+        ],
+        ['the backslash of a code point without digits', String.raw`a \u{zz} word`, 'a \uFFFDu{zz} word'],
+        ['the backslash of an empty code point', String.raw`a \u{} word`, 'a \uFFFDu{} word'],
+        ['the backslash of a code point that starts with a space', String.raw`\u{ 41} word`, '\uFFFDu{ 41} word'],
+        ['a broken escape before a valid one', String.raw`\u{zz}\tthe word`, '\uFFFDu{zz}\tthe word'],
       ])("replaces what isn't a character: %s", (_, source, expected) => {
         const { content, str, text } = parseForm(form, source);
         expect(text).toBe(expected);
@@ -400,11 +411,9 @@ describe('php-strings-comments parser', () => {
         String.raw`\8 word`,
         String.raw`\xZ word`,
         String.raw`\u00e9 word`,
-        String.raw`\u{} word`,
-        String.raw`\u{zz} word`,
         '\\\u{1F600} word',
         'when\\\never word',
-      ])('keeps the backslash of the unknown or invalid escape in %j', (source) => {
+      ])('keeps the backslash of the unknown escape in %j', (source) => {
         const { content, str, text } = parseForm(form, source);
         expect(text).toBe(source);
         expectWordMapsBack(content, str, 'word');
@@ -419,6 +428,12 @@ describe('php-strings-comments parser', () => {
       it('does not decode the code in a ${...} hole', () => {
         const { content, str, text } = parseForm(form, "${names['\\notice']} c\\td word");
         expect(text).toBe("${names['\\notice']} c\td word");
+        expectWordMapsBack(content, str, 'word');
+      });
+
+      it('reads a hole after "\\u" as a hole, not as a broken escape', () => {
+        const { content, str, text } = parseForm(form, String.raw`\u{$x['\n']} word`);
+        expect(text).toBe(String.raw`\u{$x['\n']} word`);
         expectWordMapsBack(content, str, 'word');
       });
 
@@ -437,9 +452,9 @@ describe('php-strings-comments parser', () => {
     });
 
     it('decodes only an escaped quote and backslash in a single-quoted string', () => {
-      const source = String.raw`it\'s C:\\temp \n \"hi\" \$x \x41 \101 \u{e9} {$x[\\]} word`;
+      const source = String.raw`it\'s C:\\temp \n \"hi\" \$x \x41 \101 \u{e9} \u{zz} \u{41 {$x[\\]} word`;
       const { content, str } = parseForm('single', source);
-      expect(str.text).toBe(String.raw`it's C:\temp \n \"hi\" \$x \x41 \101 \u{e9} {$x[\]} word`);
+      expect(str.text).toBe(String.raw`it's C:\temp \n \"hi\" \$x \x41 \101 \u{e9} \u{zz} \u{41 {$x[\]} word`);
       expectWordMapsBack(content, str, 'word');
     });
 

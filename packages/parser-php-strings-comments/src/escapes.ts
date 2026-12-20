@@ -8,7 +8,7 @@ export type EscapedStringKind = 'single' | 'double' | 'heredoc';
  *
  * The last alternative takes any other character, or only the `\` at the end of the content.
  */
-const ESCAPE_SEQUENCE = /\\(?:[0-7]{1,3}|[xX][0-9a-fA-F]{1,2}|u\{[0-9a-fA-F]+\}|[^]?)/uy;
+const ESCAPE_SEQUENCE = /\\(?:[0-7]{1,3}|[xX][0-9a-fA-F]{1,2}|u\{[0-9a-fA-F]+\}?|[^]?)/uy;
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   n: '\n',
@@ -30,10 +30,14 @@ const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 /**
  * Decodes the escape that starts at the backslash at `start`.
  *
- * Byte escapes that form one UTF-8 character together, such as `\xc3\xa9`, are decoded as one part.
+ * - Byte escapes that form one UTF-8 character together, such as `\xc3\xa9`, are decoded as one part.
+ * - Only the backslash of a `\u{` without digits is replaced, since the text after it is most likely a word.
  */
 export function decodeEscapeAt(content: string, start: number, kind: EscapedStringKind): DecodedPart {
   const rawText = readEscape(content, start);
+  if (kind !== 'single' && isCodePointWithoutDigits(content, start, rawText)) {
+    return { rawText: '\\', text: NOT_A_CHARACTER };
+  }
   const byte = kind === 'single' ? undefined : readByte(rawText);
   if (byte === undefined) return { rawText, text: decodeEscape(rawText, kind) };
   if (byte < 0x80) return { rawText, text: String.fromCharCode(byte) };
@@ -44,6 +48,15 @@ export function decodeEscapeAt(content: string, start: number, kind: EscapedStri
 function readEscape(content: string, start: number): string {
   ESCAPE_SEQUENCE.lastIndex = start;
   return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '';
+}
+
+/**
+ * Checks for a `\u{` without digits, which PHP rejects.
+ *
+ * In `\u{$name}`, the `\u` is plain text and the rest is a hole.
+ */
+function isCodePointWithoutDigits(content: string, start: number, rawText: string): boolean {
+  return rawText === '\\u' && content[start + 2] === '{' && content[start + 3] !== '$';
 }
 
 /**
@@ -97,10 +110,14 @@ function decodeEscape(rawText: string, kind: EscapedStringKind): string {
   return rawText;
 }
 
-/** Decodes a `\u{...}` escape. Its value may be a surrogate, or too large for a character. */
+/**
+ * Decodes a `\u{...}` escape.
+ *
+ * It isn't a character when the closing brace is missing, or when its value is a surrogate or too large.
+ */
 function decodeCodePoint(rawText: string): string {
-  const codePoint = parseInt(rawText.slice(3, -1), 16);
+  const codePoint = parseInt(rawText.slice(3), 16);
   const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
-  const isCharacter = codePoint <= 0x10ffff && !isSurrogate;
+  const isCharacter = rawText.endsWith('}') && codePoint <= 0x10ffff && !isSurrogate;
   return isCharacter ? String.fromCodePoint(codePoint) : NOT_A_CHARACTER;
 }

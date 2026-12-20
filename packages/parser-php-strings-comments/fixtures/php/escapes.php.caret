@@ -31,6 +31,9 @@ parser: php-strings-comments
 > $invalidBytes = "caf\xc3 bar \xa9 \xe2\x82";
 #                 -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                  caf� bar � ��
+> $broken = "\u{zz} \u{} \u{41 word \u{110000}";
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=            �u{zz} �u{} � word �
 > $unknown = "\quiet \xZed \u00e9 \{brace} \8";
 #            -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 > $hole = "\tname: {$names["for\never"]} \{$name}\n";

@@ -139,12 +139,15 @@ The emitted text has its escapes decoded, with a `map` back to the source. `deco
 - **Double-quoted strings** have the full set. An uppercase `\X41` works too, although the manual doesn't list it.
 - **Heredocs** have the same set, except `\"`. PHP keeps the backslash there, which the manual doesn't say.
 - **Nowdocs** have none.
-- **Unknown escapes** keep their backslash, unlike in JavaScript. So do malformed ones, such as `\u{}`.
+- **Unknown escapes** keep their backslash, unlike in JavaScript.
 - **Byte escapes** are hex or octal, such as `\xc3` or `\303`. A PHP string is a series of bytes, so neighboring byte
   escapes that form a UTF-8 character are decoded together: `\xc3\xa9` is `é`. Each byte that isn't part of a valid
   character becomes U+FFFD, the replacement character.
 - **Code points that aren't characters** become U+FFFD too: a surrogate such as `\u{d800}`, or one that is too large,
   such as `\u{110000}`.
+- **Broken escapes** are those that PHP rejects. Only a `\u{` can be broken. With digits but no closing brace, as in
+  `\u{41 word`, the escape becomes U+FFFD. Without digits, as in `\u{zz}`, only the backslash does, because the letters
+  after it are most likely part of a word. A `\u{$name}` isn't broken: PHP reads it as `\u` followed by a hole.
 - **The code in a `{$...}` or `${...}` hole** stays as it is.
 
 See `fixtures/php/escapes.php` and its caret file for examples.
