@@ -83,6 +83,10 @@ Text is split wherever the Markdown changes:
   coming from an entity.
 - **At line breaks.** Checking the spelling doesn't need whole paragraphs.
 
+A backslash escape doesn't split the text: `snake\_case` is one piece, "snake_case". An entity can stand for any
+character, but an escape only gives the punctuation that's already in the file, so there's little reason to filter on
+it.
+
 To check the spelling, "unbelievable" and "café" have to be whole words again. That's up to a later step, which merges
 pieces of text that sit right next to each other in the file. It's optional, so the parts aren't lost to anyone who
 needs them. It also keeps the parser simple: rebuilding the text there takes a detailed map back to the file, for few

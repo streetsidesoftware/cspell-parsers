@@ -22,8 +22,7 @@ Tag names in the design and in these notes are placeholders.
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
 - What's the tag for text in bold or italics? `.bold` is part of it. What does a bold word in a heading or a link get?
-- What's the tag for a character that comes from an HTML entity? Is a backslash escape, such as `\*`, the same kind of
-  thing?
+- What's the tag for a character that comes from an HTML entity?
 - `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
