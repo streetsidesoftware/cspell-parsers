@@ -169,7 +169,7 @@ The text follows [What a parser sends for a string](../../docs/string-text.md). 
 - **Bytes are decoded together, as UTF-8**, in both byte strings and C strings. An escaped line break between two bytes
   adds nothing to the string, so they still count as neighbors.
 - **An invalid byte becomes U+FFFD**, the replacement character. Each invalid byte gets its own.
-- **So does a `\u{...}` that isn't a character**, such as a surrogate or a number past the end of Unicode.
+- **A `\u{...}` that isn't a character becomes U+FFFD too**, such as a surrogate or a number past the end of Unicode.
 
 Rust rejects these, so what to do with them is our choice:
 
