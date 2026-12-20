@@ -1,6 +1,9 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { stripCommentMarkers } from '@internal/utils';
+import type { DecodedPart, DecodedText } from '@internal/utils';
+import { joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import type { EscapedStringKind } from './escapes.ts';
+import { decodeEscape, readEscape } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -16,22 +19,49 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 
 /**
  * Strips a fixed-length opening/closing delimiter pair from `rawText` (quotes, or a heredoc/nowdoc's
- * `<<<ID\n` header and `\nID` footer). `hasClose` must reflect whether the scan actually found a genuine
- * closing delimiter (as opposed to running off the end of the file), since an unterminated literal has
- * nothing to strip at the end.
+ * `<<<ID\n` header and `ID` footer), and decodes the escapes between them by the rules of `kind`.
+ * A nowdoc has no `kind`, since it has no escapes. A `closeLen` of 0 means the literal is unterminated.
  */
-function stripDelimited(
+function decodeDelimited(
   rawText: string,
   openLen: number,
   closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
+  kind: EscapedStringKind | undefined,
+): DecodedText {
+  const contentEnd = rawText.length - closeLen;
+  const content = rawText.slice(openLen, contentEnd);
+  return joinDecodedParts([
+    { rawText: rawText.slice(0, openLen), text: '' },
+    ...(kind ? decodeContent(content, kind) : [{ rawText: content, text: content }]),
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
+}
+
+/** Splits the content of a string into plain text and decoded escapes. The code in a `{$...}` hole stays as is. */
+function* decodeContent(content: string, kind: EscapedStringKind): Generator<DecodedPart> {
+  let plainStart = 0;
+  let i = 0;
+  while (i < content.length) {
+    if (kind !== 'single' && content.startsWith('{$', i)) {
+      i = skipPhpBraceInterpolation(content, i);
+      continue;
+    }
+    if (content[i] !== '\\') {
+      i++;
+      continue;
+    }
+    const rawText = readEscape(content, i);
+    const text = decodeEscape(rawText, kind);
+    if (text !== rawText) {
+      const plain = content.slice(plainStart, i);
+      yield { rawText: plain, text: plain };
+      yield { rawText, text };
+      plainStart = i + rawText.length;
+    }
+    i += rawText.length;
+  }
+  const plain = content.slice(plainStart);
+  yield { rawText: plain, text: plain };
 }
 
 function isIdentChar(ch: string | undefined): boolean {
@@ -295,8 +325,8 @@ export class Scanner {
     }
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
-    const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const tag = allowInterpolation ? TAGS.STRING_DOUBLE : TAGS.STRING_SINGLE;
+    const { text, map } = decodeDelimited(rawText, 1, closed ? 1 : 0, allowInterpolation ? 'double' : 'single');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -342,14 +372,15 @@ export class Scanner {
     const rawText = content.slice(start, markerEnd);
     const headerLen = bodyStart - start;
     const footerLen = markerEnd - bodyEnd;
-    const { text, map } = stripDelimited(rawText, headerLen, footerLen, found !== null);
+    const isNowdoc = quote === "'";
+    const { text, map } = decodeDelimited(rawText, headerLen, footerLen, isNowdoc ? undefined : 'heredoc');
     this.i = markerEnd;
     yield {
       text,
       rawText,
       map,
       range: [start, markerEnd],
-      tags: quote === "'" ? TAGS.STRING_NOWDOC : TAGS.STRING_HEREDOC,
+      tags: isNowdoc ? TAGS.STRING_NOWDOC : TAGS.STRING_HEREDOC,
     };
   }
 }

@@ -47,7 +47,7 @@ describe('php-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'She said \\"hi\\" then left.');
+      const str = byText(parsedTexts, 'She said "hi" then left.');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
@@ -293,6 +293,143 @@ describe('php-strings-comments parser', () => {
       const content = '<?php $s = "abc\\';
       const [str] = [...parse(content, 'file.php').parsedTexts];
       expectRangeMatchesRawText(str, content);
+    });
+  });
+
+  describe('escape sequences', () => {
+    const forms = {
+      single: ["<?php $s = '", "';\n"],
+      double: ['<?php $s = "', '";\n'],
+      heredoc: ['<?php $s = <<<EOT\n', '\nEOT;\n'],
+      nowdoc: ["<?php $s = <<<'EOT'\n", '\nEOT;\n'],
+    } as const;
+
+    function parseString(content: string): ParsedText {
+      const found = [...parse(content, 'file.php').parsedTexts].find((p) => p.tags?.string);
+      if (!found) throw new Error('No string found');
+      return found;
+    }
+
+    /** Parses `source` as a string of the given form. The line break before a closing `EOT` is left out of `text`. */
+    function parseForm(form: keyof typeof forms, source: string): { content: string; str: ParsedText; text: string } {
+      const content = forms[form].join(source);
+      const str = parseString(content);
+      return { content, str, text: form === 'heredoc' || form === 'nowdoc' ? str.text.slice(0, -1) : str.text };
+    }
+
+    /** The source offset of `offset` in `parsed.text`, found through its `map`. */
+    function toSourceOffset(parsed: ParsedText, offset: number): number {
+      const map = parsed.map ?? [];
+      let source = parsed.range[0];
+      let text = 0;
+      for (let i = 0; i < map.length && text + map[i + 1] <= offset; i += 2) {
+        source += map[i];
+        text += map[i + 1];
+      }
+      return source + offset - text;
+    }
+
+    function expectWordMapsBack(content: string, str: ParsedText, word: string): void {
+      const start = toSourceOffset(str, str.text.indexOf(word));
+      expect(content.slice(start, start + word.length)).toBe(word);
+      expect(toSourceOffset(str, str.text.length)).toBe(str.range[1]);
+      expect(content.slice(...str.range)).toBe(str.rawText);
+    }
+
+    describe.each(['double', 'heredoc'] as const)('in a %s string', (form) => {
+      it.each([
+        [String.raw`for\never`, 'for\never', 'ever'],
+        [String.raw`\r\t\v\e\f word`, '\r\t\v\u001b\f word', 'word'],
+        [String.raw`back\\never`, 'back\\never', 'never'],
+        [String.raw`\$five`, '$five', 'five'],
+        [String.raw`\101live`, 'Alive', 'live'],
+        [String.raw`\0word`, '\0word', 'word'],
+        [String.raw`\1234 word`, 'S4 word', 'word'],
+        [String.raw`\501 word`, 'A word', 'word'],
+        [String.raw`\x41live`, 'Alive', 'live'],
+        [String.raw`\x9word`, '\tword', 'word'],
+        [String.raw`\X41live`, 'Alive', 'live'],
+        [String.raw`caf\u{e9} visit`, 'caf\u00e9 visit', 'visit'],
+        [String.raw`\u{1F600} smile`, '\u{1F600} smile', 'smile'],
+      ])('decodes %j to %j, and maps %j back to the source', (source, expected, word) => {
+        const { content, str, text } = parseForm(form, source);
+        expect(text).toBe(expected);
+        expectWordMapsBack(content, str, word);
+      });
+
+      it.each([
+        [String.raw`caf\xc3\xa9 word`, 'caf\uFFFD\uFFFD word'],
+        [String.raw`caf\303\251 word`, 'caf\uFFFD\uFFFD word'],
+        [String.raw`\u{d800} word`, '\uFFFD word'],
+      ])("replaces the escapes in %j that aren't characters", (source, expected) => {
+        const { content, str, text } = parseForm(form, source);
+        expect(text).toBe(expected);
+        expectWordMapsBack(content, str, 'word');
+      });
+
+      it.each([
+        String.raw`\quiet word`,
+        String.raw`\' word`,
+        String.raw`\8 word`,
+        String.raw`\xZ word`,
+        String.raw`\u00e9 word`,
+        String.raw`\u{} word`,
+        String.raw`\u{110000} word`,
+        '\\\u{1F600} word',
+        'when\\\never word',
+      ])('keeps the backslash of the unknown or invalid escape in %j', (source) => {
+        const { content, str, text } = parseForm(form, source);
+        expect(text).toBe(source);
+        expectWordMapsBack(content, str, 'word');
+      });
+
+      it('does not decode the code in a {$...} hole', () => {
+        const { content, str, text } = parseForm(form, String.raw`a\tb {$x['for\never']} c\td word`);
+        expect(text).toBe("a\tb {$x['for\\never']} c\td word");
+        expectWordMapsBack(content, str, 'word');
+      });
+
+      it.each([
+        [String.raw`\{$x}\ttab word`, '\\{$x}\ttab word'],
+        [String.raw`{\$x}\ttab word`, '{$x}\ttab word'],
+      ])('does not read an escaped brace or dollar as a hole in %j', (source, expected) => {
+        expect(parseForm(form, source).text).toBe(expected);
+      });
+    });
+
+    it('decodes an escaped double quote in a double-quoted string, but not in a heredoc, as PHP does', () => {
+      expect(parseForm('double', String.raw`\"hi\"`).text).toBe('"hi"');
+      expect(parseForm('heredoc', String.raw`\"hi\"`).text).toBe(String.raw`\"hi\"`);
+    });
+
+    it('decodes only an escaped quote and backslash in a single-quoted string', () => {
+      const source = String.raw`it\'s C:\\temp \n \"hi\" \$x \x41 \101 \u{e9} {$x[\\]} word`;
+      const { content, str } = parseForm('single', source);
+      expect(str.text).toBe(String.raw`it's C:\temp \n \"hi\" \$x \x41 \101 \u{e9} {$x[\]} word`);
+      expectWordMapsBack(content, str, 'word');
+    });
+
+    it('keeps every backslash in a nowdoc', () => {
+      const source = String.raw`\\ \' \" \n \$ \x41 \101 \u{e9} word`;
+      const { content, str, text } = parseForm('nowdoc', source);
+      expect(text).toBe(source);
+      expectWordMapsBack(content, str, 'word');
+    });
+
+    describe.each(['single', 'double', 'heredoc', 'nowdoc'] as const)('in an unterminated %s string', (form) => {
+      it.each(['\\', 'abc\\', '\\\\', 'abc\\u', 'abc\\u{', 'abc\\u{4', 'abc\\x', 'abc\\x4', 'abc\\1', '{$x[\\'])(
+        'keeps the range and map of %j within the content',
+        (source) => {
+          const content = forms[form][0] + source;
+          const str = parseString(content);
+          expect(str.range[1]).toBe(content.length);
+          expect(toSourceOffset(str, str.text.length)).toBe(content.length);
+        },
+      );
+
+      it('keeps a lone backslash at the end of the file', () => {
+        expect(parseString(forms[form][0] + 'abc\\').text).toBe('abc\\');
+      });
     });
   });
 

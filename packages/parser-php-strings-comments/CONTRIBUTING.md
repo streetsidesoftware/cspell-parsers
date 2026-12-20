@@ -4,13 +4,14 @@ This is a contributor-facing walkthrough of how this package's parsing logic act
 written for someone using the plugin; this file is for someone changing it. See the repo root
 `CONTRIBUTING.md` for the general package shape (`plugin.ts`/`index.ts`/`recommended.ts`, `fixtures/`,
 `samples/`) - this file only covers what's specific to this package's parsing logic, which is split across
-three `src/` files beyond the usual template shape:
+four `src/` files beyond the usual template shape:
 
 - `scanner.ts` - the actual scan: `Scanner`, a small stateful class holding a mutable cursor `i` over
   `content`, plus every helper function it uses. There's no AST and no tokenizer for PHP as a whole - the
   scanner walks `content` character by character, recognizing the handful of constructs that get their own
   specific tag (comments, strings) and letting a second cursor, `j`, sweep up everything else it advances `i`
   past as plain `html`/`code` (see "Emitting a segment" below).
+- `escapes.ts` - PHP's escape sequences: where one ends, and what it decodes to (see "Escape handling" below).
 - `tags.ts` - every tag `Scanner` can emit, and the derived `tags` map `parsers.ts` passes to
   `createPluginParserWithFilterTags` (see "Tags" below).
 - `parsers.ts` - thin wiring: `parse()` just calls `new Scanner(content).run()`, and `parsers` holds the one
@@ -115,10 +116,10 @@ already knows, the same way as every other package in this repo:
   unlike every other dialect this repo covers.
 - Block comments (`/* ... */`, including PHPDoc `/** ... */`) reuse `stripCommentMarkers` directly, since
   PHP's block-comment syntax is identical to C-family block comments.
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close pair (quotes, or a
-  heredoc/nowdoc's header/footer). `hasClose` must come from the scan itself (whether a real closing
-  delimiter was actually found, vs. running off the end of the file) - it can't be inferred from `rawText`'s
-  length alone, since a well-formed literal can end exactly at EOF.
+- `decodeDelimited(rawText, openLen, closeLen, kind)` strips a fixed-length open/close pair (quotes, or a
+  heredoc/nowdoc's header/footer) and decodes the escapes between them. `closeLen` must come from the scan itself,
+  and is 0 when it ran off the end of the file without finding a closing delimiter - it can't be inferred from
+  `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
 - An `html` segment needs no transform at all (`rawText === text`) and is only emitted when non-empty (two
   adjacent PHP regions with nothing between them shouldn't produce a spurious empty `html` segment).
 - A `code` segment likewise needs no transform - `emitCodeSegment` builds it straight from `content.slice(j,
@@ -130,6 +131,20 @@ t.range[0])` - and, the same way, is only emitted when that slice is non-empty (
 backslash right at EOF (an unterminated string ending mid-escape) lands on the end of `content` instead of
 one past it - without this, the emitted `range`/`map` can exceed `content.length`. See `parsers.test.ts`'s
 "unterminated literals ending in a trailing lone backslash" test.
+
+The emitted text has its escapes decoded, with a `map` back to the source. `decodeContent` finds the escapes, and
+`escapes.ts` decodes them by [PHP's rules](https://www.php.net/manual/en/language.types.string.php):
+
+- **Single-quoted strings** have only `\\` and `\'`.
+- **Double-quoted strings** have the full set. An uppercase `\X41` works too, although the manual doesn't list it.
+- **Heredocs** have the same set, except `\"`. PHP keeps the backslash there, which the manual doesn't say.
+- **Nowdocs** have none.
+- **Unknown escapes** keep their backslash, unlike in JavaScript. So do those that PHP rejects, such as `\u{110000}`.
+- **Byte escapes of `\x80` and above** each become U+FFFD, the replacement character. One byte isn't a character, and
+  showing it as a letter, such as `Ã` for `\xc3`, would make up a word that isn't in the string.
+- **The code in a `{$...}` hole** stays as it is.
+
+See `fixtures/php/escapes.php` and its caret file for examples.
 
 ## Tags
 
@@ -181,7 +196,7 @@ plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md
   of its tests specifically assert on `code`/`html` segments that the default filter would otherwise hide.
 - Each non-obvious piece of scanning logic has its own dedicated fixture: `attributes.php` (`#[...]` vs. `#`
   comments), `close-tag.php` (`?>` ending PHP mode, including mid-line-comment), `short-echo.php` (`<?=`),
-  `heredoc-nowdoc.php`, and `interpolation.php` (the nested-quote-inside-`{$...}` case) - in addition to
+  `heredoc-nowdoc.php`, `escapes.php`, and `interpolation.php` (the nested-quote-inside-`{$...}` case) - in addition to
   `mixed.php` and `strings.php` for the more ordinary cases. When changing any of this logic, prefer adding
   to or extending one of these over inlining a one-off string in the test file itself.
 - `parsers.test.ts`'s `tags` describe block is the regression test for `tags.ts` staying in sync with what
@@ -199,4 +214,4 @@ plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md
   Remember to `pnpm run build` first - `samples/` imports the package's built `dist/`, not `src/` directly,
   so a stale build will silently test old behavior.
 
-<!-- cspell:ignore EOTHING -->
+<!-- cspell:ignore EOTHING heredocs nowdocs -->

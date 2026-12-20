@@ -1,0 +1,57 @@
+---
+source: escapes.php
+parser: php-strings-comments
+---
+> <?php
+>
+> $single = 'it\'s a C:\\temp path, for\never \"quoted\" \x41';
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+=            it's a C:\temp path, for\never \"quoted\" \x41
+> $double = "She said \"hi\", it\'s fine";
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=            She said "hi", it\'s fine
+> $controls = "for\never the\train on\reset very\vast \e[31mred\e[0m form\feed";
+#             -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=              for␊ever the   rain on␍eset very␋ast ␛[31mred␛[0m form␌eed
+> $dollar = "costs \$five in C:\\temp";
+#           -^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=            costs $five in C:\temp
+> $octal = "\101live \0 \1234";
+#          -^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=           Alive ␀ S4
+> $hex = "\x41live \x9tab \X42right";
+#        -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=         Alive   tab Bright
+> $codePoint = "caf\u{e9} \u{1F600} smile";
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               café 😀 smile
+> $bytes = "caf\xc3\xa9 \303\251 \501";
+#          -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=           caf�� �� A
+> $unknown = "\quiet \xZed \u00e9 \{brace} \8";
+#            -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> $hole = "\tname: {$names["for\never"]} \{$name}\n";
+#         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=             name: {$names["for\never"]} \{$name}␊
+>
+> $heredoc = <<<EOT
+#            ------ \
+>   She said \"hi\", it\'s \x41live
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+=   She said \"hi\", it\'s Alive
+>   costs \$five: {$names['for\never']}\tthen C:\\temp \
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+=   costs $five: {$names['for\never']}    then C:\temp \
+> EOT;
+# --- string string.heredoc
+>
+> $nowdoc = <<<'EOT'
+#           -------- \
+>   She said \"hi\", for\never \x41live \\ \u{e9}
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+> EOT;
+# --- string string.nowdoc
+>
+> $unterminated = "ends in a\tbackslash \
+#                 -^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=                  ends in a  backslash \
