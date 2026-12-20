@@ -49,7 +49,7 @@ found in the parsed text back to the right place in the source file - getting th
 
 `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
 backslash right at EOF (an unterminated string/char literal ending mid-escape) lands on the end of `content`
-instead of one past it. Every backslash-skip in `scanQuotedString` goes through this - without it, the
+instead of one past it. Every backslash skip goes through this - without it, the
 emitted `range`/`map` can exceed `content.length`, inconsistent with the actual `rawText` (this was a real
 bug, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 before this package was split out
 of it - see `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests). Raw strings
@@ -103,7 +103,8 @@ cover these cases.
 
 The message of an `#error` or `#warning` directive is free text, so an apostrophe in it, as in `#error don't do this`,
 doesn't start a char literal. A `"` starts a string only when an unescaped `"` closes it in the same message.
-Comments on the line are still read. A line that ends in a backslash goes on in the next one.
+An escaped `"` doesn't start one. Comments on the line are still read. A line that ends in a backslash goes on in the
+next one.
 
 ## Testing
 

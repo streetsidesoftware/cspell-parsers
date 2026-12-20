@@ -208,6 +208,8 @@ describe('c-cpp-strings-comments parser', () => {
       ['#error "a quoted message"', 'a quoted message'],
       ['#error "say \\"hi\\" isn\'t"', 'say \\"hi\\" isn\'t'],
       ["#error don't // a comment", 'a comment'],
+      ['#error path\\// note', 'note'],
+      ['#error path\\/* note */ b', 'note'],
     ])('still reads the string or comment in %j', (directive, text) => {
       expect(textsIn(directive + after)).toEqual([text, 'after', 'next']);
     });

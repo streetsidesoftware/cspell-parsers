@@ -121,7 +121,7 @@ export class Scanner {
       }
       const isInMessage = this.i < this.messageEnd;
       if (c === '#' && !isInMessage) this.checkMessageDirective();
-      if (c === '\\' && isInMessage) {
+      if (isInMessage && c === '\\' && (n === '"' || n === '\\')) {
         this.i = skipEscape(content, this.i);
         continue;
       }
