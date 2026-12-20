@@ -389,7 +389,14 @@ describe('php-strings-comments parser', () => {
         expectWordMapsBack(content, str, 'word');
       });
 
+      it('does not decode the code in a ${...} hole', () => {
+        const { content, str, text } = parseForm(form, "${names['\\notice']} c\\td word");
+        expect(text).toBe("${names['\\notice']} c\td word");
+        expectWordMapsBack(content, str, 'word');
+      });
+
       it.each([
+        ['\\${x}\\ttab word', '${x}\ttab word'],
         [String.raw`\{$x}\ttab word`, '\\{$x}\ttab word'],
         [String.raw`{\$x}\ttab word`, '{$x}\ttab word'],
       ])('does not read an escaped brace or dollar as a hole in %j', (source, expected) => {

@@ -10,6 +10,7 @@ $codePoint = "caf\u{e9} \u{1F600} smile";
 $bytes = "caf\xc3\xa9 \303\251 \501";
 $unknown = "\quiet \xZed \u00e9 \{brace} \8";
 $hole = "\tname: {$names["for\never"]} \{$name}\n";
+$oldHole = "\tname: ${names['for\never']} \${name}\n";
 
 $heredoc = <<<EOT
   She said \"hi\", it\'s \x41live

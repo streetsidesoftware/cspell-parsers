@@ -34,6 +34,7 @@ export function readEscape(content: string, start: number): string {
  * An unknown escape is returned as is, since PHP keeps its backslash.
  */
 export function decodeEscape(rawText: string, kind: EscapedStringKind): string {
+  if (rawText === '\\') return rawText;
   const c = rawText[1];
   if (kind === 'single') return c === '\\' || c === "'" ? c : rawText;
   // A quote needs no escape in a heredoc, so PHP keeps the backslash there.

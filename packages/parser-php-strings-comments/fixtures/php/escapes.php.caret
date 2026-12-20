@@ -33,6 +33,9 @@ parser: php-strings-comments
 > $hole = "\tname: {$names["for\never"]} \{$name}\n";
 #         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =             name: {$names["for\never"]} \{$name}␊
+> $oldHole = "\tname: ${names['for\never']} \${name}\n";
+#            -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                 name: ${names['for\never']} ${name}␊
 >
 > $heredoc = <<<EOT
 #            ------ \

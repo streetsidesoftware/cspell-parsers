@@ -142,7 +142,7 @@ The emitted text has its escapes decoded, with a `map` back to the source. `deco
 - **Unknown escapes** keep their backslash, unlike in JavaScript. So do those that PHP rejects, such as `\u{110000}`.
 - **Byte escapes of `\x80` and above** each become U+FFFD, the replacement character. One byte isn't a character, and
   showing it as a letter, such as `Ã` for `\xc3`, would make up a word that isn't in the string.
-- **The code in a `{$...}` hole** stays as it is.
+- **The code in a `{$...}` or `${...}` hole** stays as it is.
 
 See `fixtures/php/escapes.php` and its caret file for examples.
 

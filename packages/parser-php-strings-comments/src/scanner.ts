@@ -42,14 +42,14 @@ function decodeDelimited(
 /**
  * Splits the content of a string into plain text and decoded escapes.
  *
- * The code in a `{$...}` hole stays as is.
+ * The code in a `{$...}` or `${...}` hole stays as is.
  */
 function* decodeContent(content: string, kind: EscapedStringKind): Generator<DecodedPart> {
   let plainStart = 0;
   let i = 0;
   while (i < content.length) {
-    if (kind !== 'single' && content.startsWith('{$', i)) {
-      i = skipPhpBraceInterpolation(content, i);
+    if (kind !== 'single' && (content.startsWith('{$', i) || content.startsWith('${', i))) {
+      i = skipPhpBraceInterpolation(content, content.indexOf('{', i));
       continue;
     }
     if (content[i] !== '\\') {
@@ -75,10 +75,10 @@ function isIdentChar(ch: string | undefined): boolean {
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
- * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it. Every backslash-skip that
- * looks for the end of a literal goes through here, so its `range` never exceeds `content.length`.
+ * Advances past a backslash and the character after it.
+ *
+ * A backslash at the very end of `content` has nothing after it, so this stops at `content.length`.
+ * The scans for the end of a literal use this, which keeps the literal's `range` within the content.
  */
 function skipEscape(content: string, i: number): number {
   return Math.min(i + 2, content.length);
