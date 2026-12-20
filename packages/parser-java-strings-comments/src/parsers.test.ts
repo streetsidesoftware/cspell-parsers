@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { ParsedText } from '@cspell/cspell-types';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
@@ -241,7 +241,7 @@ describe('java-strings-comments parser', () => {
     /** Parses a snippet that holds a single literal. */
     function parseLiteral(literal: string): ParsedText {
       const [parsed, ...rest] = parser.parse(literal, 'File.java').parsedTexts;
-      if (!parsed) throw new Error('Expected a literal');
+      assert(parsed);
       expect(rest).toEqual([]);
       expect(parsed.rawText).toBe(literal);
       expect(parsed.range).toEqual([0, literal.length]);
