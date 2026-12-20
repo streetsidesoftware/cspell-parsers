@@ -8,4 +8,3 @@ parser: typescript
 #                    ^^^ identifier identifier.property
 ^ const dir = String.raw`C:\new`;
 #                        ^^^^^^ string string.templateLiteral
-=                        C:␊ew

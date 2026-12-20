@@ -43,6 +43,10 @@ or to keep data normalized. A convenience method is built from the explicit step
 step that touches something the user didn't name. Where that leaves overlap, rely on order (for example, the
 last parser wins) rather than changing other entries.
 
+A string's `text` is the result of the string, what the program holds or shows when it runs, not the format its
+language needs to express it. Decode escapes by the language's own rules. The text must always be valid Unicode:
+use U+FFFD for anything that isn't a valid character. See `docs/string-text.md`.
+
 ## Designing a feature
 
 A feature with more than one reasonable answer is worth designing first, in a design document.
