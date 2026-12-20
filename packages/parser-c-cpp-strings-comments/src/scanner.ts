@@ -1,6 +1,8 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { DecodedText } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import { decodeEscapes } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -35,7 +37,41 @@ function stripDelimited(
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
+ * Strips the quotes from `rawText` and decodes its escapes.
+ *
+ * See `stripDelimited` for `hasClose`.
+ */
+function decodeQuotedString(rawText: string, hasClose: boolean, isWide: boolean): DecodedText {
+  const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
+  const decoded = joinDecodedParts(decodeEscapes(quoted, isWide));
+  const map = [1, 0, ...decoded.map];
+  if (hasClose) map.push(1, 0);
+  return { text: decoded.text, map };
+}
+
+/** Matches the quote that opens a literal with the prefix `L`, `u` or `U`, as in `L"text"`. */
+const WIDE_QUOTE = /(?<=(?<![A-Za-z0-9_])[LuU])["']/y;
+
+function isWideQuote(content: string, i: number): boolean {
+  WIDE_QUOTE.lastIndex = i;
+  return WIDE_QUOTE.test(content);
+}
+
+/**
+ * Matches the `"` that opens a file name, as in `#include "dir\new.h"` or `import "dir\new.h"`.
+ *
+ * A backslash in a file name isn't an escape.
+ */
+const FILE_NAME_QUOTE =
+  /(?<=#[ \t]*(?:include|include_next|import|embed)[ \t]*|^[ \t]*(?:export[ \t]+)?import[ \t]*|\b__has_(?:include|include_next|embed)[ \t]*\([ \t]*)"/my;
+
+function isFileNameQuote(content: string, i: number): boolean {
+  FILE_NAME_QUOTE.lastIndex = i;
+  return FILE_NAME_QUOTE.test(content);
+}
+
+/**
+ * Advances past a backslash and the character after it, without stepping beyond `content.length` - a trailing
  * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
  * this just lands on the end of `content` instead of one past it.
  */
@@ -165,7 +201,9 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = isFileNameQuote(content, start)
+      ? stripDelimited(rawText, 1, 1, closed)
+      : decodeQuotedString(rawText, closed, isWideQuote(content, start));
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
