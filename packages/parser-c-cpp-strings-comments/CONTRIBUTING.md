@@ -40,20 +40,38 @@ found in the parsed text back to the right place in the source file - getting th
   instead - the same helper `@cspell/parser-csharp-strings-comments` uses - since a line comment's marker can
   be one of two lengths here (`//`, or the 3-character `///`/`//!` Doxygen doc marker), unlike
   `stripCommentMarkers`, which only ever strips a fixed 2-character `//`.
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair
-  (quotes, or a raw string's `R"delim(`/`)delim"`). `hasClose` must come from the scan itself (whether it
-  actually found a real closing delimiter, vs. running off the end of the file) - it can't be inferred from
-  `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
+- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair from text that
+  is emitted as it is: a raw string (`R"delim(`/`)delim"`) or a file name's quotes. Other literals go through
+  `decodeQuotedString`. For both, `hasClose` must come from the scan itself (whether it actually found a real closing
+  delimiter, vs. running off the end of the file) - it can't be inferred from `rawText`'s length alone, since a
+  well-formed literal can end exactly at EOF.
 
 ### Escape handling
 
-`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
-backslash right at EOF (an unterminated string/char literal ending mid-escape) lands on the end of `content`
-instead of one past it. Every backslash-skip in `scanQuotedString` goes through this - without it, the
-emitted `range`/`map` can exceed `content.length`, inconsistent with the actual `rawText` (this was a real
-bug, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 before this package was split out
-of it - see `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests). Raw strings
-have no escapes at all, so `tryScanCppRawString` doesn't need this.
+The function `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
+backslash at the end of the file doesn't push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s
+"unterminated literals ending in a trailing lone backslash" tests.
+
+The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a `map` back to the source. The code in
+`src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text
+and the `map`. These choices aren't in the language rules:
+
+- Octal and hex escapes that follow each other are decoded together as UTF-8. Compilers choose the encoding of a string
+  without a prefix, and GCC and Clang use UTF-8 by default. With the prefix `L`, `u` or `U`, each escape is a character
+  of its own, or half of a UTF-16 surrogate pair. The function `isWideQuote` finds the prefix.
+- An octal or hex escape that isn't part of a valid character becomes U+FFFD, the replacement character.
+- A named escape, such as `\N{EM DASH}`, also becomes U+FFFD. Finding the character would take the Unicode name table.
+- An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
+- An unknown or malformed escape only loses its backslash.
+
+A backslash before a line break joins the two lines. Compilers do this before they read any escape, so in `"a\\` at
+the end of a line, the second backslash joins the lines. The scanner reads `\\` as an escaped backslash there.
+
+Two kinds of text are emitted as they are:
+
+- Raw strings, which have no escapes.
+- The file name of `#include`, `#import`, `#embed`, `__has_include`, and a C++20 `import`, as in
+  `#include "dir\new.h"`. The function `isFileNameQuote` finds them.
 
 ## Tags
 
@@ -78,7 +96,7 @@ non-trivial:
 3. **Exact closer matching, not just "next quote".** The closing sequence is `)delim"` as one exact string -
    found via `content.indexOf(closer, ...)`, not by scanning for the next stray `)` or `"`. This matters
    because the raw string's whole point is to contain characters (including `)`, `"`, and even a _shorter_
-   near-match of the delimiter) that would otherwise need escaping. `fixtures/raw-strings.cpp`'s
+   near-match of the delimiter) that would otherwise need escaping. `fixtures/c-cpp/raw-strings.cpp`'s
    `uR"DELIM(has a ) paren and even )DEL which isn't quite the closer)DELIM"` fixture exists specifically to
    catch a regression here: a naive scan for `)` followed by any identifier characters and a `"` would stop at
    `)DEL` (missing the "IM" suffix) instead of the real `)DELIM"` closer three characters later - `indexOf`
@@ -96,18 +114,18 @@ continues the number and the token before it starts with a digit (or `.` and a d
 encoding prefix (`u8'a'`, `L'a'`) starts with a letter, so it's still read as a char literal.
 The walk back to the start of the token stops at the nearest `'`, and reuses the decision made there, so a long
 run of separators is checked in linear time. When that `'` closes a char literal, the token starts after it, so
-in `'a'1'2` the `1'2` is a number. `fixtures/digit-separators.cpp` and the inline tests next to it
+in `'a'1'2` the `1'2` is a number. `fixtures/c-cpp/digit-separators.cpp` and the inline tests next to it
 cover these cases.
 
 ## Testing
 
-- `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
+- `parsers.test.ts` reads fixtures out of `fixtures/c-cpp/` (via `readFixture`/`parseFixture` helpers) rather than
   embedding source strings inline - a fixture is real, syntactically valid content in its own extension
   (`.c`, `.cpp`, `.hpp`), which both exercises real file content and makes intent easier to read than an
   escaped string literal. `fixtures/` is excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a
   fixture's exact bytes - quote style, spacing, an unterminated literal's missing closing delimiter - are
   frequently what's being asserted on; don't let a formatter "fix" one.
-- `fixtures/raw-strings.cpp` and `fixtures/unterminated-raw-string.cpp` specifically exercise
+- `fixtures/c-cpp/raw-strings.cpp` and `fixtures/c-cpp/unterminated-raw-string.cpp` specifically exercise
   `tryScanCppRawString`'s delimiter-matching, including the near-miss-closer case described above and an
   unterminated raw string that never finds its closer at all (falls back to running to EOF, the same as an
   unterminated block comment or quoted string).

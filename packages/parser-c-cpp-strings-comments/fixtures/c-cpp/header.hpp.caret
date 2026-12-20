@@ -1,0 +1,18 @@
+---
+source: header.hpp
+parser: c-cpp-strings-comments
+---
+> #pragma once
+>
+> // Represents a rectangle with a width and a height.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> struct Rectangle {
+@@ 3 lines @@
+>
+> /**
+# --- \
+>  * Computes the area of the rectangle.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> int area(const struct Rectangle *r);

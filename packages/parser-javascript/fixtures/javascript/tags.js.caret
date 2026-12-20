@@ -1,0 +1,33 @@
+---
+source: tags.js
+parser: javascript
+---
+> // leading comment
+# ---^^^^^^^^^^^^^^^ comment comment.line
+> /** doc comment */
+# ----^^^^^^^^^^^--- comment comment.block comment.block.doc
+> class Greeter {
+#       ^^^^^^^ identifier identifier.variable
+>   sayHello() {
+#   ^^^^^^^^ identifier identifier.property
+>     return 'hello';
+#            -^^^^^- string string.singleQuote
+>   }
+> }
+>
+> const greeting = 'hello';
+#       ^^^^^^^^ identifier identifier.variable
+#                  -^^^^^- string string.singleQuote
+> const doubleQuoted = "hello";
+#       ^^^^^^^^^^^^ identifier identifier.variable
+#                      -^^^^^- string string.doubleQuote
+> const msg = `hi ${userName} bye`;
+#       ^^^ identifier identifier.variable
+#              ^^^ string string.templateLiteral
+#                   ^^^^^^^^ identifier identifier.variable
+^ const msg = `hi ${userName} bye`;
+#                            ^^^^ string string.templateLiteral
+> const describe = (label) => label;
+#       ^^^^^^^^ identifier identifier.variable
+#                   ^^^^^ identifier identifier.variable
+#                             ^^^^^ identifier identifier.variable

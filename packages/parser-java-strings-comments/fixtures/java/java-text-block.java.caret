@@ -1,0 +1,28 @@
+---
+source: java-text-block.java
+parser: java-strings-comments
+---
+> // Renders a greeting.
+# ---^^^^^^^^^^^^^^^^^^^ comment comment.line
+> /**
+# --- \
+>  * Builds the message shown on the home page.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> public class Greeting {
+>     private String name = "world"; // whom to greet
+#                           -^^^^^- string string.doubleQuote
+#                                    ---^^^^^^^^^^^^^ comment comment.line
+>
+>     public String message() {
+>         return """
+#                --- \
+>                 Hello, %s!
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>                 Welcome "aboard".
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>                 """.formatted(name);
+# ^^^^^^^^^^^^^^^^--- string string.textBlock
+>     }
+> }

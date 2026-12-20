@@ -1,0 +1,15 @@
+---
+source: attributes.php
+parser: php-strings-comments
+---
+> <?php
+>
+> # A real shell-style comment.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> #[Attribute]
+> class Logger
+> {
+>     #[Deprecated(reason: 'use the new logger instead')]
+#                          -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+>     public function log(string $message): void
+@@ 9 lines @@
