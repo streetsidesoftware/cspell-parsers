@@ -171,10 +171,15 @@ The text follows [What a parser sends for a string](../../docs/string-text.md). 
 - **An invalid byte becomes U+FFFD**, the replacement character. Each invalid byte gets its own.
 - **A `\u{...}` that isn't a character becomes U+FFFD too**, such as a surrogate or a number past the end of Unicode.
 
-Rust rejects these, so what to do with them is our choice:
+Broken escapes, the ones that the Rust compiler rejects, follow the same page:
 
-- **Malformed escapes stay as they're written**, backslash included. Rust gives them no meaning to decode.
-- **NUL in a C string is decoded.** It can't affect a word, so it needs no rule of its own.
+- **An escape with digits becomes U+FFFD as a whole:** `\x4`, `\u{1234567}`, `\xe9` in a plain string, or `\u{e9}` in a
+  byte string. So does one without its braces, such as `\u12`, up to four digits.
+- **With an unknown letter or no digits, only the backslash becomes U+FFFD:** `\question`, `C:\users` or `\u{zz}`. The
+  letters after it are most likely part of a word. Rust has no octal escapes, so `\400` is in this group too.
+
+There is one exception: NUL in a C string is decoded, although Rust rejects it. It can't affect a word, so it needs no
+rule of its own.
 
 Raw strings skip all of this: a backslash inside one is just a literal character.
 
@@ -212,7 +217,7 @@ itself.
   including through an unterminated comment.
 - `fixtures/rust/lifetimes-vs-chars.rs` covers char literals and lifetimes never being emitted, including both the
   `'"'` and `'\"'` special cases, proving a real string right after either is still recognized correctly.
-- `fixtures/rust/escapes.rs` covers each kind of escape in each form of string, malformed escapes, and a string that
+- `fixtures/rust/escapes.rs` covers each kind of escape in each form of string, broken escapes, and a string that
   ends in a backslash at the end of the file. Its caret file shows the decoded text.
 - `fixtures/rust/raw-strings.rs` covers the `#`-count delimiter matching, including a body containing a shorter,
   non-matching `#`-run that must not close a longer-delimited raw string early, plus a `cr#"..."#` C raw

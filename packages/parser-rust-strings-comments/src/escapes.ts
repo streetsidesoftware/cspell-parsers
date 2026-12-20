@@ -14,20 +14,26 @@ const UNICODE = String.raw`\\u\{(?:[0-9a-fA-F]_*){1,6}\}`;
 const HIGH_BYTE = String.raw`\\x[89a-fA-F][0-9a-fA-F]`;
 
 /** Neighboring high bytes. An escaped line break between them adds nothing to the string. */
-const HIGH_BYTES = `${HIGH_BYTE}(?:(?:${LINE_BREAK})*${HIGH_BYTE})*`;
+const HIGH_BYTES = `(?<highBytes>${HIGH_BYTE}(?:(?:${LINE_BREAK})*${HIGH_BYTE})*)`;
 
 /**
- * Matches one well-formed escape, or a run of high bytes.
+ * An escape that Rust rejects. It comes last in a pattern, so it only gets what the others leave.
+ *
+ * - With digits, it's the whole escape: `\x4`, `\u{1234567}`, `\u{41` without its brace, or `\u0041` without any.
+ * - With an unknown letter or no digits, it's only the backslash, because the letters after it are most likely part of a word.
+ */
+const BROKEN = String.raw`(?<broken>\\x[0-9a-fA-F]{1,2}|\\u\{_*[0-9a-fA-F][0-9a-fA-F_]*\}?|\\u[0-9a-fA-F]{1,4}|\\)`;
+
+/**
+ * Matches one escape, or a run of high bytes.
  *
  * See https://doc.rust-lang.org/reference/tokens.html.
  */
 const ESCAPES: Record<StringKind, RegExp> = {
-  plain: new RegExp(`(${COMMON}|${UNICODE})`),
-  byte: new RegExp(`(${COMMON}|${HIGH_BYTES})`),
-  c: new RegExp(`(${COMMON}|${HIGH_BYTES}|${UNICODE})`),
+  plain: new RegExp(`${COMMON}|${UNICODE}|${BROKEN}`, 'g'),
+  byte: new RegExp(`${COMMON}|${HIGH_BYTES}|${BROKEN}`, 'g'),
+  c: new RegExp(`${COMMON}|${HIGH_BYTES}|${UNICODE}|${BROKEN}`, 'g'),
 };
-
-const STARTS_WITH_HIGH_BYTE = new RegExp(`^${HIGH_BYTE}`);
 
 const REPLACEMENT_CHARACTER = '\uFFFD';
 
@@ -36,15 +42,23 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 /**
  * Splits a string's content into plain text and decoded escapes.
  *
- * A malformed escape stays as it's written.
+ * A broken escape becomes U+FFFD.
  */
-export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] {
-  // Splitting on a capture group puts the escapes at the odd indexes.
-  return content.split(ESCAPES[kind]).flatMap((rawText, i) => {
-    if (i % 2 === 0) return { rawText, text: rawText };
-    if (STARTS_WITH_HIGH_BYTE.test(rawText)) return decodeHighBytes(rawText);
-    return { rawText, text: decodeEscape(rawText) };
-  });
+export function* decodeEscapes(content: string, kind: StringKind): Generator<DecodedPart> {
+  let end = 0;
+  for (const match of content.matchAll(ESCAPES[kind])) {
+    const [rawText] = match;
+    const plainText = content.slice(end, match.index);
+    yield { rawText: plainText, text: plainText };
+    if (match.groups?.highBytes) {
+      yield* decodeHighBytes(rawText);
+    } else {
+      yield { rawText, text: match.groups?.broken ? REPLACEMENT_CHARACTER : decodeEscape(rawText) };
+    }
+    end = match.index + rawText.length;
+  }
+  const plainText = content.slice(end);
+  yield { rawText: plainText, text: plainText };
 }
 
 /**

@@ -46,15 +46,26 @@ pub const RAW: &str = r"for\never \x41live";
 pub const BYTE_RAW: &[u8] = br"for\never \x41live";
 pub const C_RAW: &std::ffi::CStr = cr#"for\never \x41live \"hi\""#;
 
-// Malformed escapes stay as they are.
-pub const MALFORMED: &[&str] = &[
-    "\q \xZ \x4 \xe9 hex",
-    "\u{} \u{_1} \u{1234567} \u{41 \u0041 unicode",
+// Broken escapes with digits. The whole escape is replaced.
+pub const BROKEN: &[&str] = &[
+    "\x4 \xe9 hex",
+    "\u{_1} \u{1234567} \u{41 \u0041 unicode",
+    "not \u{d800} characters \u{110000} either",
+];
+pub const BROKEN_BYTE: &[u8] = b"\x4 caf\u{e9} visit";
+pub const BROKEN_C: &std::ffi::CStr = c"\x4 \u{1234567} visit";
+
+// Broken escapes with an unknown letter, or no digits. Only the backslash is replaced.
+pub const NO_DIGITS: &[&str] = &[
+    "a \question",
+    "C:\users",
+    "\xZ \u{} \u{zz} \400 word",
     "after \q\never",
 ];
-pub const MALFORMED_BYTE: &[u8] = b"caf\u{e9} visit";
+pub const NO_DIGITS_BYTE: &[u8] = b"C:\users";
+pub const NO_DIGITS_C: &std::ffi::CStr = c"C:\users";
 
-// Well-formed, but no such character exists.
-pub const IMPOSSIBLE: &str = "not \u{d800} characters \u{110000} either";
+// Char literals aren't checked, broken or not.
+pub const CHARS: &[char] = &['\x4', '\q', '\u{zz}'];
 
 pub const UNTERMINATED: &str = "ends in a tab\t and a backslash\

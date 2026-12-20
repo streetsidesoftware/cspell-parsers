@@ -112,26 +112,53 @@ parser: rust-strings-comments
 > pub const C_RAW: &std::ffi::CStr = cr#"for\never \x41live \"hi\""#;
 #                                    ----^^^^^^^^^^^^^^^^^^^^^^^^^-- string string.c string.c.raw
 >
-> // Malformed escapes stay as they are.
-# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
-> pub const MALFORMED: &[&str] = &[
->     "\q \xZ \x4 \xe9 hex",
-#     -^^^^^^^^^^^^^^^^^^^- string
->     "\u{} \u{_1} \u{1234567} \u{41 \u0041 unicode",
-#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+> // Broken escapes with digits. The whole escape is replaced.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pub const BROKEN: &[&str] = &[
+>     "\x4 \xe9 hex",
+#     -^^^^^^^^^^^^- string
+=      � � hex
+>     "\u{_1} \u{1234567} \u{41 \u0041 unicode",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      � � � � unicode
+>     "not \u{d800} characters \u{110000} either",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      not � characters � either
+> ];
+> pub const BROKEN_BYTE: &[u8] = b"\x4 caf\u{e9} visit";
+#                                --^^^^^^^^^^^^^^^^^^^- string string.byte
+=                                  � caf� visit
+> pub const BROKEN_C: &std::ffi::CStr = c"\x4 \u{1234567} visit";
+#                                       --^^^^^^^^^^^^^^^^^^^^^- string string.c
+=                                         � � visit
+>
+> // Broken escapes with an unknown letter, or no digits. Only the backslash is replaced.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pub const NO_DIGITS: &[&str] = &[
+>     "a \question",
+#     -^^^^^^^^^^^- string
+=      a �question
+>     "C:\users",
+#     -^^^^^^^^- string
+=      C:�users
+>     "\xZ \u{} \u{zz} \400 word",
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^- string
+=      �xZ �u{} �u{zz} �400 word
 >     "after \q\never",
 #     -^^^^^^^^^^^^^^- string
-=      after \q␊ever
+=      after �q␊ever
 > ];
-> pub const MALFORMED_BYTE: &[u8] = b"caf\u{e9} visit";
-#                                   --^^^^^^^^^^^^^^^- string string.byte
+> pub const NO_DIGITS_BYTE: &[u8] = b"C:\users";
+#                                   --^^^^^^^^- string string.byte
+=                                     C:�users
+> pub const NO_DIGITS_C: &std::ffi::CStr = c"C:\users";
+#                                          --^^^^^^^^- string string.c
+=                                            C:�users
 >
-> // Well-formed, but no such character exists.
-# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
-> pub const IMPOSSIBLE: &str = "not \u{d800} characters \u{110000} either";
-#                              -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string
-=                               not � characters � either
+> // Char literals aren't checked, broken or not.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> pub const CHARS: &[char] = &['\x4', '\q', '\u{zz}'];
 >
 > pub const UNTERMINATED: &str = "ends in a tab\t and a backslash\
 #                                -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string
-=                                 ends in a tab    and a backslash\
+=                                 ends in a tab    and a backslash�

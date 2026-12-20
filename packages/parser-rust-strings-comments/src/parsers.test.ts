@@ -241,43 +241,80 @@ describe('rust-strings-comments parser', () => {
     }
 
     it.each`
-      literal                                        | expected                             | comment
-      ${String.raw`"a\n\r\t\\\0\'\"b"`}              | ${'a\n\r\t\\\0\'"b'}                 | ${'simple escapes'}
-      ${String.raw`b"a\n\r\t\\\0\'\"b"`}             | ${'a\n\r\t\\\0\'"b'}                 | ${'simple escapes'}
-      ${String.raw`c"a\n\r\t\\\'\"b"`}               | ${'a\n\r\t\\\'"b'}                   | ${'simple escapes'}
-      ${String.raw`"\x41\x7f"`}                      | ${'A\x7f'}                           | ${'ASCII'}
-      ${String.raw`"\x80"`}                          | ${String.raw`\x80`}                  | ${'out of range in a plain string'}
-      ${String.raw`b"\x41\x7f\x80\xFF"`}             | ${'A\x7f\uFFFD\uFFFD'}               | ${'any byte'}
-      ${String.raw`c"\x41\x7f\x80\xFF"`}             | ${'A\x7f\uFFFD\uFFFD'}               | ${'any byte'}
-      ${String.raw`"\u{e9}\u{1_F6__00_}"`}           | ${'\u00e9\u{1F600}'}                 | ${'underscores'}
-      ${String.raw`c"\u{E9}"`}                       | ${'\u00e9'}                          | ${'unicode in a C string'}
-      ${String.raw`b"\u{e9}"`}                       | ${String.raw`\u{e9}`}                | ${'no unicode in a byte string'}
-      ${String.raw`"\u{d7ff}\u{e000}"`}              | ${'\ud7ff\ue000'}                    | ${'next to the surrogates'}
-      ${String.raw`"\u{d800}\u{dc00}"`}              | ${'\uFFFD\uFFFD'}                    | ${'surrogates'}
-      ${String.raw`"\u{10ffff}\u{110000}"`}          | ${'\u{10ffff}\uFFFD'}                | ${'the end of Unicode'}
-      ${String.raw`"\u{}\u{_1}\u{1234567}"`}         | ${String.raw`\u{}\u{_1}\u{1234567}`} | ${'malformed unicode'}
-      ${String.raw`"\q\n\xZ\\n"`}                    | ${'\\q\n\\xZ\\n'}                    | ${'valid escapes next to malformed ones'}
-      ${'"when\\\n \t\r\n  ever"'}                   | ${'whenever'}                        | ${'line break'}
-      ${'b"when\\\r\n  ever"'}                       | ${'whenever'}                        | ${'CRLF line break'}
-      ${'"when\\\n\u00a0ever"'}                      | ${'when\u00a0ever'}                  | ${'other whitespace stays'}
-      ${'"when\\ \never"'}                           | ${'when\\ \never'}                   | ${'a space before the line break'}
-      ${String.raw`r"a\n\x41"`}                      | ${String.raw`a\n\x41`}               | ${'raw string'}
-      ${String.raw`"\u{0000041}"`}                   | ${String.raw`\u{0000041}`}           | ${'seven digits'}
-      ${String.raw`"\u{df_ff}"`}                     | ${'\uFFFD'}                          | ${'the last surrogate'}
-      ${String.raw`b"\xc3\xa9clair"`}                | ${'\u00e9clair'}                     | ${'UTF-8 before text'}
-      ${String.raw`c"caf\xC3\xA9 noir"`}             | ${'caf\u00e9 noir'}                  | ${'UTF-8 between text'}
-      ${String.raw`b"\xe2\x82\xac\xf0\x9f\x98\x80"`} | ${'\u20ac\u{1F600}'}                 | ${'UTF-8 of three and four bytes'}
-      ${String.raw`b"\xef\xbb\xbfa"`}                | ${'\ufeffa'}                         | ${'a byte order mark'}
-      ${String.raw`b"caf\xc3 noir"`}                 | ${'caf\uFFFD noir'}                  | ${'incomplete UTF-8'}
-      ${String.raw`b"\xe2\x82"`}                     | ${'\uFFFD\uFFFD'}                    | ${'incomplete UTF-8 at the end'}
-      ${String.raw`b"\xc3\xc3\xa9\xa9"`}             | ${'\uFFFD\u00e9\uFFFD'}              | ${'invalid bytes next to a character'}
-      ${String.raw`b"\xc0\x80\xed\xa0\x80"`}         | ${'\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD'}  | ${'an overlong form and a surrogate'}
-      ${String.raw`b"\xc3\x41"`}                     | ${'\uFFFDA'}                         | ${'a high byte before ASCII'}
-      ${String.raw`c"\xc3\u{a9}"`}                   | ${'\uFFFD\u00a9'}                    | ${'a high byte before a unicode escape'}
-      ${'b"\\xc3\\\n  \\xa9clair"'}                  | ${'\u00e9clair'}                     | ${'a line break inside a character'}
-      ${String.raw`"\xc3\xa9"`}                      | ${String.raw`\xc3\xa9`}              | ${'no high bytes in a plain string'}
+      literal                                        | expected                            | comment
+      ${String.raw`"a\n\r\t\\\0\'\"b"`}              | ${'a\n\r\t\\\0\'"b'}                | ${'simple escapes'}
+      ${String.raw`b"a\n\r\t\\\0\'\"b"`}             | ${'a\n\r\t\\\0\'"b'}                | ${'simple escapes'}
+      ${String.raw`c"a\n\r\t\\\'\"b"`}               | ${'a\n\r\t\\\'"b'}                  | ${'simple escapes'}
+      ${String.raw`"\x41\x7f"`}                      | ${'A\x7f'}                          | ${'ASCII'}
+      ${String.raw`"\x80"`}                          | ${'\uFFFD'}                         | ${'out of range in a plain string'}
+      ${String.raw`b"\x41\x7f\x80\xFF"`}             | ${'A\x7f\uFFFD\uFFFD'}              | ${'any byte'}
+      ${String.raw`c"\x41\x7f\x80\xFF"`}             | ${'A\x7f\uFFFD\uFFFD'}              | ${'any byte'}
+      ${String.raw`"\u{e9}\u{1_F6__00_}"`}           | ${'\u00e9\u{1F600}'}                | ${'underscores'}
+      ${String.raw`c"\u{E9}"`}                       | ${'\u00e9'}                         | ${'unicode in a C string'}
+      ${String.raw`b"a\u{e9}b"`}                     | ${'a\uFFFDb'}                       | ${'no unicode in a byte string'}
+      ${String.raw`"\u{d7ff}\u{e000}"`}              | ${'\ud7ff\ue000'}                   | ${'next to the surrogates'}
+      ${String.raw`"\u{d800}\u{dc00}"`}              | ${'\uFFFD\uFFFD'}                   | ${'surrogates'}
+      ${String.raw`"\u{10ffff}\u{110000}"`}          | ${'\u{10ffff}\uFFFD'}               | ${'the end of Unicode'}
+      ${String.raw`"\u{}\u{_1}\u{1234567}"`}         | ${'\uFFFDu{}\uFFFD\uFFFD'}          | ${'broken unicode'}
+      ${String.raw`"\q\n\xZ\\n"`}                    | ${'\uFFFDq\n\uFFFDxZ\\n'}           | ${'valid escapes next to broken ones'}
+      ${'"when\\\n \t\r\n  ever"'}                   | ${'whenever'}                       | ${'line break'}
+      ${'b"when\\\r\n  ever"'}                       | ${'whenever'}                       | ${'CRLF line break'}
+      ${'"when\\\n\u00a0ever"'}                      | ${'when\u00a0ever'}                 | ${'other whitespace stays'}
+      ${'"when\\ \never"'}                           | ${'when\uFFFD \never'}              | ${'a space before the line break'}
+      ${String.raw`r"a\n\x41"`}                      | ${String.raw`a\n\x41`}              | ${'raw string'}
+      ${String.raw`"\u{0000041}"`}                   | ${'\uFFFD'}                         | ${'seven digits'}
+      ${String.raw`"\u{df_ff}"`}                     | ${'\uFFFD'}                         | ${'the last surrogate'}
+      ${String.raw`b"\xc3\xa9clair"`}                | ${'\u00e9clair'}                    | ${'UTF-8 before text'}
+      ${String.raw`c"caf\xC3\xA9 noir"`}             | ${'caf\u00e9 noir'}                 | ${'UTF-8 between text'}
+      ${String.raw`b"\xe2\x82\xac\xf0\x9f\x98\x80"`} | ${'\u20ac\u{1F600}'}                | ${'UTF-8 of three and four bytes'}
+      ${String.raw`b"\xef\xbb\xbfa"`}                | ${'\ufeffa'}                        | ${'a byte order mark'}
+      ${String.raw`b"caf\xc3 noir"`}                 | ${'caf\uFFFD noir'}                 | ${'incomplete UTF-8'}
+      ${String.raw`b"\xe2\x82"`}                     | ${'\uFFFD\uFFFD'}                   | ${'incomplete UTF-8 at the end'}
+      ${String.raw`b"\xc3\xc3\xa9\xa9"`}             | ${'\uFFFD\u00e9\uFFFD'}             | ${'invalid bytes next to a character'}
+      ${String.raw`b"\xc0\x80\xed\xa0\x80"`}         | ${'\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD'} | ${'an overlong form and a surrogate'}
+      ${String.raw`b"\xc3\x41"`}                     | ${'\uFFFDA'}                        | ${'a high byte before ASCII'}
+      ${String.raw`c"\xc3\u{a9}"`}                   | ${'\uFFFD\u00a9'}                   | ${'a high byte before a unicode escape'}
+      ${'b"\\xc3\\\n  \\xa9clair"'}                  | ${'\u00e9clair'}                    | ${'a line break inside a character'}
+      ${String.raw`"\xc3\xa9"`}                      | ${'\uFFFD\uFFFD'}                   | ${'no high bytes in a plain string'}
     `('decodes $literal: $comment', ({ literal, expected }) => {
       expect(parseString(literal).text).toBe(expected);
+    });
+
+    it.each`
+      content                     | expected              | comment
+      ${String.raw`a \x4 b`}      | ${'a \uFFFD b'}       | ${'one hex digit'}
+      ${String.raw`a \xZ b`}      | ${'a \uFFFDxZ b'}     | ${'no hex digits'}
+      ${String.raw`a \question`}  | ${'a \uFFFDquestion'} | ${'an unknown letter'}
+      ${String.raw`C:\users`}     | ${'C:\uFFFDusers'}    | ${'no digits or braces'}
+      ${String.raw`a \400 b`}     | ${'a \uFFFD400 b'}    | ${'an octal escape'}
+      ${String.raw`a \u{zz} b`}   | ${'a \uFFFDu{zz} b'}  | ${'no digits in the braces'}
+      ${String.raw`a \u{4zz} b`}  | ${'a \uFFFDzz} b'}    | ${'a digit, then other letters'}
+      ${String.raw`a \u{_41} b`}  | ${'a \uFFFD b'}       | ${'an underscore first'}
+      ${String.raw`a \u{41 b`}    | ${'a \uFFFD b'}       | ${'no closing brace'}
+      ${String.raw`a \u12 b`}     | ${'a \uFFFD b'}       | ${'no braces'}
+      ${String.raw`a\u00e9b`}     | ${'a\uFFFDb'}         | ${'no braces, next to text'}
+      ${String.raw`\\x4 \n\x4\n`} | ${'\\x4 \n\uFFFD\n'}  | ${'next to valid escapes'}
+    `('replaces a broken escape in every kind of string, $content: $comment', ({ content, expected }) => {
+      for (const prefix of ['', 'b', 'c']) {
+        expect(parseString(`${prefix}"${content}"`).text).toBe(expected);
+      }
+    });
+
+    it('replaces a backslash at the end of the content', () => {
+      const parsedTexts = [...parser.parse('let s = "abc\\', 'file.rs').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(['abc\uFFFD']);
+    });
+
+    it('does not emit a char literal with a broken escape', () => {
+      const content = String.raw`let c = ['\x4', '\q', '\u{zz}', b'\u{e9}']; // after`;
+      const parsedTexts = [...parser.parse(content, 'file.rs').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(['after']);
+    });
+
+    it('maps a broken escape to its source', () => {
+      const str = parseString(String.raw`"a\x4 \q"`);
+      // The `0, 0` marks the backslash as replaced, because its length stays the same.
+      expect(str.map).toEqual([1, 0, 1, 1, 3, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0]);
     });
 
     it('maps the text back to the source', () => {
