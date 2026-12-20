@@ -420,6 +420,13 @@ describe('ruby-strings-comments parser', () => {
       },
     );
 
+    it.each([
+      ['code points', `\\u{${'41 '.repeat(200_000)}}`],
+      ['control forms', '\\c'.repeat(200_000)],
+    ])('survives a very long run of %s', (_name, source) => {
+      expect(() => decode(`"${source}"`)).not.toThrow();
+    });
+
     it('only decodes an escaped backslash or quote in a single-quoted string', () => {
       expect(decode("'it\\'s \\\\ \\n \\\n'")).toEqual(["it's \\ \\n \\\n"]);
     });

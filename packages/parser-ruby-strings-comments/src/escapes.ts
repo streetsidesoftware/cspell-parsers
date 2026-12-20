@@ -19,15 +19,23 @@ const NAMED_ESCAPES: Readonly<Record<string, string>> = {
   s: ' ',
 };
 
-/** One escape that isn't a control or meta form. The last alternative also covers malformed ones, such as `\xZ`. */
+/**
+ * One escape that isn't a control or meta form.
+ *
+ * The last alternative also covers malformed escapes, such as `\xZ`.
+ */
 const BASIC_ESCAPE = /\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|u[\da-fA-F]{4}|u\{[\da-fA-F \t]*\}|\r\n|[^])/u;
 
 /** The start of a control or meta form: `\c`, `\C-`, or `\M-`. */
 const MODIFIER = /\\(?:c|C-|M-)/u;
 
-/** One escape in an interpolated string. Modifiers can be combined, as in `\M-\C-x`. */
+/**
+ * One escape in an interpolated string.
+ *
+ * A control and a meta form can be combined, as in `\M-\C-x`.
+ */
 const INTERPOLATED_ESCAPE = new RegExp(
-  `((?:${MODIFIER.source})+(?:${BASIC_ESCAPE.source}|[^\\\\])|${BASIC_ESCAPE.source})`,
+  `((?:${MODIFIER.source}){1,2}(?:${BASIC_ESCAPE.source}|[^\\\\])|${BASIC_ESCAPE.source})`,
   'u',
 );
 
@@ -65,15 +73,23 @@ function decodeModified(escape: string): string {
   return char === '?' ? '\x7f' : decodeByte((char.codePointAt(0) ?? 0) & 0x9f);
 }
 
-/** Decodes a byte. Ruby drops the bits above the eighth, as in `\400`. */
+/**
+ * Decodes a byte.
+ *
+ * Ruby drops the bits above the eighth, as in `\400`.
+ */
 function decodeByte(value: number): string {
   const byte = value & 0xff;
   return byte < 0x80 ? String.fromCharCode(byte) : BYTE_PLACEHOLDER;
 }
 
-/** Decodes `uXXXX` or `u{X X}`. Returns `undefined` if one of the code points isn't a character. */
+/**
+ * Decodes the part after the backslash of `\u00e9` or `\u{48 69}`.
+ *
+ * Returns `undefined` if one of the code points isn't a character.
+ */
 function decodeCodePoints(body: string): string | undefined {
   const codePoints = (body.match(/[\da-fA-F]+/g) ?? []).map((hex) => parseInt(hex, 16));
   const isValid = codePoints.every((c) => c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff));
-  return isValid ? String.fromCodePoint(...codePoints) : undefined;
+  return isValid ? codePoints.map((c) => String.fromCodePoint(c)).join('') : undefined;
 }
