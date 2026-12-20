@@ -21,8 +21,6 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- `[install]: ./install.md "How to install"` is a line of its own, elsewhere in the file. Where do its parts sit? Calling
-  it a definition gets confused with definition lists.
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's

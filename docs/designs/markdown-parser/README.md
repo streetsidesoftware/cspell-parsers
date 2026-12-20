@@ -199,6 +199,20 @@ sentences around them.
 `text.link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification.
 "Content" could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
 
+The line that gives a label its address is a place of its own, `location.link.definition`, because its parts don't sit
+in the sentence:
+
+| In the file                                | Text           | What it is        | Where it sits                      |
+| ------------------------------------------ | -------------- | ----------------- | ---------------------------------- |
+| `[setup guide][install]`                   | setup guide    | `text.link.text`  | `location.link.text`               |
+|                                            | install        | `text.link.label` | `location.link.label`              |
+| `[install]: ./install.md "How to install"` | install        | `text.link.label` | `location.link.definition.label`   |
+|                                            | ./install.md   | `url`             | `location.link.definition.address` |
+|                                            | How to install | `text.link.title` | `location.link.definition.title`   |
+
+People can then skip a long list of addresses at the end of a file. `definition` comes after `link`, so it isn't
+mistaken for a definition list.
+
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
 
