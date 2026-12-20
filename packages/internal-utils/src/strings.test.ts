@@ -116,6 +116,15 @@ describe('joinDecodedParts', () => {
     expect(joinDecodedParts([{ rawText: '\\U0001F600', text: '😀' }])).toEqual({ text: '😀', map: [10, 2] });
   });
 
+  it('marks a part that decodes to different text of the same length', () => {
+    const parts = [
+      { rawText: 'a', text: 'a' },
+      { rawText: '&#233;', text: '\\u00e9' },
+      { rawText: 'b', text: 'b' },
+    ];
+    expect(joinDecodedParts(parts)).toEqual({ text: 'a\\u00e9b', map: [1, 1, 0, 0, 6, 6, 1, 1] });
+  });
+
   it('leaves empty parts out of the map, so the next part keeps its own offsets', () => {
     const parts = [
       { rawText: '"', text: '' },
