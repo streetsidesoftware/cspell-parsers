@@ -55,8 +55,8 @@ In the first case, the start of a word can be lost when its letters are also hex
 An escape isn't broken when the language says what it means. Python keeps the backslash in `"\question"`, and JavaScript
 drops it, so `text` is `\question` in Python and `question` in JavaScript.
 
-A character name that the parser doesn't know, such as `\N{GRINNING FACE}` in Python, stays as written. Parsers only know
-common names, so they can't tell whether the language would reject the name. Keeping it also shows a reader why it wasn't
-decoded.
+A character name that the parser doesn't know, such as `\N{GRINNING FACE}` in Python, stays as written. Parsers only
+know common names, so they can't tell whether the language would reject the name. Keeping it also shows a reader why
+it wasn't decoded.
 
 <!-- cspell:ignore tudes untu -->
