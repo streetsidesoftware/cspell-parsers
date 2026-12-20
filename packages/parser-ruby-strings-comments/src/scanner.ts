@@ -7,10 +7,10 @@ import type { Tags } from './tags.ts';
 import { TAGS } from './tags.ts';
 
 /**
- * Strips a fixed-length opening/closing delimiter pair from `rawText` (quotes, or a heredoc's
- * `<<~ID\n`-style header and `ID`-style footer). `hasClose` must come from the scan itself (whether it
- * actually found a genuine closing delimiter, vs. running off the end of the file) - it can't be inferred
- * from `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
+ * Strips the marker lines of an `=begin`/`=end` comment from `rawText`.
+ *
+ * The scan has to say in `hasClose` whether it found the closing marker. The length of `rawText` can't tell, since a
+ * closed comment can also end at the end of the file.
  */
 function stripDelimited(
   rawText: string,
@@ -462,10 +462,8 @@ export class Scanner {
    * matching it anyway truncates the body early, silently dropping real body content from spell checking -
    * see `CONTRIBUTING.md`.
    *
-   * No dedent simulation: a `<<~ID` squiggly heredoc's real, evaluated value has Ruby's common-leading-
-   * whitespace stripped, but that transform doesn't matter for spell-checking (leading whitespace isn't a
-   * word), so the body's leading whitespace is kept - see `README.md`'s "Known
-   * limitations".
+   * No dedent simulation: Ruby strips the common leading whitespace of a `<<~ID` heredoc. The body keeps it here,
+   * because whitespace doesn't matter for spell checking.
    */
   private *scanHeredocBody(header: HeredocHeader): Generator<ParsedText> {
     const { content } = this;
