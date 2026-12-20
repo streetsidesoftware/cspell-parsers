@@ -31,7 +31,8 @@ A permissive license still has one condition: when we bundle or copy the code, i
 must ship with it.
 
 Some licenses, such as Unicode-3.0, also accept the notice in the documentation. This repo counts as the
-documentation of every package in it, so keep such a notice once, in `licenses/`, and point to it from the copy.
+documentation of every package in it, so keep such a notice once, in `licenses/`. Link to it from the copy with a full
+URL, so the link also works from an installed package.
 
 ## When a license is a problem
 

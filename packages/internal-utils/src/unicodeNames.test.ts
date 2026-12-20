@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { lookupUnicodeName } from './unicodeNames.ts';
 
-// cspell:ignore ALEF TSADI LAMDA DIALYTIKA TONOS MADDA DOTLESS
+// cspell:ignore ALEF TSADI LAMDA DIALYTIKA TONOS MADDA DOTLESS SCHWA
 
 describe('lookupUnicodeName', () => {
   it.each`
@@ -19,6 +19,8 @@ describe('lookupUnicodeName', () => {
     ${'LATIN CAPITAL LETTER AE WITH ACUTE'}               | ${'\u01fc'} | ${'an accent on a listed letter'}
     ${'LATIN SMALL LETTER SHARP S'}                       | ${'\u00df'} | ${'a small letter without a one-letter capital'}
     ${'LATIN CAPITAL LETTER SHARP S'}                     | ${'\u1e9e'} | ${'its own capital'}
+    ${'LATIN SMALL LETTER SCHWA'}                         | ${'\u0259'} | ${'a small letter from another block'}
+    ${'LATIN CAPITAL LETTER SCHWA'}                       | ${'\u018f'} | ${'its capital'}
     ${'LATIN SMALL LETTER DOTLESS I'}                     | ${'\u0131'} | ${'a small letter that shares its capital'}
     ${'LATIN CAPITAL LETTER I WITH DOT ABOVE'}            | ${'\u0130'} | ${'a capital whose small letter is two characters'}
     ${'GREEK CAPITAL LETTER LAMDA'}                       | ${'\u039b'} | ${'Greek'}
@@ -43,6 +45,15 @@ describe('lookupUnicodeName', () => {
     ${'SNOWMAN WITH ACUTE'}                | ${'an unknown base letter'}
     ${'constructor'}                       | ${'the name of an object property'}
   `('gives undefined for $comment: "$name"', ({ name }) => {
+    expect(lookupUnicodeName(name)).toBeUndefined();
+  });
+
+  it.each`
+    name                                               | comment
+    ${'A' + ' CAPITAL '.repeat(10_000) + 'B'}          | ${'CAPITAL'}
+    ${'A' + ' CAPITAL '.repeat(1_000) + ' WITH ACUTE'} | ${'CAPITAL, with an accent'}
+    ${'A' + ' WITH ACUTE'.repeat(10_000)}              | ${'WITH'}
+  `('survives a long name that repeats $comment', ({ name }) => {
     expect(lookupUnicodeName(name)).toBeUndefined();
   });
 });

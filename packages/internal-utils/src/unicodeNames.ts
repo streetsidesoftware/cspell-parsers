@@ -15,13 +15,17 @@ let tables: NameTables | undefined;
  * Give the name in capitals.
  */
 export function lookupUnicodeName(name: string): string | undefined {
-  return (
-    getTables().characters.get(name) ??
-    lookupBasicLatinLetter(name) ??
-    lookupCombiningAccent(name) ??
-    composeAccentedLetter(name) ??
-    lookupCapitalLetter(name)
-  );
+  return lookupDirectly(name) ?? lookupCapitalLetter(name);
+}
+
+/** Finds a character without going through another letter's name. */
+function lookupDirectly(name: string): string | undefined {
+  return lookupBaseCharacter(name) ?? lookupCombiningAccent(name) ?? composeAccentedLetter(name);
+}
+
+/** Finds a listed character or a basic Latin letter. */
+function lookupBaseCharacter(name: string): string | undefined {
+  return getTables().characters.get(name) ?? lookupBasicLatinLetter(name);
 }
 
 function lookupBasicLatinLetter(name: string): string | undefined {
@@ -31,35 +35,41 @@ function lookupBasicLatinLetter(name: string): string | undefined {
 
 /** Finds a separate accent, such as `COMBINING ACUTE ACCENT`. */
 function lookupCombiningAccent(name: string): string | undefined {
-  const [, accent] = /^COMBINING (.+?)(?: ACCENT)?$/.exec(name) ?? [];
-  return accent && getTables().accents.get(accent);
+  const prefix = 'COMBINING ';
+  if (!name.startsWith(prefix)) return undefined;
+  return getTables().accents.get(name.slice(prefix.length).replace(/ ACCENT$/, ''));
 }
 
 /** Builds a letter from its base letter and accents, such as `... E WITH CIRCUMFLEX AND ACUTE`. */
 function composeAccentedLetter(name: string): string | undefined {
-  const [, baseName, accentNames] = /^(.+?) WITH (.+)$/.exec(name) ?? [];
-  if (!baseName || !accentNames) return undefined;
+  const separator = ' WITH ';
+  const baseEnd = name.indexOf(separator);
+  if (baseEnd < 0) return undefined;
 
+  const base = lookupBaseCharacter(name.slice(0, baseEnd));
   const { accents } = getTables();
-  let letter = lookupUnicodeName(baseName);
-  for (const accentName of accentNames.split(' AND ')) {
-    const accent = accents.get(accentName);
-    if (!letter || !accent) return undefined;
-    letter += accent;
-  }
-  return singleCharacter(letter?.normalize('NFC'));
+  const marks = name
+    .slice(baseEnd + separator.length)
+    .split(' AND ')
+    .map((accentName) => accents.get(accentName));
+  if (!base || marks.includes(undefined)) return undefined;
+  return singleCharacter((base + marks.join('')).normalize('NFC'));
 }
 
 /** Finds a capital through its small letter. */
 function lookupCapitalLetter(name: string): string | undefined {
   if (!name.includes(' CAPITAL ')) return undefined;
-  const small = lookupUnicodeName(name.replace(' CAPITAL ', ' SMALL '));
+  const small = lookupDirectly(name.replace(' CAPITAL ', ' SMALL '));
   const capital = singleCharacter(small?.toUpperCase());
   // Some small letters share a capital: the capital of `ſ` is `S`.
   return capital !== small && capital?.toLowerCase() === small ? capital : undefined;
 }
 
-/** Every character in the data is one UTF-16 code unit. */
+/**
+ * Gives the text back if it is one character.
+ *
+ * Every character in the data is one UTF-16 code unit.
+ */
 function singleCharacter(text: string | undefined): string | undefined {
   return text?.length === 1 ? text : undefined;
 }
