@@ -18,7 +18,7 @@ export function lookupUnicodeName(name: string): string | undefined {
   return lookupDirectly(name) ?? lookupCapitalLetter(name);
 }
 
-/** Finds a character without going through another letter's name. */
+/** Finds any character that isn't worked out from its small letter. */
 function lookupDirectly(name: string): string | undefined {
   return lookupBaseCharacter(name) ?? lookupCombiningAccent(name) ?? composeAccentedLetter(name);
 }
@@ -47,12 +47,14 @@ function composeAccentedLetter(name: string): string | undefined {
   if (baseEnd < 0) return undefined;
 
   const base = lookupBaseCharacter(name.slice(0, baseEnd));
+  if (!base) return undefined;
+
   const { accents } = getTables();
   const marks = name
     .slice(baseEnd + separator.length)
     .split(' AND ')
     .map((accentName) => accents.get(accentName));
-  if (!base || marks.includes(undefined)) return undefined;
+  if (marks.includes(undefined)) return undefined;
   return singleCharacter((base + marks.join('')).normalize('NFC'));
 }
 
