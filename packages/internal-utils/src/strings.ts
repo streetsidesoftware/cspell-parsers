@@ -36,6 +36,30 @@ export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
   return { text, map };
 }
 
+/** One piece of a string literal, in source order, that its own parser has already decoded. */
+export interface DecodedPart {
+  /** The exact source text, such as `\n` or `\u00e9`. */
+  readonly rawText: string;
+  /** The text to spell check in its place. It is empty for a part to leave out, such as a quote. */
+  readonly text: string;
+}
+
+/**
+ * Joins decoded parts into one text, with a map back to the source.
+ *
+ * Use it when a language's escapes differ from JavaScript's, which `decodeStringParts` follows.
+ */
+export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
+  const map: SourceMap = [];
+  let text = '';
+  for (const part of parts) {
+    if (!part.rawText) continue;
+    map.push(part.rawText.length, part.text.length);
+    text += part.text;
+  }
+  return { text, map };
+}
+
 /** Decodes one escape sequence's raw text (always starting with `\`) to the character(s) it represents. */
 function decodeEscapeSequence(raw: string): string {
   const c = raw[1];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { StringPart } from './strings.ts';
-import { decodeStringParts } from './strings.ts';
+import { decodeStringParts, joinDecodedParts } from './strings.ts';
 
 /**
  * Checks a map's `(srcLen, dstLen)` pairs are internally consistent with `parts` and the text they
@@ -97,5 +97,34 @@ describe('decodeStringParts', () => {
 
   it('returns empty text and an empty map for no parts', () => {
     expect(decodeStringParts([])).toEqual({ text: '', map: [] });
+  });
+});
+
+describe('joinDecodedParts', () => {
+  it('joins the decoded text and maps each part to its source length', () => {
+    const parts = [
+      { rawText: '"', text: '' },
+      { rawText: 'caf', text: 'caf' },
+      { rawText: '\\u{e9}', text: 'é' },
+      { rawText: '\\a', text: '\x07' },
+      { rawText: '"', text: '' },
+    ];
+    expect(joinDecodedParts(parts)).toEqual({ text: 'café\x07', map: [1, 0, 3, 3, 6, 1, 2, 1, 1, 0] });
+  });
+
+  it('maps a part that decodes to a surrogate pair', () => {
+    expect(joinDecodedParts([{ rawText: '\\U0001F600', text: '😀' }])).toEqual({ text: '😀', map: [10, 2] });
+  });
+
+  it('leaves parts without source text out of the map', () => {
+    expect(joinDecodedParts([{ rawText: '', text: '' }])).toEqual({ text: '', map: [] });
+  });
+
+  it('accepts a generator', () => {
+    function* parts() {
+      yield { rawText: 'a', text: 'a' };
+      yield { rawText: '""', text: '"' };
+    }
+    expect(joinDecodedParts(parts())).toEqual({ text: 'a"', map: [1, 1, 2, 1] });
   });
 });

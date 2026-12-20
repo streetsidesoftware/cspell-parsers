@@ -8,8 +8,8 @@ export type { CreatePluginParserWithFilterTagsOptions } from './parserDef.ts';
 export { createPluginParserWithFilterTags } from './parserDef.ts';
 export type { CreatePluginOptions } from './plugin.ts';
 export { createPlugin, customizePluginWith } from './plugin.ts';
-export type { DecodedText, StringPart } from './strings.ts';
-export { decodeStringParts } from './strings.ts';
+export type { DecodedPart, DecodedText, StringPart } from './strings.ts';
+export { decodeStringParts, joinDecodedParts } from './strings.ts';
 export { codeTagMeaning } from './tags.ts';
 export type {
   CustomizePluginOptions,
