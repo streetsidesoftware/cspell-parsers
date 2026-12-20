@@ -108,6 +108,11 @@ needs.
 
 <!--- @@inject-end: docs/tags-table.csv#markdown --->
 
+In strings, characters, and text blocks, escape sequences are decoded, so `"\110ello"` is checked as `Hello`. A
+backslash at the end of a line in a text block joins the two lines. An invalid escape, such as `\q`, is left as it is.
+
+<!--- Tested by src/parsers.test.ts: "decodes $literal: $comment" --->
+
 ### The `code` tag
 
 By default, keywords, identifiers, and everything else tagged `code` aren't spell checked. To check them too:
@@ -241,3 +246,5 @@ Please show your support through one of the following sites:
 <p align="center">Brought to you by <a href="https://streetsidesoftware.com" title="Street Side Software"><img width="16" alt="Street Side Software Logo" src="https://i.imgur.com/CyduuVY.png" /> Street Side Software</a></p>
 
 <!--- @@inject-end: ../../static/footer.md --->
+
+<!-- cspell:ignore ello -->

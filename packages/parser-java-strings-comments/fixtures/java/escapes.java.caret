@@ -1,0 +1,71 @@
+---
+source: escapes.java
+parser: java-strings-comments
+---
+> public class Escapes {
+>     String newline = "for\never";
+#                      -^^^^^^^^^- string string.doubleQuote
+=                       for␊ever
+>     String tab = "the\train";
+#                  -^^^^^^^^^- string string.doubleQuote
+=                   the   rain
+>     String otherSimple = "a\bb\sc\fd\re";
+#                          -^^^^^^^^^^^^^- string string.doubleQuote
+=                           a␈b c␌d␍e
+>     String quotes = "it\'s \"quoted\" here";
+#                     -^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      it's "quoted" here
+>     String backslash = "C:\\new\\temp";
+#                        -^^^^^^^^^^^^^- string string.doubleQuote
+=                         C:\new\temp
+>     char quote = '\'';
+#                  -^^- string string.singleQuote
+=                   '
+>     char tabChar = '\t';
+#                    -^^- string string.singleQuote
+=
+>
+>     String octal = "\101live \60 \0end \377";
+#                    -^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                     Alive 0 ␀end ÿ
+>     String octalStops = "\400 \378";
+#                         -^^^^^^^^^- string string.doubleQuote
+=                           0 ␟8
+>
+>     String unicode = "caf\u00e9 visit";
+#                      -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                       café visit
+>     String manyU = "caf\uuu00E9 visit";
+#                    -^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                     café visit
+>     String surrogatePair = "\ud83d\ude00 smile";
+#                            -^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                             😀 smile
+>     String halfPair = "smile \ud83d visit";
+#                       -^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                        smile � visit
+>     String notUnicode = "caf\\u00e9 visit";
+#                         -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                          caf\u00e9 visit
+>     String unicodeBackslash = "for\u005cnever \u005c" \u005c\u005c \u005c\u006e";
+#                               -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                                for␊ever " \ ␊
+>
+>     String malformed = "\quit \u12 word";
+#                        -^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+>     String textBlock = """
+#                        --- \
+>         caf\u00e9 \"""quoted\""" and a \
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- \
+=         café """quoted""" and a         joined line,␊
+>         joined line,\n
+# ^^^^^^^^^^^^^^^^^^^^^^ \
+>         keeps trailing space\s
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+=         keeps trailing space
+>         """;
+# ^^^^^^^^--- string string.textBlock
+>
+>     String unterminated = "the end\
+#                           -^^^^^^^^ string string.doubleQuote
