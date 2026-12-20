@@ -21,10 +21,18 @@ const NAMED = String.raw`\\N\{[A-Za-z0-9 -]+\}`;
 
 const UNICODE = String.raw`\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|${NAMED}`;
 
-/** The escape of a byte that isn't ASCII. See `octalByte` for the octal ones. */
+/**
+ * The escape of a byte that isn't ASCII.
+ *
+ * See `octalByte` for the octal ones.
+ */
 const HIGH_BYTE = String.raw`(?:\\x[89a-fA-F][0-9a-fA-F]|\\[2367][0-7]{2})`;
 
-/** Neighboring high bytes. An escaped line break between them adds nothing to the string. */
+/**
+ * Neighboring high bytes.
+ *
+ * An escaped line break between them adds nothing to the string.
+ */
 const HIGH_BYTES = `${HIGH_BYTE}(?:(?:${LINE_BREAK})*${HIGH_BYTE})*`;
 
 /**
@@ -60,7 +68,9 @@ const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 /**
  * Splits the text of a string into plain text and decoded escapes.
  *
- * An escape that Python doesn't know, such as `\q`, stays as it's written. One that it rejects becomes U+FFFD.
+ * - An escape that Python doesn't know, such as `\q`, stays as it's written.
+ * - A broken escape, such as `\x4`, becomes U+FFFD.
+ * - A `\N{...}` escape stays as it's written, whatever the name.
  */
 export function decodeEscapes(content: string, kind: StringKind): DecodedPart[] {
   const escapes = escapesOf(kind);
@@ -112,7 +122,11 @@ function byteValue(escape: string): number {
   return escape[1] === 'x' ? parseInt(escape.slice(2, 4), 16) : octalByte(escape.slice(1, 4));
 }
 
-/** Reads the octal digits of a byte. Python keeps only the low 8 bits. */
+/**
+ * Reads the octal digits of a byte.
+ *
+ * Python keeps only the low 8 bits.
+ */
 function octalByte(digits: string): number {
   return parseInt(digits, 8) & 0xff;
 }
@@ -167,7 +181,11 @@ function decodeEscape(escape: string, kind: StringKind): string {
   return c; // A quote, a backslash, or a doubled brace.
 }
 
-/** Decodes the hex digits of a code point. Too few digits, or a value that isn't a character, become U+FFFD. */
+/**
+ * Decodes the hex digits of a code point.
+ *
+ * Too few digits, or a value that isn't a character, become U+FFFD.
+ */
 function decodeCodePoint(digits: string, expectedLength: number): string {
   const codePoint = parseInt(digits, 16);
   const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
