@@ -49,6 +49,7 @@ parser: csharp-strings-comments
 =                                                            in   ner
 #                                                                     ^^^^^^^^^^^^^^^^^ string string.interpolated
 =                                                                     " three four {
+^     string interpolated = $"one\ttwo {{braces}} \"{name + "in\tner"}\" three\tfour {{{count}}}";
 #                                                                                             ^^ string string.interpolated
 =                                                                                             }
 >     string verbatimInterpolated = $@"""{name}"" in {{braces}} C:\new";
