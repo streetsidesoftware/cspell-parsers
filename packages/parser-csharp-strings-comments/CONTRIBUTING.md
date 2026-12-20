@@ -48,9 +48,9 @@ tree or other resource a consumer could leak by not fully draining the result.
   `scanCSharpInterpolatedString(start, verbatim: true)`. Still splits on `{...}` holes, but uses the
   verbatim string's doubled-`""` escaping instead of backslash escapes.
 - A run of 3-or-more `"`, optionally preceded by `$` - the C# 11 "raw string literal", `scanCSharpRawString`.
-  After `@`, the same run is the opening quote of a verbatim string followed by `""` escapes. Closed by a run of **at least** as many quotes as opened it (not necessarily the
-  same length), so a shorter run of quotes inside the body (e.g. `"""` inside a `""""`-delimited literal)
-  never ends it early.
+  Closed by a run of **at least** as many quotes as opened it (not necessarily the same length), so a shorter
+  run of quotes inside the body (e.g. `"""` inside a `""""`-delimited literal) never ends it early. After `@`,
+  a run of quotes is never a raw string: it's the opening quote of a verbatim string, then `""` escapes.
 
 A bare `@identifier` (C#'s syntax for using a keyword as an identifier, e.g. `var @class = ...`) is not a
 string at all: `tryScanCSharpString` returns `false` without consuming anything once it sees the character
