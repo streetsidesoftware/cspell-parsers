@@ -1,6 +1,8 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts } from '@internal/utils';
 
+import type { StringKind } from './escapes.ts';
+import { decodeEscapes, namedEscapeLength } from './escapes.ts';
 import type { Tags } from './tags.ts';
 import { TAGS } from './tags.ts';
 
@@ -16,25 +18,6 @@ function stringTags(base: Tags, isRaw: boolean, isInterpolated: boolean): Tags {
     ...(isRaw ? TAGS.STRING_RAW_FLAG : undefined),
     ...(isInterpolated ? TAGS.STRING_INTERPOLATED_FLAG : undefined),
   };
-}
-
-/**
- * Strips a fixed-length opening/closing delimiter pair (quotes) from `rawText`. `hasClose` must come from
- * the scan itself (whether it actually found a closing delimiter, vs. running off the end of the file) -
- * it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
- */
-function stripDelimited(
-  rawText: string,
-  openLen: number,
-  closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
 }
 
 /**
@@ -63,6 +46,16 @@ function skipEscape(content: string, i: number): number {
   return Math.min(i + 1 + escapedLen, content.length);
 }
 
+/**
+ * Returns the index after the escape that the backslash at `content[i]` starts in an f-string.
+ *
+ * A backslash doesn't escape a brace, so only the backslash is skipped when a brace follows it.
+ */
+function skipFStringEscape(content: string, i: number): number {
+  const next = content[i + 1];
+  return next === '{' || next === '}' ? i + 1 : skipEscape(content, i);
+}
+
 function isIdentChar(ch: string | undefined): boolean {
   return !!ch && /[A-Za-z0-9_]/.test(ch);
 }
@@ -82,12 +75,12 @@ const PREFIX_START_CHARS = new Set(['r', 'R', 'u', 'U', 'f', 'F', 'b', 'B']);
  */
 const VALID_STRING_PREFIXES = new Set(['r', 'u', 'f', 'b', 'rb', 'br', 'rf', 'fr']);
 
-interface StringPrefixInfo {
+interface StringPrefixInfo extends StringKind {
   /** Length of the prefix itself (0, 1, or 2) - callers add this to find the opening quote. */
   readonly prefixLen: number;
-  readonly isRaw: boolean;
-  readonly isF: boolean;
 }
+
+const NO_PREFIX: StringPrefixInfo = { prefixLen: 0, isRaw: false, isBytes: false, isF: false };
 
 /**
  * Detects a valid string prefix starting at `content[i]`, immediately followed by a quote character, with a
@@ -106,7 +99,12 @@ function detectStringPrefix(content: string, i: number): StringPrefixInfo | unde
     if (candidate.length !== prefixLen) continue;
     const lower = candidate.toLowerCase();
     if (VALID_STRING_PREFIXES.has(lower) && isQuoteChar(content[i + prefixLen])) {
-      return { prefixLen, isRaw: lower.includes('r'), isF: lower.includes('f') };
+      return {
+        prefixLen,
+        isRaw: lower.includes('r'),
+        isBytes: lower.includes('b'),
+        isF: lower.includes('f'),
+      };
     }
   }
   return undefined;
@@ -195,14 +193,14 @@ export class Scanner {
       }
 
       if (isQuoteChar(c)) {
-        yield* this.scanString(0, false, false);
+        yield* this.scanString(NO_PREFIX);
         continue;
       }
 
       if (PREFIX_START_CHARS.has(c)) {
         const prefix = detectStringPrefix(content, this.i);
         if (prefix) {
-          yield* this.scanString(prefix.prefixLen, prefix.isRaw, prefix.isF);
+          yield* this.scanString(prefix);
           continue;
         }
       }
@@ -227,9 +225,7 @@ export class Scanner {
       const c = content[this.i];
       if (isClosingDelimiterAt(content, this.i, fStringDelimiter)) return true;
       if (c === '\\') {
-        // A backslash doesn't escape a brace.
-        const next = content[this.i + 1];
-        this.i = next === '{' || next === '}' ? this.i + 1 : skipEscape(content, this.i);
+        this.i = skipFStringEscape(content, this.i);
         continue;
       }
       this.i++;
@@ -252,8 +248,9 @@ export class Scanner {
   }
 
   /** A string literal at `this.i`: the prefix's first character, or the opening quote when there's no prefix. */
-  private *scanString(prefixLen: number, isRaw: boolean, isF: boolean): Generator<ParsedText> {
+  private *scanString(prefix: StringPrefixInfo): Generator<ParsedText> {
     const { content } = this;
+    const { prefixLen, isRaw, isF } = prefix;
     const start = this.i;
     const quote = content[start + prefixLen];
     const isTriple = content[start + prefixLen + 1] === quote && content[start + prefixLen + 2] === quote;
@@ -264,9 +261,9 @@ export class Scanner {
 
     this.i = start + openLen;
     if (isF) {
-      yield* this.scanInterpolatedStringBody(start, openLen, delimiter, tag);
+      yield* this.scanInterpolatedStringBody(start, openLen, delimiter, prefix, tag);
     } else {
-      yield this.scanPlainStringBody(start, openLen, delimiter, tag);
+      yield this.scanPlainStringBody(start, openLen, delimiter, prefix, tag);
     }
   }
 
@@ -275,7 +272,13 @@ export class Scanner {
    * strings still escape-skip). A non-triple string doesn't stop early at a literal newline - real Python
    * would reject one, but this parser keeps scanning to the matching quote or EOF regardless.
    */
-  private scanPlainStringBody(start: number, openLen: number, delimiter: Delimiter, tag: Tags): ParsedText {
+  private scanPlainStringBody(
+    start: number,
+    openLen: number,
+    delimiter: Delimiter,
+    kind: StringKind,
+    tag: Tags,
+  ): ParsedText {
     const { content } = this;
     let i = start + openLen;
     let closed = false;
@@ -285,15 +288,18 @@ export class Scanner {
         continue;
       }
       if (isClosingDelimiterAt(content, i, delimiter)) {
-        i += delimiter.length;
         closed = true;
         break;
       }
       i++;
     }
-    const end = i;
+    const end = closed ? i + delimiter.length : i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, delimiter.length, closed);
+    const { text, map } = joinDecodedParts([
+      { rawText: content.slice(start, start + openLen), text: '' },
+      ...decodeEscapes(content.slice(start + openLen, i), kind),
+      { rawText: content.slice(i, end), text: '' },
+    ]);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -306,6 +312,7 @@ export class Scanner {
     start: number,
     openLen: number,
     delimiter: Delimiter,
+    kind: StringKind,
     tag: Tags,
   ): Generator<ParsedText> {
     const { content } = this;
@@ -313,17 +320,19 @@ export class Scanner {
     let fragStart = i;
     for (;;) {
       if (i >= content.length) {
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, kind, tag);
         this.i = i;
         return;
       }
       const c = content[i];
       if (c === '\\') {
-        i = skipEscape(content, i);
+        // The braces of a `\N{...}` escape aren't a hole. A raw f-string has no escapes.
+        const namedLength = kind.isRaw ? 0 : namedEscapeLength(content, i);
+        i = namedLength ? i + namedLength : skipFStringEscape(content, i);
         continue;
       }
       if (isClosingDelimiterAt(content, i, delimiter)) {
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, kind, tag);
         i += delimiter.length;
         this.i = i;
         return;
@@ -333,7 +342,7 @@ export class Scanner {
           i += 2;
           continue;
         }
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, kind, tag);
         i++;
         this.i = i;
         yield* this.scanCode(delimiter);
@@ -349,10 +358,11 @@ export class Scanner {
     }
   }
 
-  /** A non-empty `[start, end)` slice of `content`, emitted as-is (no transform, so no `map` needed). */
-  private *emitFragment(start: number, end: number, tags: Tags): Generator<ParsedText> {
+  /** Emits the part of an f-string's own text in `[start, end)`, unless it's empty. */
+  private *emitFragment(start: number, end: number, kind: StringKind, tags: Tags): Generator<ParsedText> {
     if (end <= start) return;
-    const text = this.content.slice(start, end);
-    yield { text, rawText: text, range: [start, end], tags };
+    const rawText = this.content.slice(start, end);
+    const { text, map } = joinDecodedParts(decodeEscapes(rawText, kind));
+    yield { text, rawText, map, range: [start, end], tags };
   }
 }

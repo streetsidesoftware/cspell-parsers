@@ -110,11 +110,23 @@ it needs.
 
 In an f-string, the code in each `{...}` hole is scanned like any other code, so a string or comment inside it
 keeps its own tag rather than `string.interpolated`. Filtering out `string.interpolated` skips only the text
-around the holes. Doubled braces, `{{` and `}}`, are literal braces.
+around the holes. Doubled braces, `{{` and `}}`, are checked as single braces.
 
 <!--- Tested by src/parsers.test.ts: "recurses into a hole to find a real comment nested inside it" --->
 <!--- Tested by src/parsers.test.ts: "recurses into a hole to find a real string literal nested inside it" --->
-<!--- Tested by src/parsers.test.ts: "treats {{ and }} as literal braces, not holes" --->
+<!--- Tested by src/parsers.test.ts: "reads {{ and }} as single braces, not holes" --->
+
+Escapes are decoded first, so `"caf\u00e9"` is checked as `café`. Bytes are read as UTF-8, so `b"caf\xc3\xa9"` is
+too. Raw strings are checked as written.
+
+Characters given by name, such as `\N{BULLET}`, are decoded for common letters and symbols. Any other name is checked
+as written.
+
+<!--- Tested by src/parsers.test.ts: "decodes %s" --->
+<!--- Tested by src/parsers.test.ts: "decodes the bytes of %s together" --->
+<!--- Tested by src/parsers.test.ts: "keeps the raw string %s as written" --->
+<!--- Tested by src/parsers.test.ts: "decodes the named character in %s" --->
+<!--- Tested by src/parsers.test.ts: "keeps %s as written" --->
 
 ### The `code` tag
 

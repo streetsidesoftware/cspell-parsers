@@ -1,4 +1,4 @@
-// cspell:ignore numbr
+// cspell:ignore dotless numbr pple sepa stanbul tsadi tudes
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -94,7 +94,7 @@ describe('python-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
@@ -122,9 +122,9 @@ describe('python-strings-comments parser', () => {
       expect(fragments.map((f) => f.text)).toEqual([' of ', ' done']);
     });
 
-    it('treats {{ and }} as literal braces, not holes', () => {
+    it('reads {{ and }} as single braces, not holes', () => {
       const fragments = fragmentsOnLine(parsedTexts, content, 'literal_braces =');
-      expect(fragments.map((f) => f.text)).toEqual(['{{not a hole}} but ', ' is']);
+      expect(fragments.map((f) => f.text)).toEqual(['{not a hole} but ', ' is']);
     });
 
     it('recurses into a hole to find a nested function call, without emitting the call itself', () => {
@@ -145,7 +145,7 @@ describe('python-strings-comments parser', () => {
 
     it('splits a triple-quoted f-string into fragments the same way, including a literal {{...}} run', () => {
       const fragments = parsedTexts.filter((p) => p.tags?.['string.interpolated'] && p.tags?.['string.tripleQuote']);
-      expect(fragments.map((f) => f.text)).toEqual(['\nMulti-line: ', '\nBraces: {{literal}}\n']);
+      expect(fragments.map((f) => f.text)).toEqual(['\nMulti-line: ', '\nBraces: {literal}\n']);
       expect(fragments[0]?.tags).toEqual({
         string: true,
         'string.tripleQuote': true,
@@ -247,6 +247,116 @@ describe('python-strings-comments parser', () => {
         }
         expect(last).toBeLessThanOrEqual(end);
       }
+    });
+  });
+
+  describe('escapes', () => {
+    function textsOf(content: string): string[] {
+      return [...parser.parse(content, 'file.py').parsedTexts].map((p) => p.text);
+    }
+
+    it.each([
+      [String.raw`"\\ \' \""`, `\\ ' "`],
+      [String.raw`"\a\b\f\n\r\t\v"`, '\x07\b\f\n\r\t\v'],
+      [String.raw`"\101 \0 \18 \0123 \777 \501"`, 'A \0 \x018 \n3 \u01ff \u0141'],
+      [String.raw`"\x41 \u00e9 \U0001f600"`, 'A \u00e9 \u{1f600}'],
+      [String.raw`"caf\xc3\xa9"`, 'caf\u00c3\u00a9'],
+      [String.raw`u"caf\u00e9"`, 'caf\u00e9'],
+      [String.raw`"\ud83d\ude00"`, '\ufffd\ufffd'],
+      ['"sepa\\\nrated"', 'separated'],
+      ['"sepa\\\r\nrated"', 'separated'],
+      ['"sepa\\\rrated"', 'separated'],
+      [String.raw`"""a\"""b"""`, 'a"""b'],
+    ])('decodes %s', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
+    });
+
+    it.each([String.raw`\q \8 \. \{`, String.raw`\N{GRINNING FACE} \N{NO SUCH NAME}`, '{{literal}}', '\\\u{1f600}'])(
+      'keeps %s as written',
+      (text) => {
+        expect(textsOf(`"${text}"`)).toEqual([text]);
+      },
+    );
+
+    it.each([
+      [String.raw`"caf\N{LATIN SMALL LETTER E WITH ACUTE}"`, 'caf\u00e9'],
+      [String.raw`"caf\N{latin small letter e with acute}"`, 'caf\u00e9'],
+      [String.raw`"\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}stanbul"`, '\u0130stanbul'],
+      [String.raw`"\N{latin small letter dotless i}"`, '\u0131'],
+      [String.raw`"\N{BULLET} \N{HEBREW LETTER TSADI}"`, '\u2022 \u05e6'],
+    ])('decodes the named character in %s', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
+    });
+
+    it.each([
+      [String.raw`"a \x4 word"`, 'a \ufffd word'],
+      [String.raw`"a \u12 \u00e word"`, 'a \ufffd \ufffd word'],
+      [String.raw`"\U0001f60 \U00110000"`, '\ufffd \ufffd'],
+      [String.raw`"\x4g \xZ \x"`, '\ufffdg \ufffdxZ \ufffdx'],
+      [String.raw`"C:\users C:\Users"`, 'C:\ufffdusers C:\ufffdUsers'],
+      [String.raw`"\u{zz} \Nope \N{} \N"`, '\ufffdu{zz} \ufffdNope \ufffdN{} \ufffdN'],
+      [String.raw`"\x4 caf\u00e9"`, '\ufffd caf\u00e9'],
+      [String.raw`f"\x4 C:\users"`, '\ufffd C:\ufffdusers'],
+      [String.raw`b"\x4 \xZ \xc3\xa9"`, '\ufffd \ufffdxZ \u00e9'],
+      [String.raw`b"\xc3\x4"`, '\ufffd\ufffd'],
+      [String.raw`b"\u12 C:\users \Nope"`, String.raw`\u12 C:\users \Nope`],
+      [String.raw`r"\x4 C:\users"`, String.raw`\x4 C:\users`],
+    ])('replaces the broken escapes in %s', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
+    });
+
+    it.each([
+      [String.raw`b"caf\xc3\xa9"`, 'caf\u00e9'],
+      [String.raw`b"caf\303\251 \703\651"`, 'caf\u00e9 \u00e9'],
+      [String.raw`B'\xc3\xa9tudes'`, '\u00e9tudes'],
+      [String.raw`b"\xe2\x82\xac\xf0\x9f\x98\x80"`, '\u20ac\u{1f600}'],
+      ['b"\\xc3\\\n\\xa9"', '\u00e9'],
+      [String.raw`b"\xef\xbb\xbfword"`, '\ufeffword'],
+      [String.raw`b"caf\xc3 word"`, 'caf\ufffd word'],
+      [String.raw`b"\xe2\x82word"`, '\ufffd\ufffdword'],
+      [String.raw`b"\xc3\xc3\xa9 \xa9"`, '\ufffd\u00e9 \ufffd'],
+      [String.raw`b"\x41 \101 \n"`, 'A A \n'],
+      [String.raw`b"\501pple \400"`, 'Apple \0'],
+      [String.raw`b"\u00e9 \U0001f600 \N{BULLET}"`, String.raw`\u00e9 \U0001f600 \N{BULLET}`],
+    ])('decodes the bytes of %s together', (content, expected) => {
+      expect(textsOf(content)).toEqual([expected]);
+    });
+
+    it.each([String.raw`r"caf\u00e9 {{x}}"`, String.raw`rb"caf\xc3\xa9"`])(
+      'keeps the raw string %s as written',
+      (content) => {
+        expect(textsOf(content)).toEqual([content.slice(content.indexOf('"') + 1, -1)]);
+      },
+    );
+
+    it.each([
+      [String.raw`f"{{caf\u00e9}} {v}"`, ['{caf\u00e9} ']],
+      [String.raw`f"\{v} a"`, ['\\', ' a']],
+      [String.raw`f"\\{v} a"`, ['\\', ' a']],
+      [String.raw`f"\{{v}} a"`, ['\\{v} a']],
+      [String.raw`f"\N{BULLET} a {v}"`, ['\u2022 a ']],
+      [String.raw`f"{{\N{BULLET}}} a"`, ['{\u2022} a']],
+      [String.raw`rf"\N{v} a"`, [String.raw`\N`, ' a']],
+      [String.raw`rf"\{v} a"`, ['\\', ' a']],
+      [String.raw`rf"\d{{3}} \u00e9"`, [String.raw`\d{3} \u00e9`]],
+    ])('decodes the f-string %s', (content, expected) => {
+      expect(textsOf(content)).toEqual(expected);
+    });
+
+    it('finds the comment after an f-string that ends in a backslash and a hole', () => {
+      expect(textsOf(String.raw`f'{v}\{{ z'  # end`)).toEqual([String.raw`\{ z`, 'end']);
+    });
+
+    it('maps each decoded piece back to its source', () => {
+      const content = String.raw`b"a\xc3\xa9b\n"`;
+      const [string] = parse(content, 'file.py').parsedTexts;
+      expect(string).toEqual({
+        text: 'a\u00e9b\n',
+        rawText: content,
+        map: [2, 0, 1, 1, 8, 1, 1, 1, 2, 1, 1, 0],
+        range: [0, content.length],
+        tags: { string: true, 'string.doubleQuote': true },
+      });
     });
   });
 

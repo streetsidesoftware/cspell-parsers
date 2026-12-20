@@ -1,0 +1,89 @@
+---
+source: escapes.py
+parser: python-strings-comments
+---
+> value = 42
+>
+> simple = "quote \" apostrophe \' backslash \\ end"
+#          -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=           quote " apostrophe ' backslash \ end
+> control = "\aalert\bback\fform\nnew\rreturn\ttab\vvertical"
+#           -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=            ␇alert␈back␌form␊new␍return  tab␋vertical
+> octal = "\101pple \0null"
+#         -^^^^^^^^^^^^^^^- string string.doubleQuote
+=          Apple ␀null
+> hexadecimal = "caf\xe9 \x41pple"
+#               -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                café Apple
+> short_unicode = "caf\u00e9"
+#                 -^^^^^^^^^- string string.doubleQuote
+=                  café
+> long_unicode = "\U0001f600 caf\U000000e9"
+#                -^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                 😀 café
+> surrogates = "\ud83d\ude00 surrogates"
+#              -^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               �� surrogates
+> characters_not_bytes = "caf\xc3\xa9"
+#                        -^^^^^^^^^^^- string string.doubleQuote
+=                         cafÃ©
+> unknown = "\query \8 \."
+#           -^^^^^^^^^^^^- string string.doubleQuote
+> named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} \N{bullet}"
+#         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=          café •
+> named_turkish = "\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}stanbul"
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  İstanbul
+> named_but_not_listed = "\N{GRINNING FACE}"
+#                        -^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> joined = "sepa\
+#          -^^^^- \
+=           separated
+> rated"
+# ^^^^^- string string.doubleQuote
+>
+> bytes_utf8 = b"\xc3\xa9tudes caf\303\251"
+#              --^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                études café
+> bytes_invalid = b"caf\xc3 \xa9tudes"
+#                 --^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   caf� �tudes
+> bytes_only = b"\u00e9 \N{BULLET} \x41pple"
+#              --^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                \u00e9 \N{BULLET} Apple
+>
+> raw = r"caf\u00e9 {{x}}"
+#       --^^^^^^^^^^^^^^^- string string.doubleQuote string.raw
+> raw_bytes = rb"caf\xc3\xa9"
+#             ---^^^^^^^^^^^- string string.doubleQuote string.raw
+>
+> braces = f"{{literal}} {value} caf\u00e9"
+#            ^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+=            {literal}
+#                               ^^^^^^^^^^ string string.doubleQuote string.interpolated
+=                                café
+> plain_braces = "{{literal}}"
+#                -^^^^^^^^^^^- string string.doubleQuote
+> raw_braces = rf"\d{{3}} caf\u00e9"
+#                 ^^^^^^^^^^^^^^^^^ string string.doubleQuote string.raw string.interpolated
+=                 \d{3} caf\u00e9
+> backslash_hole = f"\{value} after"
+#                    ^ string string.doubleQuote string.interpolated
+#                            ^^^^^^ string string.doubleQuote string.interpolated
+> raw_backslash_hole = rf"\{value} after"
+#                         ^ string string.doubleQuote string.raw string.interpolated
+#                                 ^^^^^^ string string.doubleQuote string.raw string.interpolated
+> named_in_f_string = f"\N{BULLET} item {value}"
+#                       ^^^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+=                       • item
+>
+> triple = """caf\u00e9
+#          ---^^^^^^^^^ \
+=             café
+> \"quoted\" sepa\
+# ^^^^^^^^^^^^^^^- \
+= "quoted" separated
+> rated"""
+# ^^^^^--- string string.tripleQuote

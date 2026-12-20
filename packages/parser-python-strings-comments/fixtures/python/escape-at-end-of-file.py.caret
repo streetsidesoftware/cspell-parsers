@@ -1,0 +1,9 @@
+---
+source: escape-at-end-of-file.py
+parser: python-strings-comments
+---
+> closed = "done"
+#          -^^^^- string string.doubleQuote
+> open = "caf\u00e9 ends \
+#        -^^^^^^^^^^^^^^^^ string string.doubleQuote
+=         café ends \
