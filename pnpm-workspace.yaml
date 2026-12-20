@@ -19,6 +19,7 @@ minimumReleaseAge: 2880
 
 minimumReleaseAgeExclude:
   - '@cspell/*'
+  - '@streetsidesoftware/*'
   - cspell
   - cspell-*
   - inject-markdown
