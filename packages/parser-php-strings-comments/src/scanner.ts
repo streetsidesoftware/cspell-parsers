@@ -18,9 +18,11 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 }
 
 /**
- * Strips a fixed-length opening/closing delimiter pair from `rawText` (quotes, or a heredoc/nowdoc's
- * `<<<ID\n` header and `ID` footer), and decodes the escapes between them by the rules of `kind`.
- * A nowdoc has no `kind`, since it has no escapes. A `closeLen` of 0 means the literal is unterminated.
+ * Strips the delimiters of a string literal, and decodes the escapes between them.
+ *
+ * - The delimiters are quotes, or the `<<<ID\n` header and `ID` footer of a heredoc or nowdoc.
+ * - `closeLen` is 0 for an unterminated literal.
+ * - `kind` is undefined for a nowdoc, which has no escapes.
  */
 function decodeDelimited(
   rawText: string,
@@ -37,7 +39,11 @@ function decodeDelimited(
   ]);
 }
 
-/** Splits the content of a string into plain text and decoded escapes. The code in a `{$...}` hole stays as is. */
+/**
+ * Splits the content of a string into plain text and decoded escapes.
+ *
+ * The code in a `{$...}` hole stays as is.
+ */
 function* decodeContent(content: string, kind: EscapedStringKind): Generator<DecodedPart> {
   let plainStart = 0;
   let i = 0;
@@ -71,8 +77,8 @@ function isIdentChar(ch: string | undefined): boolean {
 /**
  * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
  * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it. Every backslash-skip in this file goes
- * through here so a `range`/`map` built from the resulting index never exceeds `content.length`.
+ * this just lands on the end of `content` instead of one past it. Every backslash-skip that
+ * looks for the end of a literal goes through here, so its `range` never exceeds `content.length`.
  */
 function skipEscape(content: string, i: number): number {
   return Math.min(i + 2, content.length);

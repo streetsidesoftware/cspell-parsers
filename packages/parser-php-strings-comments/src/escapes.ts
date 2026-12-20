@@ -1,7 +1,11 @@
 /** A kind of string whose content has escapes. A nowdoc has none. */
 export type EscapedStringKind = 'single' | 'double' | 'heredoc';
 
-/** One escape sequence. The last alternative takes any other character, and a lone `\` at the end of the content. */
+/**
+ * One escape sequence.
+ *
+ * The last alternative takes any other character, or only the `\` at the end of the content.
+ */
 const ESCAPE_SEQUENCE = /\\(?:[0-7]{1,3}|[xX][0-9a-fA-F]{1,2}|u\{[0-9a-fA-F]+\}|[^]?)/uy;
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
@@ -24,7 +28,11 @@ export function readEscape(content: string, start: number): string {
   return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '\\';
 }
 
-/** Decodes the text of one escape. PHP keeps the backslash of an unknown escape, so that is returned as is. */
+/**
+ * Decodes the text of one escape.
+ *
+ * An unknown escape is returned as is, since PHP keeps its backslash.
+ */
 export function decodeEscape(rawText: string, kind: EscapedStringKind): string {
   const c = rawText[1];
   if (kind === 'single') return c === '\\' || c === "'" ? c : rawText;
@@ -37,13 +45,21 @@ export function decodeEscape(rawText: string, kind: EscapedStringKind): string {
   return rawText;
 }
 
-/** Decodes an octal or hex escape. PHP drops the high bits of an octal escape above `\377`. */
+/**
+ * Decodes the value of an octal or hex escape.
+ *
+ * PHP drops the high bits of an octal escape above `\377`.
+ */
 function decodeByte(value: number): string {
   const byte = value & 0xff;
   return byte < 0x80 ? String.fromCharCode(byte) : NOT_A_CHARACTER;
 }
 
-/** Decodes a `\u{...}` escape. One above U+10FFFF is an error in PHP, so it's returned as is. */
+/**
+ * Decodes a `\u{...}` escape.
+ *
+ * A code point above U+10FFFF is an error in PHP, so that escape is returned as is.
+ */
 function decodeCodePoint(rawText: string): string {
   const codePoint = parseInt(rawText.slice(3, -1), 16);
   if (codePoint > 0x10ffff) return rawText;
