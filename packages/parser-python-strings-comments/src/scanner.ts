@@ -138,14 +138,17 @@ export class Scanner {
   /**
    * Scans code from `this.i` to the end of the content, or to the end of an f-string's `{...}` hole.
    *
-   * To scan a hole, give `hole`, the closing delimiter of the f-string it's in. The scan then ends after the hole's `}`.
-   * A `:` outside any bracket starts the hole's format spec.
+   * To scan a hole, give the closing delimiter of the f-string it's in. The scan then ends:
+   *
+   * - after the hole's `}`, or
+   * - before the f-string's closing delimiter, when the hole's format spec is unterminated.
    */
-  private *scanCode(hole?: Delimiter): Generator<ParsedText> {
+  private *scanCode(fStringDelimiter?: Delimiter): Generator<ParsedText> {
     const { content } = this;
     let braceDepth = 0;
     // Counted apart from braces, so that an unclosed `(` or `[` doesn't hide the `}` that ends the hole.
     let bracketDepth = 0;
+    let canStartFormatSpec = !!fStringDelimiter;
 
     while (this.i < content.length) {
       const c = content[this.i];
@@ -156,7 +159,7 @@ export class Scanner {
         continue;
       }
       if (c === '}') {
-        if (hole && braceDepth === 0) {
+        if (fStringDelimiter && braceDepth === 0) {
           this.i++;
           return;
         }
@@ -176,10 +179,12 @@ export class Scanner {
         continue;
       }
 
-      if (c === ':' && hole && braceDepth === 0 && bracketDepth === 0) {
+      if (c === ':' && fStringDelimiter && canStartFormatSpec && braceDepth === 0 && bracketDepth === 0) {
         this.i++;
-        yield* this.scanFormatSpec(hole);
-        return;
+        const isHoleDone = yield* this.scanFormatSpec(fStringDelimiter);
+        if (isHoleDone) return;
+        canStartFormatSpec = false;
+        continue;
       }
 
       if (c === '#') {
@@ -208,14 +213,17 @@ export class Scanner {
    * Scans a hole's format spec, from after its `:` through the `}` that ends the hole.
    *
    * - Only a nested `{...}` hole is code. The rest is literal text, so a `#` doesn't start a comment.
-   * - Doubled braces aren't escapes here, as they are in the f-string's own text.
+   * - Doubled braces aren't escapes here. They are only in the f-string's own text.
    * - An unterminated spec ends before the f-string's closing delimiter.
+   * - A line break ends the spec but not the hole, unless the f-string is triple-quoted.
+   *
+   * Returns `false` when the hole goes on after the spec.
    */
-  private *scanFormatSpec(delimiter: Delimiter): Generator<ParsedText> {
+  private *scanFormatSpec(fStringDelimiter: Delimiter): Generator<ParsedText, boolean> {
     const { content } = this;
     while (this.i < content.length) {
       const c = content[this.i];
-      if (isClosingDelimiterAt(content, this.i, delimiter)) return;
+      if (isClosingDelimiterAt(content, this.i, fStringDelimiter)) return true;
       if (c === '\\') {
         // A backslash doesn't escape a brace.
         const next = content[this.i + 1];
@@ -223,9 +231,11 @@ export class Scanner {
         continue;
       }
       this.i++;
-      if (c === '}') return;
-      if (c === '{') yield* this.scanCode(delimiter);
+      if (c === '}') return true;
+      if (c === '\n' && fStringDelimiter.length === 1) return false;
+      if (c === '{') yield* this.scanCode(fStringDelimiter);
     }
+    return true;
   }
 
   private scanLineComment(): ParsedText {

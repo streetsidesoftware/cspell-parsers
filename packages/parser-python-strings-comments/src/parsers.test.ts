@@ -216,6 +216,24 @@ describe('python-strings-comments parser', () => {
       expect(parsedTexts.map((p) => p.text)).toEqual(expected);
     });
 
+    it.each`
+      content                                                        | expected
+      ${'f"{v:>10\nname = "next"  # note\nmore = "more"  # note2\n'} | ${['next', 'note', 'more', 'note2']}
+      ${'f"{v:>10\r\nname = "next"  # note'}                         | ${['next', 'note']}
+      ${'f"{v:>10\nif name:\n  name: str = "next"  # note\n'}        | ${['next', 'note']}
+      ${'f"{v:>10\n} a"  # n'}                                       | ${[' a', 'n']}
+      ${'f"""{v:#x\n#} a"""  # n'}                                   | ${[' a', 'n']}
+    `('ends a spec at a line break, unless triple-quoted: $content', ({ content, expected }) => {
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(expected);
+    });
+
+    it('parses a long file after an unterminated spec', () => {
+      const content = 'f"{v:>10\n' + 'if name:\n'.repeat(20_000) + '# end';
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(['end']);
+    });
+
     it('keeps every range within the content, in order, for any truncated fixture', () => {
       const content = readFixture('f-string-format-specs.py');
       for (let end = 0; end <= content.length; end++) {

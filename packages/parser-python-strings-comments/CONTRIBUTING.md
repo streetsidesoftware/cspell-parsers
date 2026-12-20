@@ -15,7 +15,7 @@ numbers) as a `code` segment. `code` is `false` in `tags`, so the default filter
 
 ### `scanCode`'s recursion for f-string holes
 
-`scanCode(hole)` is called recursively, with the enclosing f-string's delimiter, to scan an f-string's `{...}`
+`scanCode(fStringDelimiter)` is called recursively, with the enclosing f-string's delimiter, to scan an f-string's `{...}`
 interpolation hole. The hole's end isn't known up front, only "the matching `}`", which is tracked with a
 brace-depth counter. Because it's the same function used for ordinary code, nested constructs such as
 `f"{d['key']}"` are handled with no separate expression scanner to keep in sync.
@@ -29,6 +29,8 @@ own tokenizer. That includes the `:` of `:=` and of a lambda without parentheses
 - A nested replacement field, as in `f"{value:{width}}"`, is scanned as a hole of its own.
 - Doubled braces aren't escapes in a spec: the `}}` above closes both holes.
 - The f-string's closing quote ends an unterminated spec.
+- A line break ends the spec, unless the f-string is triple-quoted. The rest of the hole is scanned as code, so an
+  f-string that's still being typed doesn't hide the strings and comments after it.
 
 The spec gets the `code` tag, like the rest of the hole.
 
@@ -109,9 +111,9 @@ tag regardless of position - see `parsers.test.ts`'s docstring test and `README.
 - `parsers.test.ts` reads fixtures from `fixtures/python/` rather than embedding source inline for most cases - real
   Python source is easier to read than an escaped string literal. `fixtures/` is excluded from
   `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) since a fixture's exact bytes (quote style, spacing, a missing
-  closing delimiter) are often what's being asserted on. Two EOF-specific edge cases (an unterminated
-  single-quoted string, and a literal ending in a trailing lone backslash) use inline `content` strings
-  instead, since a fixture file can only have one thing at the true end of the file.
+  closing delimiter) are often what's being asserted on. Malformed input, such as an unterminated string
+  or format spec, mostly uses inline `content` strings instead, since it changes how the rest of a fixture is
+  read.
 - `samples/` is a real end-to-end check via `pnpm run test:cspell` (`cspell .` from the package root).
   `samples/customize` proves the `customizePlugin` tag filter does something real (a genuine misspelling in a
   segment the filter excludes). Check it both ways: run cspell with the sample's config and with
