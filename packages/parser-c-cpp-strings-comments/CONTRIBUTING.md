@@ -56,9 +56,10 @@ The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a
 `src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text
 and the `map`. These choices aren't in the language rules:
 
-- An octal or hex escape of 0x80 or more becomes U+FFFD, the replacement character. It's often one byte of a UTF-8
-  character, so it isn't a letter on its own. The encoding prefix (`u8`, `u`, `U`, `L`) isn't looked at, so this also
-  holds for `L"\xe9"`, where the value is a whole character.
+- Octal and hex escapes that follow each other are decoded together as UTF-8. Compilers choose the encoding of a string
+  without a prefix, and GCC and Clang use UTF-8 by default. With the prefix `L`, `u` or `U`, each escape is a character
+  of its own, or half of a UTF-16 surrogate pair. The function `isWideQuote` finds the prefix.
+- An octal or hex escape that isn't part of a valid character becomes U+FFFD, the replacement character.
 - A named escape, such as `\N{EM DASH}`, also becomes U+FFFD. Finding the character would take the Unicode name table.
 - An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
 - An unknown or malformed escape only loses its backslash.

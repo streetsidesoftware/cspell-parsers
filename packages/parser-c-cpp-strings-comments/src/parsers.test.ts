@@ -308,6 +308,12 @@ describe('c-cpp-strings-comments parser', () => {
       [String.raw`caf\u00e9s visit`, 'caf\u00e9s visit', 'visit'],
       [String.raw`\u{1F600} smile`, '\u{1F600} smile', 'smile'],
       [String.raw`\U0001F600 smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`\xc3\xa9tudes`, '\u00e9tudes', 'tudes'],
+      [String.raw`\303\251tudes`, '\u00e9tudes', 'tudes'],
+      [String.raw`caf\o{303}\x{a9}s visit`, 'caf\u00e9s visit', 's visit'],
+      [String.raw`\xe2\x80\x94\xc3\xa9tudes`, '\u2014\u00e9tudes', 'tudes'],
+      [String.raw`\xf0\x9f\x98\x80 smile`, '\u{1F600} smile', 'smile'],
+      ['\\xc3\\\n\\xa9tudes', '\u00e9tudes', 'tudes'],
       ['when\\\never', 'whenever', 'ever'],
       ['when\\\r\never', 'whenever', 'ever'],
       ['when\\ \t\never', 'whenever', 'ever'],
@@ -323,12 +329,15 @@ describe('c-cpp-strings-comments parser', () => {
       });
 
       it.each([
-        [String.raw`caf\xc3\xa9 word`, 'caf\ufffd\ufffd word'],
+        [String.raw`caf\xc3 word`, 'caf\ufffd word'],
+        [String.raw`\xe2\x82s word`, '\ufffd\ufffds word'],
+        [String.raw`\xc3\xc3\xa9s word`, '\ufffd\u00e9s word'],
+        [String.raw`\xa9\xc0\x80 word`, '\ufffd\ufffd\ufffd word'],
         [String.raw`\377 \o{303} \x{c3} word`, '\ufffd \ufffd \ufffd word'],
         [String.raw`\x41b word`, '\ufffd word'],
         [String.raw`caf\N{LATIN SMALL LETTER E WITH ACUTE} word`, 'caf\ufffd word'],
         [String.raw`\ud800 \U00110000 \u{FFFFFFFFFFFF} word`, '\ufffd \ufffd \ufffd word'],
-      ])('replaces each escape in %j that is not a character on its own, or is named', (source, text) => {
+      ])('replaces each escape in %j that is not a valid character, or is named', (source, text) => {
         const content = `x = ${quote}${source}${quote};\n`;
         const str = parseString(content);
         expect(str.text).toBe(text);
@@ -383,6 +392,27 @@ describe('c-cpp-strings-comments parser', () => {
       },
     );
 
+    it('maps each character of neighboring byte escapes to its own bytes', () => {
+      const str = parseString(String.raw`x = "\xe2\x80\x94\xc3\xa9tudes";`);
+      expect(str.map).toEqual([1, 0, 12, 1, 8, 1, 5, 5, 1, 0]);
+    });
+
+    it.each([
+      [String.raw`L"caf\xe9 visit"`, 'caf\u00e9 visit'],
+      [String.raw`u"\351 \x{416}"`, '\u00e9 \u0416'],
+      [String.raw`U"\x1F600 smile"`, '\u{1F600} smile'],
+      [String.raw`L'\xe9'`, '\u00e9'],
+      [String.raw`u"\xD83D\xDE00 smile"`, '\u{1F600} smile'],
+      [String.raw`u"\xD83D smile \xDE00"`, '\ufffd smile \ufffd'],
+      [String.raw`L"\xc3\xa9"`, '\u00c3\u00a9'],
+    ])('decodes each value in %s as a character', (literal, text) => {
+      expect(parseString(`x = ${literal};`).text).toBe(text);
+    });
+
+    it.each(['u8', 'SMALL', '_L'])('decodes the bytes after the prefix %s as UTF-8', (prefix) => {
+      expect(parseString(`x = ${prefix}"\\xc3\\xa9tudes";`).text).toBe('\u00e9tudes');
+    });
+
     it('keeps the backslashes of a raw string', () => {
       expect(parseString('x = R"(for\\never \\u00e9)";').text).toBe('for\\never \\u00e9');
     });
@@ -429,3 +459,5 @@ describe('c-cpp-strings-comments parser', () => {
     });
   });
 });
+
+// cspell:ignore tudes

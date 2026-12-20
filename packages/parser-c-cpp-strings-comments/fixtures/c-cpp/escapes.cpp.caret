@@ -54,7 +54,16 @@ parser: c-cpp-strings-comments
 =                      caf� visit
 > const char *bytes = "caf\xc3\xa9 and \303\251 visit";
 #                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                      caf�� and �� visit
+=                      café and é visit
+> const char *incompleteBytes = "caf\xc3 visit";
+#                               -^^^^^^^^^^^^^- string string.doubleQuote
+=                                caf� visit
+> const wchar_t *wide = L"caf\xe9 visit";
+#                        -^^^^^^^^^^^^^- string string.doubleQuote
+=                         café visit
+> const char16_t *surrogates = u"\xD83D\xDE00 smile";
+#                               -^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                                😀 smile
 > const char *continuation = "when\
 #                            -^^^^- \
 =                             whenever

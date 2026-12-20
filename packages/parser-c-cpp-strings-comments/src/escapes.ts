@@ -47,46 +47,120 @@ const CONTROL_ESCAPES: ReadonlyMap<string, string> = new Map([
  */
 const REPLACEMENT_CHARACTER = '\ufffd';
 
-/** Splits the content of a string or char literal into plain text and decoded escapes. */
-export function* decodeEscapes(content: string): Generator<DecodedPart> {
+const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+
+/**
+ * Splits the content of a string or char literal into plain text and decoded escapes.
+ *
+ * Set `isWide` for a literal with the prefix `L`, `u` or `U`. Its octal and hex escapes are characters.
+ * In other literals, they are bytes of UTF-8.
+ */
+export function* decodeEscapes(content: string, isWide: boolean): Generator<DecodedPart> {
   // Splitting on a capture group puts the escapes at the odd indexes.
-  for (const [i, rawText] of content.split(ESCAPE_SEQUENCE).entries()) {
-    yield { rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText };
+  const pieces = content.split(ESCAPE_SEQUENCE);
+  let i = 0;
+  while (i < pieces.length) {
+    const rawText = pieces[i];
+    if (i % 2 === 0) {
+      yield { rawText, text: rawText };
+      i++;
+    } else if (parseCodeUnit(rawText) === undefined) {
+      yield { rawText, text: decodeEscape(rawText) };
+      i++;
+    } else {
+      const { text, end } = decodeCodeUnits(pieces, i, isWide);
+      yield { rawText: pieces.slice(i, end).join(''), text };
+      i = end;
+    }
   }
 }
 
+/** Returns the value of an octal or hex escape, or `undefined` for any other escape. */
+function parseCodeUnit(rawText: string): number | undefined {
+  const digits = rawText.replace(/[\\ox{}]/g, '');
+  if (/^\\(?:[0-7]|o\{)/.test(rawText)) return parseInt(digits, 8);
+  if (/^\\x./.test(rawText)) return parseInt(digits, 16);
+  return undefined;
+}
+
 /**
- * Decodes one match of `ESCAPE_SEQUENCE`.
+ * Decodes the character that starts with the octal or hex escape at `start`.
+ *
+ * - The returned `end` is the index after the last piece of the character.
+ * - An escape that doesn't start a valid character is replaced on its own.
+ */
+function decodeCodeUnits(pieces: readonly string[], start: number, isWide: boolean): { text: string; end: number } {
+  const first = parseCodeUnit(pieces[start]) ?? 0;
+  const { units, end } = readCodeUnits(pieces, start, isWide ? utf16Length(first) : utf8Length(first));
+  const text = isWide ? decodeWide(units) : decodeUtf8(units);
+  return text === REPLACEMENT_CHARACTER ? { text, end: start + 1 } : { text, end };
+}
+
+/**
+ * Reads up to `count` octal and hex escapes that follow each other.
+ *
+ * A line splice between them is skipped.
+ */
+function readCodeUnits(pieces: readonly string[], start: number, count: number): { units: number[]; end: number } {
+  const units: number[] = [];
+  let end = start;
+  for (let i = start; i < pieces.length && units.length < count; i += 2) {
+    if (i > start && pieces[i - 1]) break;
+    const unit = parseCodeUnit(pieces[i]);
+    if (unit !== undefined) {
+      units.push(unit);
+      end = i + 1;
+    } else if (!isLineSplice(pieces[i])) {
+      break;
+    }
+  }
+  return { units, end };
+}
+
+/** Returns how many bytes the UTF-8 character that starts with `first` has. */
+function utf8Length(first: number): number {
+  if (first < 0xc0) return 1;
+  if (first < 0xe0) return 2;
+  if (first < 0xf0) return 3;
+  return 4;
+}
+
+function utf16Length(first: number): number {
+  return isHighSurrogate(first) ? 2 : 1;
+}
+
+function decodeUtf8(units: readonly number[]): string {
+  if (units.some((unit) => unit > 0xff)) return REPLACEMENT_CHARACTER;
+  const text = utf8Decoder.decode(Uint8Array.from(units));
+  return text.includes(REPLACEMENT_CHARACTER) ? REPLACEMENT_CHARACTER : text;
+}
+
+function decodeWide(units: readonly number[]): string {
+  const [first, second] = units;
+  if (isHighSurrogate(first) && second >= 0xdc00 && second <= 0xdfff) return String.fromCharCode(first, second);
+  return decodeCodePoint(first);
+}
+
+function isHighSurrogate(value: number): boolean {
+  return value >= 0xd800 && value <= 0xdbff;
+}
+
+function isLineSplice(rawText: string): boolean {
+  return rawText.endsWith('\n');
+}
+
+/**
+ * Decodes one match of `ESCAPE_SEQUENCE`, other than an octal or hex escape.
  *
  * An unknown or malformed escape only loses its backslash.
  */
 function decodeEscape(rawText: string): string {
+  if (isLineSplice(rawText)) return '';
   const body = rawText.slice(1);
-  if (body.endsWith('\n')) return '';
-  if (/^[0-7]/.test(body)) return decodeCodeUnit(parseInt(body, 8));
   if (body.length < 2) return CONTROL_ESCAPES.get(body) ?? body;
-
-  const digits = body.slice(1).replace(/[{}]/g, '');
-  switch (body[0]) {
-    case 'o':
-      return decodeCodeUnit(parseInt(digits, 8));
-    case 'x':
-      return decodeCodeUnit(parseInt(digits, 16));
-    case 'N':
-      // Finding the character would take the Unicode name table.
-      return REPLACEMENT_CHARACTER;
-    default:
-      return decodeCodePoint(parseInt(digits, 16));
-  }
-}
-
-/**
- * Decodes an octal or hex escape.
- *
- * From 0x80, the meaning depends on the encoding of the string. It's often one byte of a UTF-8 character.
- */
-function decodeCodeUnit(value: number): string {
-  return value < 0x80 ? String.fromCharCode(value) : REPLACEMENT_CHARACTER;
+  // Finding the character of a named escape would take the Unicode name table.
+  if (body.startsWith('N')) return REPLACEMENT_CHARACTER;
+  return decodeCodePoint(parseInt(body.slice(1).replace(/[{}]/g, ''), 16));
 }
 
 function decodeCodePoint(value: number): string {

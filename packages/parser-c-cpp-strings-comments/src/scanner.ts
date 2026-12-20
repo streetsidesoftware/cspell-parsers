@@ -41,12 +41,20 @@ function stripDelimited(
  *
  * See `stripDelimited` for `hasClose`.
  */
-function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
+function decodeQuotedString(rawText: string, hasClose: boolean, isWide: boolean): DecodedText {
   const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
-  const decoded = joinDecodedParts(decodeEscapes(quoted));
+  const decoded = joinDecodedParts(decodeEscapes(quoted, isWide));
   const map = [1, 0, ...decoded.map];
   if (hasClose) map.push(1, 0);
   return { text: decoded.text, map };
+}
+
+/** Matches the quote that opens a literal with the prefix `L`, `u` or `U`, as in `L"text"`. */
+const WIDE_QUOTE = /(?<=(?<![A-Za-z0-9_])[LuU])["']/y;
+
+function isWideQuote(content: string, i: number): boolean {
+  WIDE_QUOTE.lastIndex = i;
+  return WIDE_QUOTE.test(content);
 }
 
 /**
@@ -195,7 +203,7 @@ export class Scanner {
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
     const { text, map } = isFileNameQuote(content, start)
       ? stripDelimited(rawText, 1, 1, closed)
-      : decodeQuotedString(rawText, closed);
+      : decodeQuotedString(rawText, closed, isWideQuote(content, start));
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }

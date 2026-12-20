@@ -16,6 +16,9 @@ const char *unicodeBraces = "caf\u{e9} visit";
 const char *longUnicode = "\U0001F600 smile";
 const char *named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} visit";
 const char *bytes = "caf\xc3\xa9 and \303\251 visit";
+const char *incompleteBytes = "caf\xc3 visit";
+const wchar_t *wide = L"caf\xe9 visit";
+const char16_t *surrogates = u"\xD83D\xDE00 smile";
 const char *continuation = "when\
 ever";
 const char *spaceBeforeBreak = "when\  
