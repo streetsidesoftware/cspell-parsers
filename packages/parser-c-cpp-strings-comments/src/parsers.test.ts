@@ -313,6 +313,7 @@ describe('c-cpp-strings-comments parser', () => {
       [String.raw`caf\o{303}\x{a9}s visit`, 'caf\u00e9s visit', 's visit'],
       [String.raw`\xe2\x80\x94\xc3\xa9tudes`, '\u2014\u00e9tudes', 'tudes'],
       [String.raw`\xf0\x9f\x98\x80 smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`\xef\xbb\xbfword`, '\ufeffword', 'word'],
       ['\\xc3\\\n\\xa9tudes', '\u00e9tudes', 'tudes'],
       ['when\\\never', 'whenever', 'ever'],
       ['when\\\r\never', 'whenever', 'ever'],

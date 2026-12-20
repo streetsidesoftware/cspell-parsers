@@ -47,6 +47,7 @@ const CONTROL_ESCAPES: ReadonlyMap<string, string> = new Map([
  */
 const REPLACEMENT_CHARACTER = '\ufffd';
 
+/** Keeps a byte order mark, which is dropped by default. */
 const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
 /**
@@ -64,48 +65,59 @@ export function* decodeEscapes(content: string, isWide: boolean): Generator<Deco
     if (i % 2 === 0) {
       yield { rawText, text: rawText };
       i++;
-    } else if (parseCodeUnit(rawText) === undefined) {
+      continue;
+    }
+    const unit = parseCodeUnit(rawText);
+    if (unit === undefined) {
       yield { rawText, text: decodeEscape(rawText) };
       i++;
-    } else {
-      const { text, end } = decodeCodeUnits(pieces, i, isWide);
-      yield { rawText: pieces.slice(i, end).join(''), text };
-      i = end;
+      continue;
     }
+    const { text, end } = decodeCharacter(pieces, i, unit, isWide);
+    yield { rawText: pieces.slice(i, end).join(''), text };
+    i = end;
   }
 }
 
 /** Returns the value of an octal or hex escape, or `undefined` for any other escape. */
 function parseCodeUnit(rawText: string): number | undefined {
-  const digits = rawText.replace(/[\\ox{}]/g, '');
-  if (/^\\(?:[0-7]|o\{)/.test(rawText)) return parseInt(digits, 8);
-  if (/^\\x./.test(rawText)) return parseInt(digits, 16);
-  return undefined;
+  const isOctal = /^\\(?:[0-7]|o\{)/.test(rawText);
+  if (!isOctal && !/^\\x./.test(rawText)) return undefined;
+  return parseInt(rawText.replace(/[\\ox{}]/g, ''), isOctal ? 8 : 16);
 }
 
 /**
- * Decodes the character that starts with the octal or hex escape at `start`.
+ * Decodes the character that starts with the octal or hex escape at `start`, which has the value `first`.
  *
  * - The returned `end` is the index after the last piece of the character.
  * - An escape that doesn't start a valid character is replaced on its own.
  */
-function decodeCodeUnits(pieces: readonly string[], start: number, isWide: boolean): { text: string; end: number } {
-  const first = parseCodeUnit(pieces[start]) ?? 0;
-  const { units, end } = readCodeUnits(pieces, start, isWide ? utf16Length(first) : utf8Length(first));
+function decodeCharacter(
+  pieces: readonly string[],
+  start: number,
+  first: number,
+  isWide: boolean,
+): { text: string; end: number } {
+  const { units, end } = readCodeUnits(pieces, start, first, isWide ? utf16Length(first) : utf8Length(first));
   const text = isWide ? decodeWide(units) : decodeUtf8(units);
   return text === REPLACEMENT_CHARACTER ? { text, end: start + 1 } : { text, end };
 }
 
 /**
- * Reads up to `count` octal and hex escapes that follow each other.
+ * Reads up to `count` octal and hex escapes that follow each other, where the one at `start` has the value `first`.
  *
  * A line splice between them is skipped.
  */
-function readCodeUnits(pieces: readonly string[], start: number, count: number): { units: number[]; end: number } {
-  const units: number[] = [];
-  let end = start;
-  for (let i = start; i < pieces.length && units.length < count; i += 2) {
-    if (i > start && pieces[i - 1]) break;
+function readCodeUnits(
+  pieces: readonly string[],
+  start: number,
+  first: number,
+  count: number,
+): { units: number[]; end: number } {
+  const units = [first];
+  let end = start + 1;
+  for (let i = start + 2; i < pieces.length && units.length < count; i += 2) {
+    if (pieces[i - 1]) break;
     const unit = parseCodeUnit(pieces[i]);
     if (unit !== undefined) {
       units.push(unit);
