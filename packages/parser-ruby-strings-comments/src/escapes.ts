@@ -1,7 +1,18 @@
 import type { DecodedPart } from '@internal/utils';
 
-/** Stands in for a byte of 0x80 and above, such as `\xc3`, which isn't a character on its own. */
-const BYTE_PLACEHOLDER = '\ufffd';
+/** Stands in for a byte that isn't part of a valid UTF-8 character. */
+const INVALID_BYTE = '\ufffd';
+
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/** A byte of 0x80 and above, such as `\xc3`. It takes several of them to form a character. */
+type Byte = number;
+
+/** One piece of a string's content, before its bytes are combined into characters. */
+interface Piece {
+  readonly rawText: string;
+  readonly value: string | Byte;
+}
 
 /** The only two escapes in a `'...'` string. */
 const SINGLE_QUOTED_ESCAPE = /(\\[\\'])/;
@@ -41,46 +52,116 @@ const INTERPOLATED_ESCAPE = new RegExp(
 
 /** Decodes the content of a `'...'` string. */
 export function decodeSingleQuoted(content: string): DecodedPart[] {
-  return decodeParts(content, SINGLE_QUOTED_ESCAPE, (escape) => escape[1]);
+  return splitEscapes(content, SINGLE_QUOTED_ESCAPE).map((rawText, i) => ({
+    rawText,
+    text: isEscapeIndex(i) ? rawText[1] : rawText,
+  }));
 }
 
 /** Decodes a piece of a `"..."` string, a backtick command, or an interpolated heredoc. */
 export function decodeInterpolated(content: string): DecodedPart[] {
-  return decodeParts(content, INTERPOLATED_ESCAPE, decodeEscape);
+  const pieces = splitEscapes(content, INTERPOLATED_ESCAPE).map((rawText, i) => ({
+    rawText,
+    value: isEscapeIndex(i) ? decodeEscape(rawText) : rawText,
+  }));
+  return combineBytes(pieces);
 }
 
-function decodeParts(content: string, escapePattern: RegExp, decode: (escape: string) => string): DecodedPart[] {
-  // Splitting on a capture group puts the escapes at the odd indexes.
-  return content.split(escapePattern).map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decode(rawText) : rawText }));
+/** Splits on a pattern with one capture group, which puts the escapes at the odd indexes. */
+function splitEscapes(content: string, escapePattern: RegExp): string[] {
+  return content.split(escapePattern);
 }
 
-function decodeEscape(escape: string): string {
+function isEscapeIndex(index: number): boolean {
+  return index % 2 === 1;
+}
+
+/** Combines neighboring bytes into the UTF-8 characters they form. */
+function combineBytes(pieces: readonly Piece[]): DecodedPart[] {
+  const parts: DecodedPart[] = [];
+  let i = 0;
+  while (i < pieces.length) {
+    const { rawText, value } = pieces[i];
+    if (typeof value === 'string') {
+      parts.push({ rawText, text: value });
+      i++;
+      continue;
+    }
+    const end = findCharacterEnd(pieces, i, value);
+    const character = pieces.slice(i, end);
+    const text = decodeUtf8(character.map((piece) => piece.value).filter((v) => typeof v === 'number'));
+    if (text === undefined) {
+      parts.push({ rawText, text: INVALID_BYTE });
+      i++;
+      continue;
+    }
+    parts.push({ rawText: character.map((piece) => piece.rawText).join(''), text });
+    i = end;
+  }
+  return parts;
+}
+
+/**
+ * Finds the end of the UTF-8 character that starts with `firstByte`, at `pieces[start]`.
+ *
+ * Pieces that decode to nothing, such as a joined line break, don't end the character.
+ */
+function findCharacterEnd(pieces: readonly Piece[], start: number, firstByte: Byte): number {
+  let missing = utf8Length(firstByte) - 1;
+  let end = start + 1;
+  while (missing > 0 && end < pieces.length) {
+    const { value } = pieces[end];
+    if (typeof value === 'number') missing--;
+    else if (value) break;
+    end++;
+  }
+  return end;
+}
+
+/** The number of bytes in a UTF-8 character that starts with `firstByte`. */
+function utf8Length(firstByte: Byte): number {
+  if (firstByte >= 0xf0) return 4;
+  if (firstByte >= 0xe0) return 3;
+  return 2;
+}
+
+/** Returns `undefined` if the bytes aren't valid UTF-8. */
+function decodeUtf8(bytes: readonly Byte[]): string | undefined {
+  try {
+    return utf8Decoder.decode(Uint8Array.from(bytes));
+  } catch {
+    return undefined;
+  }
+}
+
+function decodeEscape(escape: string): string | Byte {
   if (/^\\(?:c|[CM]-)[^]/.test(escape)) return decodeModified(escape);
 
   const body = escape.slice(1);
   if (body === '\n' || body === '\r\n') return '';
-  if (/^[0-7]/.test(body)) return decodeByte(parseInt(body, 8));
-  if (/^x./.test(body)) return decodeByte(parseInt(body.slice(1), 16));
+  if (/^[0-7]/.test(body)) return toCharacterOrByte(parseInt(body, 8));
+  if (/^x./.test(body)) return toCharacterOrByte(parseInt(body.slice(1), 16));
   if (/^u./.test(body)) return decodeCodePoints(body) ?? body;
   return NAMED_ESCAPES[body] ?? body;
 }
 
 /** Decodes a control or meta form, whose target can be an escape itself. */
-function decodeModified(escape: string): string {
-  if (escape[1] === 'M') return BYTE_PLACEHOLDER; // Meta sets the high bit.
+function decodeModified(escape: string): string | Byte {
   const target = escape.slice(escape[1] === 'c' ? 2 : 3);
-  const char = target.startsWith('\\') ? decodeEscape(target) : target;
-  return char === '?' ? '\x7f' : decodeByte((char.codePointAt(0) ?? 0) & 0x9f);
+  const value = target.startsWith('\\') ? decodeEscape(target) : target;
+  const code = typeof value === 'number' ? value : (value.codePointAt(0) ?? 0);
+  if (escape[1] === 'M') return toCharacterOrByte(code | 0x80);
+  return value === '?' ? '\x7f' : toCharacterOrByte(code & 0x9f);
 }
 
 /**
- * Decodes a byte.
+ * Returns the character for a value below 0x80, and the byte for any other.
  *
  * Ruby drops the bits above the eighth, as in `\400`.
  */
-function decodeByte(value: number): string {
+function toCharacterOrByte(value: number): string | Byte {
   const byte = value & 0xff;
-  return byte < 0x80 ? String.fromCharCode(byte) : BYTE_PLACEHOLDER;
+  return byte < 0x80 ? String.fromCharCode(byte) : byte;
 }
 
 /**

@@ -39,7 +39,10 @@ parser: ruby-strings-comments
 =         one�two�three�four
 > bytes = "caf\xc3\xa9 and caf\303\251"
 #          ^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
-=          caf�� and caf��
+=          café and café
+> invalid_bytes = "caf\xc3 and \xa9tudes"
+#                  ^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=                  caf� and �tudes
 > unknown = "\quick \zebra"
 #            ^^^^^^^^^^^^^ string string.doubleQuote
 =            quick zebra

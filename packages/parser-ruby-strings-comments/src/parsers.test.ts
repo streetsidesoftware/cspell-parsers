@@ -409,8 +409,37 @@ describe('ruby-strings-comments parser', () => {
       expect(decode(`<<EOS\n${source}\nEOS\n`)).toEqual([expected + '\n']);
     });
 
-    it('replaces a byte of 0x80 and above with a placeholder', () => {
-      expect(decode('"\\xc3 \\303 \\M-x \\M-\\C-x \\c\\M-x"')).toEqual(['\ufffd \ufffd \ufffd \ufffd \ufffd']);
+    it.each([
+      ['hex', '\\xc3\\xa9 visit', 'é visit'],
+      ['octal', '\\303\\251 visit', 'é visit'],
+      ['hex and octal', '\\xc3\\251 visit', 'é visit'],
+      ['meta', '\\M-C\\M-) visit', 'é visit'],
+      ['three-byte', '\\xe2\\x82\\xac 5', '€ 5'],
+      ['four-byte', '\\xf0\\x9f\\x98\\x80 smile', '😀 smile'],
+      ['plain text on both sides of', 'caf\\xc3\\xa9s', 'cafés'],
+      ['a line break inside', '\\xc3\\\n\\xa9 visit', 'é visit'],
+      ['neighboring', '\\xc3\\xa9\\xc3\\xa8', 'éè'],
+    ])('decodes neighboring bytes as UTF-8: %s', (_name, source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+    });
+
+    it.each([
+      ['an incomplete character', '\\xc3word', '\ufffdword'],
+      ['an incomplete character at the end', 'caf\\xc3', 'caf\ufffd'],
+      ['a byte that cannot start a character', '\\xa9word', '\ufffdword'],
+      ['an incomplete character before a valid one', '\\xe2\\x82\\xc3\\xa9', '\ufffd\ufffdé'],
+      ['a surrogate', '\\xed\\xa0\\x80', '\ufffd\ufffd\ufffd'],
+    ])('replaces each byte of %s', (_name, source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+    });
+
+    it('maps a character back to all of its bytes', () => {
+      const [str] = parser.parse('"caf\\xc3\\xa9s"', 'file.rb').parsedTexts;
+      expect(str.map).toEqual([3, 3, 8, 1, 1, 1]);
+    });
+
+    it('does not decode bytes in a single-quoted string', () => {
+      expect(decode("'\\xc3\\xa9'")).toEqual(['\\xc3\\xa9']);
     });
 
     it.each(['\\x', '\\xZ', '\\u12', '\\u{zz}', '\\u{41', '\\u{110000}', '\\ud800', '\\c', '\\C-', '\\M'])(

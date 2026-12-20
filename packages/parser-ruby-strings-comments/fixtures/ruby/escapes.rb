@@ -12,6 +12,7 @@ code_points = "\u{48 65 6C 6C 6F} \u{1F600} smile"
 control = "one\cxtwo\C-xthree\c?four"
 meta = "one\M-xtwo\M-\C-xthree\c\M-xfour"
 bytes = "caf\xc3\xa9 and caf\303\251"
+invalid_bytes = "caf\xc3 and \xa9tudes"
 unknown = "\quick \zebra"
 malformed = "\xZ \u12 \u{110000} \ud800 word"
 continued = "when\

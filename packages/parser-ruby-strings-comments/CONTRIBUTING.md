@@ -181,8 +181,10 @@ itself is decoded by `escapes.ts`, which follows Ruby's own rules:
 
 Some cases need a choice:
 
-- **Bytes of 0x80 and above** (`\xc3`, `\303`, and every `\M-` form) aren't characters on their own. Each becomes
-  U+FFFD, which isn't a letter, so it ends the word. A series such as `\xc3\xa9` isn't combined into `é`.
+- **Bytes of 0x80 and above** (`\xc3`, `\303`, and every `\M-` form) aren't characters on their own. Neighboring ones
+  are decoded together as UTF-8, so `\xc3\xa9` is `é`. A byte that isn't part of a valid character becomes U+FFFD.
+- **The file's encoding** is taken to be UTF-8, Ruby's default. A comment such as `# encoding: ascii-8bit` isn't
+  read.
 - **Malformed escapes** (`\xZ`, `\u12`, `\u{110000}`) are syntax errors in Ruby. They lose only their backslash, as
   an unknown escape does.
 - **A lone backslash** at the end of the file has nothing to escape, so it stays.
