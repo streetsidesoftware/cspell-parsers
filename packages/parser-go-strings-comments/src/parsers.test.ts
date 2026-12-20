@@ -70,7 +70,7 @@ describe('go-strings-comments parser', () => {
     });
 
     it('tags a single-quoted rune literal as string.singleQuote', () => {
-      const str = byText(parsedTexts, '\\n');
+      const str = byText(parsedTexts, '\n');
       expect(str?.rawText).toBe("'\\n'");
       expect(str?.tags).toEqual({ string: true, 'string.singleQuote': true });
     });
@@ -81,7 +81,7 @@ describe('go-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
       expect(str?.tags).toEqual({ string: true, 'string.doubleQuote': true });
     });
@@ -150,6 +150,42 @@ describe('go-strings-comments parser', () => {
     it('still recognizes both leading line comments', () => {
       const nonStrings = parsedTexts.filter((p) => p.tags?.comment);
       expect(nonStrings).toHaveLength(2);
+    });
+  });
+
+  describe('escapes', () => {
+    function parseLiteral(literal: string): ParsedText | undefined {
+      return [...parse(literal, 'file.go').parsedTexts].find((p) => p.tags?.string);
+    }
+
+    it.each([
+      [String.raw`"\a\b\f\n\r\t\v\\\'\""`, '\u0007\b\f\n\r\t\v\\\'"'],
+      [String.raw`"\101\1012\x41\u0041\U00000041"`, 'AA2AAA'],
+      [String.raw`"\000\177\200\377\x7f\x80"`, '\0\u007f\ufffd\ufffd\u007f\ufffd'],
+      [String.raw`"\q \8 \12 \400 \x4 \u12 \U0001F60"`, String.raw`\q \8 \12 \400 \x4 \u12 \U0001F60`],
+      [String.raw`"\ud7ff\ud800\udfff\ue000"`, '\ud7ff\\ud800\\udfff\ue000'],
+      [String.raw`"\U0010ffff\U00110000"`, '\u{10ffff}\\U00110000'],
+      [String.raw`"\q\n"`, '\\q\n'],
+      ['"when\\\r\never"', 'when\\\r\never'],
+      [String.raw`'\''`, "'"],
+      ['`\\n\\u0041`', '\\n\\u0041'],
+      ['""', ''],
+    ])('decodes %s', (literal, expected) => {
+      const str = parseLiteral(literal);
+      expect(str?.text).toBe(expected);
+      expect(str?.rawText).toBe(literal);
+      expect(str?.range).toEqual([0, literal.length]);
+
+      // The map covers all of the source and all of the text.
+      const map = str?.map ?? [];
+      const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+      expect(sum(map.filter((_, i) => i % 2 === 0))).toBe(literal.length);
+      expect(sum(map.filter((_, i) => i % 2 === 1))).toBe(expected.length);
+    });
+
+    it('maps each escape to its source', () => {
+      const str = parseLiteral(String.raw`"caf\u00e9\nbar"`);
+      expect(str?.map).toEqual([1, 0, 3, 3, 6, 1, 2, 1, 3, 3, 1, 0]);
     });
   });
 

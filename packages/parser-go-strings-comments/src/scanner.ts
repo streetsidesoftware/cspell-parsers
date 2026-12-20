@@ -1,27 +1,8 @@
-import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { ParsedText } from '@cspell/cspell-types';
+import type { DecodedPart, DecodedText } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
 import { TAGS } from './tags.ts';
-
-/**
- * Strips a fixed-length opening/closing delimiter pair (quotes/backticks) from `rawText`. `hasClose` must
- * come from the scan itself (whether it actually found a closing delimiter, vs. running off the end of the
- * file) - it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at
- * EOF.
- */
-function stripDelimited(
-  rawText: string,
-  openLen: number,
-  closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
-}
 
 /**
  * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
@@ -118,7 +99,7 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = decodeLiteral(rawText, closed, false);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -136,8 +117,71 @@ export class Scanner {
     const closed = closeIndex !== -1;
     const end = closed ? closeIndex + 1 : content.length;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = decodeLiteral(rawText, closed, true);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_RAW };
   }
 }
+
+/**
+ * Strips the quotes or backticks from a literal, and decodes its escapes unless it's raw.
+ *
+ * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
+ */
+function decodeLiteral(rawText: string, hasClose: boolean, isRaw: boolean): DecodedText {
+  const contentEnd = hasClose ? rawText.length - 1 : rawText.length;
+  const content = rawText.slice(1, contentEnd);
+  const parts = isRaw ? [{ rawText: content, text: content }] : decodeEscapes(content);
+  return joinDecodedParts([
+    { rawText: rawText.slice(0, 1), text: '' },
+    ...parts,
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
+}
+
+/**
+ * One escape sequence by the Go specification.
+ *
+ * A malformed escape, such as `\q` or `\x4`, doesn't match. It stays in the text as written.
+ */
+const ESCAPE_SEQUENCE = /(\\(?:[abfnrtv\\'"]|[0-3][0-7]{2}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
+
+/** Splits the content of a string into plain text and decoded escapes. */
+function decodeEscapes(content: string): DecodedPart[] {
+  // Splitting on a capture group puts the escapes at the odd indexes.
+  return content
+    .split(ESCAPE_SEQUENCE)
+    .map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText }));
+}
+
+const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
+  a: '\u0007',
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+  '\\': '\\',
+  "'": "'",
+  '"': '"',
+};
+
+/** Decodes one escape that matches `ESCAPE_SEQUENCE`. */
+function decodeEscape(escape: string): string {
+  const kind = escape[1];
+  if (kind in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[kind];
+  if (kind === 'u' || kind === 'U') return decodeCodePoint(escape);
+  const byte = kind === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
+  // A byte above ASCII is only part of a character, so it becomes the replacement character.
+  return byte < 0x80 ? String.fromCharCode(byte) : '\ufffd';
+}
+
+/** Decodes a `\u` or `\U` escape. Go doesn't allow surrogates or values past U+10FFFF, so they stay as written. */
+function decodeCodePoint(escape: string): string {
+  const codePoint = parseInt(escape.slice(2), 16);
+  const isValid = codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
+  return isValid ? String.fromCodePoint(codePoint) : escape;
+}
+
+// cspell:ignore abfnrtv

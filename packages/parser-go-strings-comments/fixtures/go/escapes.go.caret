@@ -1,0 +1,59 @@
+---
+source: escapes.go
+parser: go-strings-comments
+---
+> package main
+>
+> var simple = "bell\aback\bform\ffor\never\rthe\train\vtab"
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               bell␇back␈form␌for␊ever␍the   rain␋tab
+> var quotes = "she said \"hi\" and \\left"
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               she said "hi" and \left
+> var octal = "\101live tree"
+#             -^^^^^^^^^^^^^- string string.doubleQuote
+=              Alive tree
+> var octalTakesThreeDigits = "\1012 trees"
+#                             -^^^^^^^^^^^- string string.doubleQuote
+=                              A2 trees
+> var hex = "\x41live tree"
+#           -^^^^^^^^^^^^^- string string.doubleQuote
+=            Alive tree
+> var unicode = "caf\u00e9 visit"
+#               -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                café visit
+> var longUnicode = "\U0001F600 smile"
+#                   -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                    😀 smile
+> var utf8Bytes = "caf\xc3\xa9 \303\251 visit"
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  caf�� �� visit
+>
+> var newline = '\n'
+#               -^^- string string.singleQuote
+=                ␊
+> var quote = '\''
+#             -^^- string string.singleQuote
+=              '
+> var backslash = '\\'
+#                 -^^- string string.singleQuote
+=                  \
+> var letter = '\u00e9'
+#              -^^^^^^- string string.singleQuote
+=               é
+>
+> var unknown = "\question \'quoted\'"
+#               -^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                \question 'quoted'
+> var tooShort = "\x4 \12 \u12 \U0001F60 word"
+#                -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> var outOfRange = "\400 \ud83d \U00110000 word"
+#                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> var brokenLine = "when\
+#                  -^^^^^ \
+> ever"
+# ^^^^- string string.doubleQuote
+> var raw = `for\never \u00e9`
+#           -^^^^^^^^^^^^^^^^- string string.raw
+> var unterminated = "the end\
+#                    -^^^^^^^^ string string.doubleQuote

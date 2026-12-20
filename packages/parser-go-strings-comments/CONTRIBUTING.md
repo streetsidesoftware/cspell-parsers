@@ -31,10 +31,9 @@ there's no `emitFragment`-style helper and no need for any scan method itself to
 
 - Line/block comments reuse `@internal/utils`'s `stripCommentMarkers` directly (it already handles the
   doc-comment gutter-stripping correctly, and always starts with `//` or `/*`).
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair
-  (quotes or backticks). `hasClose` must come from the scan itself (whether it actually found a real closing
-  delimiter, vs. running off the end of the file) - it can't be inferred from `rawText`'s length alone, since
-  a well-formed literal can end exactly at EOF.
+- Strings and runes go through `decodeLiteral`, which strips the delimiters (quotes or backticks). Its `hasClose` must come from the scan itself (whether it
+  actually found a real closing delimiter, vs. running off the end of the file) - it can't be inferred from
+  `rawText` alone, since an unterminated string can also end with a quote character.
 
 ### Escape handling
 
@@ -44,6 +43,17 @@ instead of one past it. Every backslash-skip in `scanQuotedString` goes through 
 emitted `range`/`map` can exceed `content.length`, inconsistent with the actual `rawText` (this was a real bug
 in the combined package, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 - see
 `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests).
+
+The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. The
+rules are the [Go specification](https://go.dev/ref/spec#Rune_literals)'s, with three choices of our own:
+
+- A malformed escape stays in the text as written, backslash included. That covers an unknown letter, too few
+  digits, an octal value above `\377`, a surrogate, a value past U+10FFFF, and a backslash before a line break.
+- A byte escape of `\x80` or `\200` and above becomes U+FFFD, the replacement character. In a string it's only part
+  of a character, so any letter would be misleading. Runes follow the same rule, to keep it simple.
+- Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
+
+See `fixtures/go/escapes.go` and its `.caret` file.
 
 `scanGoRawString` deliberately does **not** call `skipEscape` at all - a raw string never processes
 backslashes as escapes, so a backslash right before the closing backtick must not "swallow" it. See
