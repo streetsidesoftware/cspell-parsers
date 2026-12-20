@@ -268,6 +268,16 @@ describe('csharp-strings-comments parser', () => {
       expect(decode(`"one${source} two\\t"`)).toEqual([`one${source} two\t`]);
     });
 
+    it.each([
+      [String.raw`"one \ud83d two"`, 'one \ufffd two'],
+      [String.raw`"\ude00\ud83d"`, '\ufffd\ufffd'],
+      [String.raw`"\ud83d\ud83d\ude00"`, '\ufffd\u{1f600}'],
+      [String.raw`$"one \xd83d"`, 'one \ufffd'],
+      [String.raw`'\ud800'`, '\ufffd'],
+    ])('replaces half of a surrogate pair in %s with U+FFFD', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
+    });
+
     it('keeps backslashes in verbatim and raw strings', () => {
       const source = String.raw`C:\new\u00e9`;
       expect(decode(`@"${source}"`)).toEqual([source]);

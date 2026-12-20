@@ -1,5 +1,5 @@
 import type { ParsedTags, ParsedText, SourceMap } from '@cspell/cspell-types';
-import type { DecodedText } from '@internal/utils';
+import type { DecodedPart, DecodedText } from '@internal/utils';
 import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
 import type { EscapeKind } from './escapes.ts';
@@ -27,11 +27,21 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 function decodeDelimited(rawText: string, openLen: number, closeLen: number, escapeKind?: EscapeKind): DecodedText {
   const contentEnd = rawText.length - closeLen;
   const content = rawText.slice(openLen, contentEnd);
-  return joinDecodedParts([
+  return joinValidText([
     { rawText: rawText.slice(0, openLen), text: '' },
     ...(escapeKind ? decodeEscapes(content, escapeKind) : [{ rawText: content, text: content }]),
     { rawText: rawText.slice(contentEnd), text: '' },
   ]);
+}
+
+/**
+ * Joins decoded parts, with U+FFFD for each half of a surrogate pair that has no other half.
+ *
+ * The check comes after joining, because the two halves of a pair can be separate escapes, as in `\ud83d\ude00`.
+ */
+function joinValidText(parts: Iterable<DecodedPart>): DecodedText {
+  const { text, map } = joinDecodedParts(parts);
+  return { text: text.toWellFormed(), map };
 }
 
 /**
@@ -333,7 +343,7 @@ export class Scanner {
   private *emitFragment(start: number, end: number, escapeKind: EscapeKind, tags: ParsedTags): Generator<ParsedText> {
     if (end <= start) return;
     const rawText = this.content.slice(start, end);
-    const { text, map } = joinDecodedParts(decodeEscapes(rawText, escapeKind));
+    const { text, map } = joinValidText(decodeEscapes(rawText, escapeKind));
     yield { text, rawText, map, range: [start, end], tags };
   }
 }
