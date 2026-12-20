@@ -21,14 +21,15 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- `[guide][1]` puts the address and title in a line of their own, elsewhere in the file. Where do those sit?
+- `[install]: ./install.md "How to install"` is a line of its own, elsewhere in the file. Where do its parts sit? Calling
+  it a definition gets confused with definition lists.
 - Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - Do GitHub's notes and warnings, such as `> [!NOTE]`, get their own tag instead of the quote tag? They're the author's
   own words, so someone who skips quotes may still want them checked.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
-- What are keys such as `[^note]` tagged as? What about HTML tags and attributes?
+- What are the labels of footnotes, such as `[^note]`, tagged as? What about HTML tags and attributes?
 - Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
@@ -119,7 +120,7 @@ Tag names in the design and in these notes are placeholders.
 ### What isn't words to read
 
 - **Written in another language:** code, math, front matter, and HTML. In Sätteri, math has to be turned on.
-- **Only meant for software:** URLs, keys such as `[guide][install]` and `[^note]`, HTML tags and attributes, and the line
+- **Only meant for software:** URLs, HTML tags and attributes, and the line
   that starts a code block. cspell skips URLs today, and checks footnote keys and HTML attributes.
 - **Looks like a word in a sentence:** GitHub names, emoji codes such as `:rocket:`, and `[!NOTE]`. Sätteri gives these as
   ordinary text. cspell checks the names and the emoji codes today.

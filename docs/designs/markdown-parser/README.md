@@ -105,6 +105,17 @@ The tag never looks further up. The words of a link in a heading belong to the l
 What's around the wrapper is up to the location. That way, people who want one kind of text need only one tag, and
 nesting matters only to those who ask for it.
 
+A link's address can be in a line of its own, with a label that connects the two:
+
+```markdown
+Read the [setup guide][install].
+
+[install]: ./install.md 'How to install'
+```
+
+Both labels are `text.link.label`. They don't show up on the page, but people also read the Markdown file itself, and
+the author chose the word. In the short form, `[install]`, the same word is the text of the link too.
+
 A paragraph isn't a wrapper. Ordinary text is just `text`, as in a plain text document. Otherwise, the tag would depend
 on how someone wrote the same thing. In this cell, both sentences are `text.table.c1`:
 
