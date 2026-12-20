@@ -39,7 +39,7 @@ const NAMED_ESCAPES: Readonly<Record<string, string>> = {
  * - The backslash of an escape that has no digits or no target, such as `\users`. Only the backslash is matched.
  */
 const BASIC_ESCAPE =
-  /\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|u[\da-fA-F]{1,4}|u\{[\da-fA-F \t]*\}|u\{[ \t]*[\da-fA-F]+(?:[ \t]+[\da-fA-F]+)*|\r\n|(?=[uxcCM])|[^])/u;
+  /\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|u[\da-fA-F]{1,4}|u\{[\da-fA-F \t]*\}|u\{[ \t]*[\da-fA-F][\da-fA-F \t]*(?<![ \t])|\r\n|(?=[uxcCM])|[^])/u;
 
 /** One control or meta form, such as `\cx`, `\C-x`, `\M-x`, or `\M-\C-x`. Its target is ASCII, or an escape. */
 const MODIFIED_ESCAPE =
@@ -158,7 +158,8 @@ function toCharacterOrByte(value: number): string | Byte {
 /**
  * Decodes the part after the backslash of `\u00e9` or `\u{48 69}`.
  *
- * A code point that Ruby rejects, such as half of a surrogate pair, becomes U+FFFD.
+ * - An escape with too few digits, or without its closing brace, becomes one U+FFFD.
+ * - In a list, each code point that Ruby rejects becomes U+FFFD, such as half of a surrogate pair.
  */
 function decodeUnicodeEscape(body: string): string {
   if (!/^u(?:[^{]{4}$|\{.*\}$)/.test(body)) return INVALID_CHARACTER;

@@ -482,6 +482,7 @@ describe('ruby-strings-comments parser', () => {
 
     it.each([
       ['code points', `\\u{${'41 '.repeat(200_000)}}`],
+      ['code points without a closing brace', `\\u{${'41 '.repeat(3_000_000)}`],
       ['control forms', '\\c'.repeat(200_000)],
     ])('survives a very long run of %s', (_name, source) => {
       expect(() => decode(`"${source}"`)).not.toThrow();
