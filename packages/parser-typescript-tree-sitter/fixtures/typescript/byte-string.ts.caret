@@ -1,0 +1,9 @@
+---
+source: byte-string.ts
+parser: typescript
+---
+> btoa('caf\xc3\xa9'); // 'Y2Fmw6k=', which is the UTF-8 bytes of 'café'
+# ^^^^ identifier identifier.variable
+#      -^^^^^^^^^^^- string string.singleQuote
+=       cafÃ©
+#                      ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
