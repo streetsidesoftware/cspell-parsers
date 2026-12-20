@@ -8,6 +8,13 @@ import type { DecodedPart } from '@internal/utils';
 const UNICODE_ESCAPE = String.raw`\\u+[0-9a-fA-F]{4}`;
 
 /**
+ * The Unicode escapes of one character.
+ *
+ * A character such as an emoji takes two, called a surrogate pair.
+ */
+const UNICODE_CHARACTER = String.raw`(?:\\u+[dD][89abAB][0-9a-fA-F]{2}\\u+[dD][c-fC-F][0-9a-fA-F]{2}|${UNICODE_ESCAPE})`;
+
+/**
  * A backslash written as a Unicode escape.
  *
  * It can start an escape too: `\u005cn` is a newline.
@@ -27,7 +34,7 @@ const ESCAPE_BODY = String.raw`(?:[0-3][0-7]{0,2}|[4-7][0-7]?|\r\n|[^])`;
  * What follows the backslash is optional, because the content can end with a backslash.
  */
 const ESCAPE_SEQUENCE = new RegExp(
-  `(${UNICODE_BACKSLASH}(?:${UNICODE_ESCAPE}|${ESCAPE_BODY})?|${UNICODE_ESCAPE}|\\\\${ESCAPE_BODY}?)`,
+  `(${UNICODE_BACKSLASH}(?:${UNICODE_CHARACTER}|${ESCAPE_BODY})?|${UNICODE_CHARACTER}|\\\\${ESCAPE_BODY}?)`,
   'u',
 );
 
@@ -73,7 +80,10 @@ export function decodeEscapes(content: string, isTextBlock: boolean): DecodedPar
  */
 function decodeEscape(rawText: string, isTextBlock: boolean): string {
   // Java translates Unicode escapes first, so `\u005c\u006e` becomes a backslash and an `n` here.
-  const escape = rawText.replace(UNICODE_ESCAPES, (unicode) => String.fromCharCode(parseInt(unicode.slice(-4), 16)));
+  // Half of a surrogate pair on its own isn't a character, so `toWellFormed` makes it U+FFFD.
+  const escape = rawText
+    .replace(UNICODE_ESCAPES, (unicode) => String.fromCharCode(parseInt(unicode.slice(-4), 16)))
+    .toWellFormed();
   if (!escape.startsWith('\\')) return escape;
 
   const body = escape.slice(1);

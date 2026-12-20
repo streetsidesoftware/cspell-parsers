@@ -41,6 +41,9 @@ parser: java-strings-comments
 >     String surrogatePair = "\ud83d\ude00 smile";
 #                            -^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                             😀 smile
+>     String halfPair = "smile \ud83d visit";
+#                       -^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                        smile � visit
 >     String notUnicode = "caf\\u00e9 visit";
 #                         -^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                          caf\u00e9 visit

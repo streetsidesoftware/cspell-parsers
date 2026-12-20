@@ -252,32 +252,39 @@ describe('java-strings-comments parser', () => {
     }
 
     it.each`
-      literal                         | expected             | comment
-      ${String.raw`"\b\t\n\f\r"`}     | ${'\b\t\n\f\r'}      | ${'control characters'}
-      ${String.raw`"a\sb"`}           | ${'a b'}             | ${'a space'}
-      ${String.raw`"\"\'\\"`}         | ${'"\'\\'}           | ${'quotes and a backslash'}
-      ${String.raw`"\0\60\101"`}      | ${'\u{0}0A'}         | ${'one to three octal digits'}
-      ${String.raw`"\110ello"`}       | ${'Hello'}           | ${'an octal escape at the start of a word'}
-      ${String.raw`"\377\400\78"`}    | ${'\u00ff 0\u00078'} | ${'octal escapes end at \\377'}
-      ${String.raw`"\u00e9\uuu00E9"`} | ${'\u00e9\u00e9'}    | ${'one or more "u"'}
-      ${String.raw`"\ud83d\ude00"`}   | ${'\u{1f600}'}       | ${'a surrogate pair'}
-      ${String.raw`"\\u00e9"`}        | ${'\\u00e9'}         | ${'not a Unicode escape after an escaped backslash'}
-      ${String.raw`"\\\u00e9"`}       | ${'\\\u00e9'}        | ${'a Unicode escape after an escaped backslash'}
-      ${String.raw`"\u005cn"`}        | ${'\n'}              | ${'a Unicode backslash that starts an escape'}
-      ${String.raw`'\u005c''`}        | ${"'"}               | ${'a Unicode backslash that escapes the quote'}
-      ${String.raw`"\u005c\u005c"`}   | ${'\\'}              | ${'a Unicode backslash that escapes another'}
-      ${String.raw`"\u005cu005a"`}    | ${'\\u005a'}         | ${'a Unicode backslash cannot start a Unicode escape'}
-      ${String.raw`"\q \u12 \u"`}     | ${'\\q \\u12 \\u'}   | ${'malformed escapes are kept'}
-      ${String.raw`"\u005cq"`}        | ${'\\q'}             | ${'a malformed escape that starts with a Unicode backslash'}
-      ${'"a\\\nb"'}                   | ${'a\\\nb'}          | ${'a backslash before a line break is malformed in a string'}
-      ${'"""\na\\\nb"""'}             | ${'\nab'}            | ${'an LF line continuation'}
-      ${'"""\r\na\\\r\nb"""'}         | ${'\r\nab'}          | ${'a CRLF line continuation'}
-      ${'"""\na\\\rb"""'}             | ${'\nab'}            | ${'a CR line continuation'}
-      ${'"""\na \\""" b\\n"""'}       | ${'\na """ b\n'}     | ${'escaped quotes in a text block'}
-      ${'"abc\\'}                     | ${'abc\\'}           | ${'a backslash at the end of the file'}
-      ${'"abc\\u005c'}                | ${'abc\\'}           | ${'a Unicode backslash at the end of the file'}
-      ${'"""\nabc\\'}                 | ${'\nabc\\'}         | ${'a backslash at the end of a file in a text block'}
-      ${'"abc\\"'}                    | ${'abc"'}            | ${'an unterminated string that ends in an escaped quote'}
+      literal                             | expected             | comment
+      ${String.raw`"\b\t\n\f\r"`}         | ${'\b\t\n\f\r'}      | ${'control characters'}
+      ${String.raw`"a\sb"`}               | ${'a b'}             | ${'a space'}
+      ${String.raw`"\"\'\\"`}             | ${'"\'\\'}           | ${'quotes and a backslash'}
+      ${String.raw`"\0\60\101"`}          | ${'\u{0}0A'}         | ${'one to three octal digits'}
+      ${String.raw`"\110ello"`}           | ${'Hello'}           | ${'an octal escape at the start of a word'}
+      ${String.raw`"\377\400\78"`}        | ${'\u00ff 0\u00078'} | ${'octal escapes end at \\377'}
+      ${String.raw`"\u00e9\uuu00E9"`}     | ${'\u00e9\u00e9'}    | ${'one or more "u"'}
+      ${String.raw`"\ud83d\ude00"`}       | ${'\u{1f600}'}       | ${'a surrogate pair'}
+      ${String.raw`"a\uD83D\uuDE00b"`}    | ${'a\u{1f600}b'}     | ${'a surrogate pair in capitals, with more than one "u"'}
+      ${String.raw`"a\ud83db"`}           | ${'a\ufffdb'}        | ${'the first half of a surrogate pair on its own'}
+      ${String.raw`"a\ude00b"`}           | ${'a\ufffdb'}        | ${'the second half of a surrogate pair on its own'}
+      ${String.raw`"\ude00\ud83d"`}       | ${'\ufffd\ufffd'}    | ${'the halves in the wrong order'}
+      ${String.raw`"\ud83d\ud83d\ude00"`} | ${'\ufffd\u{1f600}'} | ${'a half before a pair'}
+      ${String.raw`"\ud83d\\ude00"`}      | ${'\ufffd\\ude00'}   | ${'a half before an escaped backslash'}
+      ${String.raw`"\u005c\ud83d\ude00"`} | ${'\\\u{1f600}'}     | ${'a surrogate pair after a Unicode backslash'}
+      ${String.raw`"\\u00e9"`}            | ${'\\u00e9'}         | ${'not a Unicode escape after an escaped backslash'}
+      ${String.raw`"\\\u00e9"`}           | ${'\\\u00e9'}        | ${'a Unicode escape after an escaped backslash'}
+      ${String.raw`"\u005cn"`}            | ${'\n'}              | ${'a Unicode backslash that starts an escape'}
+      ${String.raw`'\u005c''`}            | ${"'"}               | ${'a Unicode backslash that escapes the quote'}
+      ${String.raw`"\u005c\u005c"`}       | ${'\\'}              | ${'a Unicode backslash that escapes another'}
+      ${String.raw`"\u005cu005a"`}        | ${'\\u005a'}         | ${'a Unicode backslash cannot start a Unicode escape'}
+      ${String.raw`"\q \u12 \u"`}         | ${'\\q \\u12 \\u'}   | ${'malformed escapes are kept'}
+      ${String.raw`"\u005cq"`}            | ${'\\q'}             | ${'a malformed escape that starts with a Unicode backslash'}
+      ${'"a\\\nb"'}                       | ${'a\\\nb'}          | ${'a backslash before a line break is malformed in a string'}
+      ${'"""\na\\\nb"""'}                 | ${'\nab'}            | ${'an LF line continuation'}
+      ${'"""\r\na\\\r\nb"""'}             | ${'\r\nab'}          | ${'a CRLF line continuation'}
+      ${'"""\na\\\rb"""'}                 | ${'\nab'}            | ${'a CR line continuation'}
+      ${'"""\na \\""" b\\n"""'}           | ${'\na """ b\n'}     | ${'escaped quotes in a text block'}
+      ${'"abc\\'}                         | ${'abc\\'}           | ${'a backslash at the end of the file'}
+      ${'"abc\\u005c'}                    | ${'abc\\'}           | ${'a Unicode backslash at the end of the file'}
+      ${'"""\nabc\\'}                     | ${'\nabc\\'}         | ${'a backslash at the end of a file in a text block'}
+      ${'"abc\\"'}                        | ${'abc"'}            | ${'an unterminated string that ends in an escaped quote'}
     `('decodes $literal: $comment', ({ literal, expected }) => {
       expect(parseLiteral(literal).text).toBe(expected);
     });

@@ -13,6 +13,7 @@ public class Escapes {
     String unicode = "caf\u00e9 visit";
     String manyU = "caf\uuu00E9 visit";
     String surrogatePair = "\ud83d\ude00 smile";
+    String halfPair = "smile \ud83d visit";
     String notUnicode = "caf\\u00e9 visit";
     String unicodeBackslash = "for\u005cnever \u005c" \u005c\u005c \u005c\u006e";
 
