@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-csharp-strings-comments@1.1.1...@cspell/parser-csharp-strings-comments@1.1.2) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* **parser-csharp-strings-comments:** end verbatim strings that start with an escaped quote ([#321](https://github.com/streetsidesoftware/cspell-parsers/issues/321)) ([aca31f7](https://github.com/streetsidesoftware/cspell-parsers/commit/aca31f78b138992ce57ee61e2d863c30dbc3e987))
+
 ## [1.1.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-csharp-strings-comments@1.1.0...@cspell/parser-csharp-strings-comments@1.1.1) (2026-10-01)
 
 

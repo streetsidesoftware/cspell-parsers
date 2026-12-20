@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript-strings-comments@1.1.1...@cspell/parser-typescript-strings-comments@1.1.2) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* **parser-typescript-strings-comments:** decode escape sequences in strings ([#298](https://github.com/streetsidesoftware/cspell-parsers/issues/298)) ([ad566aa](https://github.com/streetsidesoftware/cspell-parsers/commit/ad566aa405f52f0ce003e7781cdd555e7a7589f2))
+
 ## [1.1.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript-strings-comments@1.1.0...@cspell/parser-typescript-strings-comments@1.1.1) (2026-10-01)
 
 

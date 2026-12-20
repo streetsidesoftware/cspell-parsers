@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript-tree-sitter@1.2.0...@cspell/parser-typescript-tree-sitter@1.2.1) (2026-12-20)
+
+
+### Updates and Bug Fixes
+
+* keep the backslashes of String.raw templates in TypeScript and JavaScript ([#307](https://github.com/streetsidesoftware/cspell-parsers/issues/307)) ([a633afb](https://github.com/streetsidesoftware/cspell-parsers/commit/a633afb10d61a046a200a7fe3c802881b5f0668c))
+
 ## [1.2.0](https://github.com/streetsidesoftware/cspell-parsers/compare/@cspell/parser-typescript-tree-sitter@1.1.0...@cspell/parser-typescript-tree-sitter@1.2.0) (2026-09-26)
 
 
