@@ -20,10 +20,11 @@ function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
 /**
  * One escape sequence.
  *
- * - The `[^]` alternative takes any single character, which also covers malformed escapes such as `\xZ`.
+ * - A `\x` or `\u` escape can be broken: it takes the hex digits that are there, as in `\x4`, or none, as in `\xZ`.
+ * - The `[^]` alternative takes any single character.
  * - The final `?` allows a backslash at the end of the content.
  */
-const ESCAPE_SEQUENCE = /(\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]+\}|[0-7]{1,3}|\r\n|[^])?)/u;
+const ESCAPE_SEQUENCE = /(\\(?:x[0-9a-fA-F]{0,2}|u\{[0-9a-fA-F]+\}?|u[0-9a-fA-F]{0,4}|[0-7]{1,3}|\r\n|[^])?)/u;
 
 /** Splits the content of a string into plain text and single escapes. */
 function splitEscapes(content: string): StringPart[] {
