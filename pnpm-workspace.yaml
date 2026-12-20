@@ -28,6 +28,8 @@ nodeLinker: isolated
 
 # Security fixes for packages that `@lerna-lite` pulls in.
 # The npm libraries that use them still ask for vulnerable versions.
+# `pacote` and `node-gyp` don't support `tar` 8.
+# `lerna publish` doesn't use the parts that fail.
 # Remove an override once nothing asks for the version it replaces.
 overrides:
   glob@<14.0.6: ^14.0.6
