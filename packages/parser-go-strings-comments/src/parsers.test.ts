@@ -161,7 +161,21 @@ describe('go-strings-comments parser', () => {
     it.each([
       [String.raw`"\a\b\f\n\r\t\v\\\'\""`, '\u0007\b\f\n\r\t\v\\\'"'],
       [String.raw`"\101\1012\x41\u0041\U00000041"`, 'AA2AAA'],
-      [String.raw`"\000\177\200\377\x7f\x80"`, '\0\u007f\ufffd\ufffd\u007f\ufffd'],
+      [String.raw`"\000\177\x7f"`, '\0\u007f\u007f'],
+      // Valid UTF-8, also next to plain text.
+      [String.raw`"\xc3\xa9tudes"`, '\u00e9tudes'],
+      [String.raw`"M\303\274nchen \xe2\x82\xac\360\237\230\200"`, 'M\u00fcnchen \u20ac\u{1f600}'],
+      [String.raw`"\xef\xbb\xbf\xef\xbf\xbd"`, '\ufeff\ufffd'],
+      // Incomplete or invalid UTF-8.
+      [String.raw`"caf\xc3 visit"`, 'caf\ufffd visit'],
+      [String.raw`"\xc3\x41\xa9"`, '\ufffdA\ufffd'],
+      [String.raw`"\xe2\x82"`, '\ufffd\ufffd'],
+      [String.raw`"\xe2\x82\xc3\xa9"`, '\ufffd\ufffd\u00e9'],
+      [String.raw`"\xc0\x80\xed\xa0\x80\xff"`, '\ufffd'.repeat(6)],
+      [String.raw`"\\xc3\xa9"`, '\\xc3\ufffd'],
+      // A byte escape in a rune is a whole character.
+      [String.raw`'\xe9'`, '\u00e9'],
+      [String.raw`'\377'`, '\u00ff'],
       [String.raw`"\q \8 \12 \400 \x4 \u12 \U0001F60"`, String.raw`\q \8 \12 \400 \x4 \u12 \U0001F60`],
       [String.raw`"\ud7ff\ud800\udfff\ue000"`, '\ud7ff\\ud800\\udfff\ue000'],
       [String.raw`"\U0010ffff\U00110000"`, '\u{10ffff}\\U00110000'],
@@ -186,6 +200,11 @@ describe('go-strings-comments parser', () => {
     it('maps each escape to its source', () => {
       const str = parseLiteral(String.raw`"caf\u00e9\nbar"`);
       expect(str?.map).toEqual([1, 0, 3, 3, 6, 1, 2, 1, 3, 3, 1, 0]);
+    });
+
+    it('maps each UTF-8 character to its byte escapes', () => {
+      const str = parseLiteral(String.raw`"a\xc3\xa9\xe2\x82\xac\xffb"`);
+      expect(str?.map).toEqual([1, 0, 1, 1, 8, 1, 12, 1, 4, 1, 1, 1, 1, 0]);
     });
   });
 
@@ -269,3 +288,5 @@ describe('go-strings-comments parser', () => {
     });
   });
 });
+
+// cspell:ignore nchen tudes

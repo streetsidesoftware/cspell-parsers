@@ -98,8 +98,9 @@ export class Scanner {
     }
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
-    const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripQuotes(rawText, closed, decodeEscapes);
+    const isRune = quote === "'";
+    const tag = isRune ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
+    const { text, map } = stripQuotes(rawText, closed, isRune ? decodeRune : decodeString);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -146,20 +147,71 @@ function keepAsWritten(content: string): DecodedPart[] {
   return [{ rawText: content, text: content }];
 }
 
+/** Decodes the escapes in a rune, where a byte escape is a whole character: `'\xe9'` is `é`. */
+function decodeRune(content: string): DecodedPart[] {
+  return decodeEscapes(content, (escapes) =>
+    escapes.map((rawText) => ({ rawText, text: String.fromCharCode(byteValue(rawText)) })),
+  );
+}
+
+/** Decodes the escapes in a string, where byte escapes are UTF-8: `"\xc3\xa9"` is `é`. */
+function decodeString(content: string): DecodedPart[] {
+  return decodeEscapes(content, decodeUtf8);
+}
+
 /**
- * The form of one escape sequence in the Go specification.
+ * The form of the escapes in the Go specification: a run of byte escapes above ASCII, or any other single escape.
  *
  * - Text that doesn't have this form, such as `\q` or `\x4`, stays as written.
  * - The value of a `\u` or `\U` escape is checked by `decodeCodePoint`.
  */
-const ESCAPE_SEQUENCE = /(\\(?:[abfnrtv\\'"]|[0-3][0-7]{2}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
+const ESCAPES =
+  /((?:\\(?:[23][0-7]{2}|x[89a-fA-F][0-9a-fA-F]))+|\\(?:[abfnrtv\\'"]|[01][0-7]{2}|x[0-7][0-9a-fA-F]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}))/;
 
-/** Splits the content of a string into plain text and decoded escapes. */
-function decodeEscapes(content: string): DecodedPart[] {
+/** Splits `content` into plain text and decoded escapes, with `decodeBytes` for each run of byte escapes above ASCII. */
+function decodeEscapes(content: string, decodeBytes: (escapes: string[]) => DecodedPart[]): DecodedPart[] {
   // Splitting on a capture group puts the escapes at the odd indexes.
-  return content
-    .split(ESCAPE_SEQUENCE)
-    .map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText }));
+  return content.split(ESCAPES).flatMap((rawText, i) => {
+    if (i % 2 === 0) return [{ rawText, text: rawText }];
+    if (/^\\(?:[23]|x[89a-fA-F])/.test(rawText)) return decodeBytes(splitByteEscapes(rawText));
+    return [{ rawText, text: decodeEscape(rawText) }];
+  });
+}
+
+/** Splits a run of byte escapes, each of which is 4 characters long. */
+function splitByteEscapes(run: string): string[] {
+  return run.match(/.{4}/g) ?? [];
+}
+
+const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+
+/** Decodes byte escapes as UTF-8, with U+FFFD for each byte that isn't part of a valid character. */
+function decodeUtf8(escapes: string[]): DecodedPart[] {
+  const bytes = Uint8Array.from(escapes, byteValue);
+  const parts: DecodedPart[] = [];
+  let i = 0;
+  while (i < bytes.length) {
+    const end = i + utf8Length(bytes[i]);
+    const text = end <= bytes.length ? utf8Decoder.decode(bytes.subarray(i, end)) : '';
+    const isCharacter = [...text].length === 1;
+    const next = isCharacter ? end : i + 1;
+    parts.push({ rawText: escapes.slice(i, next).join(''), text: isCharacter ? text : '\ufffd' });
+    i = next;
+  }
+  return parts;
+}
+
+/** The number of bytes in a UTF-8 character that starts with `firstByte`. */
+function utf8Length(firstByte: number): number {
+  if (firstByte >= 0xf0) return 4;
+  if (firstByte >= 0xe0) return 3;
+  if (firstByte >= 0xc0) return 2;
+  return 1;
+}
+
+/** The value of an octal or `\x` escape. */
+function byteValue(escape: string): number {
+  return escape[1] === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
 }
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
@@ -175,14 +227,12 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   '"': '"',
 };
 
-/** Decodes one escape that matches `ESCAPE_SEQUENCE`. */
+/** Decodes one escape that isn't a byte above ASCII. */
 function decodeEscape(escape: string): string {
   const kind = escape[1];
   if (kind in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[kind];
   if (kind === 'u' || kind === 'U') return decodeCodePoint(escape);
-  const byte = kind === 'x' ? parseInt(escape.slice(2), 16) : parseInt(escape.slice(1), 8);
-  // In a string, a byte above ASCII is only part of a character. Runes follow the same rule, to keep it simple.
-  return byte < 0x80 ? String.fromCharCode(byte) : '\ufffd';
+  return String.fromCharCode(byteValue(escape));
 }
 
 /**

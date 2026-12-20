@@ -25,9 +25,12 @@ parser: go-strings-comments
 > var longUnicode = "\U0001F600 smile"
 #                   -^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                    😀 smile
-> var utf8Bytes = "caf\xc3\xa9 \303\251 visit"
-#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                  caf�� �� visit
+> var utf8Bytes = "M\xc3\xbcnchen \303\251tudes \xf0\x9f\x98\x80"
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  München études 😀
+> var incompleteBytes = "caf\xc3 visit \xe2\x80"
+#                       -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                        caf� visit ��
 >
 > var newline = '\n'
 #               -^^- string string.singleQuote
@@ -41,6 +44,9 @@ parser: go-strings-comments
 > var letter = '\u00e9'
 #              -^^^^^^- string string.singleQuote
 =               é
+> var byteLetter = '\xe9'
+#                  -^^^^- string string.singleQuote
+=                   é
 >
 > var unknown = "\question \'quoted\'"
 #               -^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote

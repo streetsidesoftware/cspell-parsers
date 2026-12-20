@@ -46,13 +46,17 @@ in the combined package, found by Copilot's review of `@cspell/parser-strings-co
 `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests).
 
 The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. The
-rules are the [Go specification](https://go.dev/ref/spec#Rune_literals)'s, with three choices of our own:
+rules are the [Go specification](https://go.dev/ref/spec#Rune_literals)'s, with two choices of our own:
 
 - A malformed escape stays in the text as written, backslash included. That covers an unknown letter, too few
   digits, an octal value above `\377`, a surrogate, a value past U+10FFFF, and a backslash before a line break.
-- A byte escape of `\x80` or `\200` and above becomes U+FFFD, the replacement character. In a string it's only part
-  of a character, so any letter would be misleading. Runes follow the same rule, to keep it simple.
 - Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
+
+Byte escapes of `\x80` or `\200` and above mean different things in the two kinds of literal:
+
+- In a string they are bytes, and Go strings are normally UTF-8. Neighboring byte escapes are decoded together, so
+  `"\xc3\xa9"` is `é`. A byte that isn't part of a valid character becomes U+FFFD, the replacement character.
+- In a rune, a byte escape is a whole character, so `'\xe9'` is `é`.
 
 See `fixtures/go/escapes.go` and its `.caret` file.
 
