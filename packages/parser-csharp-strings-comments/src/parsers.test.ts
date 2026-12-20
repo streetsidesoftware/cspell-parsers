@@ -68,8 +68,8 @@ describe('csharp-strings-comments parser', () => {
       expect(str?.tags).toEqual({ string: true, 'string.verbatim': true });
     });
 
-    it('keeps a verbatim string\'s doubled "" quote-escape as-is in the emitted text', () => {
-      const str = byText(parsedTexts, 'she said ""hello"" softly');
+    it('decodes a verbatim string\'s doubled "" to one quote', () => {
+      const str = byText(parsedTexts, 'she said "hello" softly');
       expect(str?.tags).toEqual({ string: true, 'string.verbatim': true });
     });
 
@@ -81,9 +81,9 @@ describe('csharp-strings-comments parser', () => {
       }
     });
 
-    it('splits a combined $@ verbatim-interpolated string, keeping doubled quotes literal', () => {
+    it('splits a combined $@ verbatim-interpolated string, decoding doubled quotes', () => {
       const fragments = parsedTexts.filter((p) => p.tags?.['string.interpolated'] && p.tags?.['string.verbatim']);
-      expect(fragments.map((f) => f.text)).toEqual(['Path is ', ' and it has a "" quote']);
+      expect(fragments.map((f) => f.text)).toEqual(['Path is ', ' and it has a " quote']);
       for (const fragment of fragments) {
         expect(fragment.tags).toEqual({ string: true, 'string.verbatim': true, 'string.interpolated': true });
       }
@@ -125,8 +125,8 @@ describe('csharp-strings-comments parser', () => {
       expect(fragments.length).toBeGreaterThan(0);
     });
 
-    it('keeps doubled {{ and }} as literal braces, not the start of a hole', () => {
-      expect(byText(parsedTexts, 'Use {{braces}} around ')?.tags).toEqual({
+    it('decodes doubled {{ and }} to literal braces, not the start of a hole', () => {
+      expect(byText(parsedTexts, 'Use {braces} around ')?.tags).toEqual({
         string: true,
         'string.interpolated': true,
       });
@@ -161,11 +161,11 @@ describe('csharp-strings-comments parser', () => {
       const fragments = parsedTexts.filter((p) => p.tags?.['string.verbatim'] && p.tags?.['string.interpolated']);
       expect(fragments.map((f) => f.text)).toEqual([
         'Root is ',
-        ' and file is ""',
-        '""',
+        ' and file is "',
+        '"',
         'Root is ',
-        ' and file is ""',
-        '""',
+        ' and file is "',
+        '"',
       ]);
     });
   });
@@ -177,13 +177,13 @@ describe('csharp-strings-comments parser', () => {
     const rawInterpolated = { ...raw, 'string.interpolated': true };
 
     it.each([
-      { literal: '@"""Hello"" she said"', texts: ['""Hello"" she said'], tags: verbatim },
+      { literal: '@"""Hello"" she said"', texts: ['"Hello" she said'], tags: verbatim },
       { literal: '@""', texts: [''], tags: verbatim },
-      { literal: '@""""', texts: ['""'], tags: verbatim },
-      { literal: '@"""""twice"""""', texts: ['""""twice""""'], tags: verbatim },
-      { literal: '$@"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
-      { literal: '@$"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
-      { literal: '$@""""', texts: ['""'], tags: verbatimInterpolated },
+      { literal: '@""""', texts: ['"'], tags: verbatim },
+      { literal: '@"""""twice"""""', texts: ['""twice""'], tags: verbatim },
+      { literal: '$@"""{name}"" said"', texts: ['"', '" said'], tags: verbatimInterpolated },
+      { literal: '@$"""{name}"" said"', texts: ['"', '" said'], tags: verbatimInterpolated },
+      { literal: '$@""""', texts: ['"'], tags: verbatimInterpolated },
       { literal: '$@""', texts: [], tags: verbatimInterpolated },
       { literal: '"""say "hello" now"""', texts: ['say "hello" now'], tags: raw },
       { literal: '$"""say "{name}" now"""', texts: ['say "{name}" now'], tags: rawInterpolated },
@@ -198,10 +198,10 @@ describe('csharp-strings-comments parser', () => {
     });
 
     it.each([
-      { literal: '@"""never closed', text: '""never closed', tags: verbatim },
-      { literal: '@"""', text: '""', tags: verbatim },
-      { literal: '$@"""never closed', text: '""never closed', tags: verbatimInterpolated },
-      { literal: '$@"""', text: '""', tags: verbatimInterpolated },
+      { literal: '@"""never closed', text: '"never closed', tags: verbatim },
+      { literal: '@"""', text: '"', tags: verbatim },
+      { literal: '$@"""never closed', text: '"never closed', tags: verbatimInterpolated },
+      { literal: '$@"""', text: '"', tags: verbatimInterpolated },
     ])('runs an unterminated $literal to the end of the content', ({ literal, text, tags }) => {
       const content = `string a = ${literal}`;
       const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
@@ -235,6 +235,73 @@ describe('csharp-strings-comments parser', () => {
       const content = '// a plain comment\n';
       const parsed = [...parse(content, 'file.cs').parsedTexts];
       expect(byText(parsed, 'a plain comment')?.tags).toEqual({ comment: true, 'comment.line': true });
+    });
+  });
+
+  describe('escapes', () => {
+    function decode(literal: string): string[] {
+      return [...parser.parse(literal, 'file.cs').parsedTexts].map((p) => p.text);
+    }
+
+    it.each([
+      [String.raw`\a\b\e\f\n\r\t\v\0`, '\x07\b\x1b\f\n\r\t\v\0'],
+      [String.raw`\\ \' \"`, `\\ ' "`],
+      [String.raw`\x9 \x0041bc \x20AC5`, '\t Abc \u20ac5'],
+      [String.raw`\x41bed \x00411`, '\u41bed A1'],
+      [String.raw`caf\u00e9s`, 'caf\u00e9s'],
+      [String.raw`\U0001F600 \U0010FFFF \ud83d\ude00`, '\u{1f600} \u{10ffff} \u{1f600}'],
+      [String.raw`\\u00e9 \\\t`, '\\u00e9 \\\t'],
+    ])('decodes %s in a regular and an interpolated string', (source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+      expect(decode(`$"${source}"`)).toEqual([expected]);
+    });
+
+    it.each([
+      [String.raw`'\''`, "'"],
+      [String.raw`'\u00e9'`, '\u00e9'],
+      [String.raw`'\x41'`, 'A'],
+    ])('decodes the char literal %s', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
+    });
+
+    it.each(['\\q', '\\x', '\\xZ', '\\u12', '\\U00110000', '\\\n'])('keeps the malformed %j as written', (source) => {
+      expect(decode(`"one${source} two\\t"`)).toEqual([`one${source} two\t`]);
+    });
+
+    it('keeps backslashes in verbatim and raw strings', () => {
+      const source = String.raw`C:\new\u00e9`;
+      expect(decode(`@"${source}"`)).toEqual([source]);
+      expect(decode(`$@"${source}"`)).toEqual([source]);
+      expect(decode(`"""${source}"""`)).toEqual([source]);
+      expect(decode(`$"""${source}"""`)).toEqual([source]);
+    });
+
+    it('decodes doubled braces only in interpolated strings', () => {
+      expect(decode('$"{{a}}"')).toEqual(['{a}']);
+      expect(decode('$@"{{a}}"')).toEqual(['{a}']);
+      expect(decode('$"{{{count}}}"')).toEqual(['{', '}']);
+      expect(decode('"{{a}}"')).toEqual(['{{a}}']);
+      expect(decode('@"{{a}}"')).toEqual(['{{a}}']);
+    });
+
+    it('maps the decoded text back to the source', () => {
+      const [str] = parser.parse('@"""Hello"" she said"', 'file.cs').parsedTexts;
+      expect(str).toMatchObject({
+        text: '"Hello" she said',
+        rawText: '@"""Hello"" she said"',
+        map: [2, 0, 2, 1, 5, 5, 2, 1, 9, 9, 1, 0],
+      });
+    });
+
+    it('keeps every range and map in step with the source', () => {
+      const content = readFixture('escapes.cs');
+      const strings = parseFixture('escapes.cs').filter((p) => p.tags?.string);
+      for (const { text, rawText, map = [], range } of strings) {
+        const sum = (from: number) => map.filter((_, i) => i % 2 === from).reduce((a, b) => a + b, 0);
+        expect(content.slice(...range)).toBe(rawText);
+        expect(sum(0)).toBe(rawText?.length);
+        expect(sum(1)).toBe(text.length);
+      }
     });
   });
 

@@ -1,0 +1,61 @@
+import type { DecodedPart } from '@internal/utils';
+
+/** The kinds of C# string that differ in which escapes they have. */
+export type EscapeKind = 'regular' | 'verbatim' | 'interpolated' | 'verbatimInterpolated';
+
+/**
+ * One backslash escape, as the C# specification defines them.
+ *
+ * - An `\x` escape takes as many hex digits as it can, up to 4.
+ * - A `\U` escape goes up to U+10FFFF.
+ */
+const BACKSLASH = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U00(?:0[\da-fA-F]|10)[\da-fA-F]{4})/;
+const DOUBLED_QUOTE = /""/;
+const DOUBLED_BRACE = /\{\{|\}\}/;
+
+const ESCAPES: Readonly<Record<EscapeKind, RegExp>> = {
+  regular: anyOf(BACKSLASH),
+  verbatim: anyOf(DOUBLED_QUOTE),
+  interpolated: anyOf(BACKSLASH, DOUBLED_BRACE),
+  verbatimInterpolated: anyOf(DOUBLED_QUOTE, DOUBLED_BRACE),
+};
+
+const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
+  "'": "'",
+  '"': '"',
+  '\\': '\\',
+  '0': '\0',
+  a: '\x07',
+  b: '\b',
+  e: '\x1b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+};
+
+/**
+ * Splits the content of a string into plain text and decoded escapes.
+ *
+ * A malformed escape, such as `\q` or `\u12`, is an error in C#. It stays as written.
+ */
+export function decodeEscapes(content: string, kind: EscapeKind): DecodedPart[] {
+  // Splitting on a capture group puts the escapes at the odd indexes.
+  return content
+    .split(ESCAPES[kind])
+    .map((rawText, i) => ({ rawText, text: i % 2 === 1 ? decodeEscape(rawText) : rawText }));
+}
+
+function decodeEscape(escape: string): string {
+  // A doubled quote or brace.
+  if (escape[0] !== '\\') return escape[0];
+  return SIMPLE_ESCAPES[escape[1]] ?? String.fromCodePoint(parseInt(escape.slice(2), 16));
+}
+
+/** Matches any of `patterns`, in a capture group. */
+function anyOf(...patterns: RegExp[]): RegExp {
+  return new RegExp(`(${patterns.map((p) => p.source).join('|')})`);
+}
+
+// cspell:ignore abefnrtv

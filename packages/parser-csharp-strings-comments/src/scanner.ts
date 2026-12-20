@@ -1,6 +1,9 @@
 import type { ParsedTags, ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { DecodedText } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import type { EscapeKind } from './escapes.ts';
+import { decodeEscapes } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -15,22 +18,25 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 }
 
 /**
- * Strips a fixed-length opening/closing delimiter pair (quotes) from `rawText`. `hasClose` must come from
- * the scan itself (whether it actually found a closing delimiter, vs. running off the end of the file) -
- * it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
+ * Strips the opening and closing quotes from `rawText`, and decodes the escapes between them.
+ *
+ * - `hasClose` must come from the scan itself: an unterminated string can also end with a quote, such as `"abc\"`.
+ * - Without an `escapeKind`, the content stays as written.
  */
 function stripDelimited(
   rawText: string,
   openLen: number,
   closeLen: number,
   hasClose: boolean,
-): { text: string; map: SourceMap } {
+  escapeKind?: EscapeKind,
+): DecodedText {
   const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
+  const content = rawText.slice(openLen, contentEnd);
+  return joinDecodedParts([
+    { rawText: rawText.slice(0, openLen), text: '' },
+    ...(escapeKind ? decodeEscapes(content, escapeKind) : [{ rawText: content, text: content }]),
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
 }
 
 /**
@@ -159,7 +165,7 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = stripDelimited(rawText, 1, 1, closed, 'regular');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -229,7 +235,7 @@ export class Scanner {
     }
     const end = i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, 1, closed);
+    const { text, map } = stripDelimited(rawText, openLen, 1, closed, 'verbatim');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_VERBATIM };
   }
@@ -244,11 +250,12 @@ export class Scanner {
     const { content } = this;
     const openLen = this.i - start + 1;
     const tag = verbatim ? TAGS.STRING_VERBATIM_INTERPOLATED : TAGS.STRING_INTERPOLATED;
+    const escapeKind = verbatim ? 'verbatimInterpolated' : 'interpolated';
     let i = start + openLen;
     let fragStart = i;
     for (;;) {
       if (i >= content.length) {
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, escapeKind, tag);
         this.i = i;
         return;
       }
@@ -262,7 +269,7 @@ export class Scanner {
           i += 2;
           continue;
         }
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, escapeKind, tag);
         i++;
         this.i = i;
         return;
@@ -272,7 +279,7 @@ export class Scanner {
           i += 2;
           continue;
         }
-        yield* this.emitFragment(fragStart, i, tag);
+        yield* this.emitFragment(fragStart, i, escapeKind, tag);
         i++;
         this.i = i;
         yield* this.scanCode(content.length, true);
@@ -327,10 +334,11 @@ export class Scanner {
     };
   }
 
-  /** A non-empty `[start, end)` slice of `content`, emitted as-is (no transform, so no `map` needed). */
-  private *emitFragment(start: number, end: number, tags: ParsedTags): Generator<ParsedText> {
+  /** Emits the interpolated string text in `[start, end)` with its escapes decoded, unless it's empty. */
+  private *emitFragment(start: number, end: number, escapeKind: EscapeKind, tags: ParsedTags): Generator<ParsedText> {
     if (end <= start) return;
-    const text = this.content.slice(start, end);
-    yield { text, rawText: text, range: [start, end], tags };
+    const rawText = this.content.slice(start, end);
+    const { text, map } = joinDecodedParts(decodeEscapes(rawText, escapeKind));
+    yield { text, rawText, map, range: [start, end], tags };
   }
 }

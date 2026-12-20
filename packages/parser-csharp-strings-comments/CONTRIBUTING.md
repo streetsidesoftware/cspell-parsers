@@ -85,6 +85,17 @@ check is removed.
 
 ### Escape handling
 
+`escapes.ts` decodes the escapes in a string's text. The kind of string decides which escapes it has:
+
+- **Regular strings and char literals:** backslash escapes.
+- **Verbatim strings:** only a doubled `""`.
+- **Interpolated strings:** the escapes of a regular or verbatim string, plus `{{` and `}}`.
+- **Raw strings:** none.
+
+The scan for a string's end doesn't decode. It only steps over each escape.
+
+Malformed escapes are errors in C#, so they stay as written.
+
 `skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
 backslash right at EOF (an unterminated string ending mid-escape) lands on the end of `content` instead of
 one past it. Every backslash-skip in `scanQuotedString`/`scanCSharpInterpolatedString` (when not verbatim)
@@ -108,6 +119,7 @@ computed per segment. See `README.md`'s [Tags](README.md#tags) table for what ea
   formatter "fix" one.
 - `fixtures/csharp/interpolation-holes.cs` specifically exercises recursion into a `{...}` hole (a nested ternary's
   string branches, and a line comment placed on its own line inside a hole).
+- `fixtures/csharp/escapes.cs` has the escapes of each kind of string. Its `.caret` file shows the decoded text.
 - `fixtures/csharp/raw-strings.cs` and `fixtures/csharp/verbatim-interpolated.cs` cover the trickiest forms: a raw string
   literal with a longer quote-run delimiter (tolerating a too-short quote run inside its body), an
   interpolated raw string (hole kept inline, not split out), and both `$@`/`@$` prefix orderings.

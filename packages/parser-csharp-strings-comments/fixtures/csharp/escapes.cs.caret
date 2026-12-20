@@ -1,0 +1,69 @@
+---
+source: escapes.cs
+parser: csharp-strings-comments
+---
+> public class Escapes
+> {
+>     // Regular strings have backslash escapes.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string quotes = "say \"hello\" it\'s a back\\slash";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      say "hello" it's a back\slash
+>     string simple = "bell\alert back\bspace escape\end form\feed new\nline carriage\return tab\tstop vertical\vtab";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      bell␇lert back␈space escape␛nd form␌eed new␊line carriage␍eturn tab    stop vertical␋tab
+>     string nul = "one\0two";
+#                  -^^^^^^^^- string string.doubleQuote
+=                   one␀two
+>     string hex = "\x0048ello \x9tab \x20ACuro";
+#                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   Hello     tab €uro
+>     string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair";
+#                      -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                       café visit 😀 smile 😀 pair
+>
+>     // Malformed escapes stay as written.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string malformed = "\quick \xZebra \u12 \U00110000 \U0001F60 word";
+#                        -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>
+>     char quote = '\'';
+#                  -^^- string string.singleQuote
+=                   '
+>     char accent = '\u00e9';
+#                   -^^^^^^- string string.singleQuote
+=                    é
+>
+>     // Verbatim strings have no backslash escapes, only a doubled quote.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string verbatim = @"""Hello"" she said, in C:\new\u00e9";
+#                       --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.verbatim
+=                         "Hello" she said, in C:\new\u00e9
+>
+>     // Interpolated strings also have doubled braces. Each piece between holes has its own map.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string interpolated = $"one\ttwo {{braces}} \"{name + "in\tner"}\" three\tfour {{{count}}}";
+#                             ^^^^^^^^^^^^^^^^^^^^^^ string string.interpolated
+=                             one two {braces} "
+#                                                           -^^^^^^^- string string.doubleQuote
+=                                                            in   ner
+#                                                                     ^^^^^^^^^^^^^^^^^ string string.interpolated
+=                                                                     " three four {
+#                                                                                             ^^ string string.interpolated
+=                                                                                             }
+>     string verbatimInterpolated = $@"""{name}"" in {{braces}} C:\new";
+#                                      ^^ string string.verbatim string.interpolated
+=                                      "
+#                                              ^^^^^^^^^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+=                                              " in {braces} C:\new
+>
+>     // Raw strings have no escapes.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string raw = """one\ttwo ""pair"" {{braces}}""";
+#                  ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- string string.raw
+>
+>     // A string that ends in a backslash at the end of the file.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string unfinished = "one\ttwo\
+#                         -^^^^^^^^^ string string.doubleQuote
+=                          one    two\

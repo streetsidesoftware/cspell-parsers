@@ -8,23 +8,29 @@ parser: csharp-strings-comments
 #     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 >     string leading = @"""Hello"" she said"; string afterLeading = "first"; // after leading
 #                      --^^^^^^^^^^^^^^^^^^- string string.verbatim
+=                        "Hello" she said
 #                                                                   -^^^^^- string string.doubleQuote
 #                                                                            ---^^^^^^^^^^^^^ comment comment.line
 >
 >     string dollarAt = $@"""{name}"" said"; string afterDollarAt = "second"; // after dollar-at
 #                          ^^ string string.verbatim string.interpolated
+=                          "
 #                                  ^^^^^^^ string string.verbatim string.interpolated
+=                                  " said
 #                                                                   -^^^^^^- string string.doubleQuote
 #                                                                             ---^^^^^^^^^^^^^^^ comment comment.line
 >
 >     string atDollar = @$"""{name}"" said"; string afterAtDollar = "third"; // after at-dollar
 #                          ^^ string string.verbatim string.interpolated
+=                          "
 #                                  ^^^^^^^ string string.verbatim string.interpolated
+=                                  " said
 #                                                                   -^^^^^- string string.doubleQuote
 #                                                                            ---^^^^^^^^^^^^^^^ comment comment.line
 >
 >     string twoPairs = @"""""twice"""""; string afterTwoPairs = "fourth"; // after two pairs
 #                       --^^^^^^^^^^^^^- string string.verbatim
+=                         ""twice""
 #                                                                -^^^^^^- string string.doubleQuote
 #                                                                          ---^^^^^^^^^^^^^^^ comment comment.line
 >
@@ -35,11 +41,13 @@ parser: csharp-strings-comments
 >
 >     string oneQuote = @""""; string afterOneQuote = "sixth"; // after one quote
 #                       --^^- string string.verbatim
+=                         "
 #                                                     -^^^^^- string string.doubleQuote
 #                                                              ---^^^^^^^^^^^^^^^ comment comment.line
 >
 >     string interpolatedQuote = $@""""; string afterInterpolatedQuote = "seventh"; // after interpolated quote
 #                                   ^^ string string.verbatim string.interpolated
+=                                   "
 #                                                                        -^^^^^^^- string string.doubleQuote
 #                                                                                   ---^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 >
