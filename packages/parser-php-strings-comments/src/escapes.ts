@@ -21,7 +21,7 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   $: '$',
 };
 
-/** Stands for bytes that don't form a character. */
+/** Stands for an escape that doesn't form a character, such as a stray byte or a surrogate. */
 const NOT_A_CHARACTER = '\uFFFD';
 
 /** Keeps a byte order mark, which the decoder would otherwise drop. */
@@ -40,7 +40,7 @@ export function decodeEscapeAt(content: string, start: number, kind: EscapedStri
   return decodeByteSequence(content, start, sequenceLength(byte)) ?? { rawText, text: NOT_A_CHARACTER };
 }
 
-/** Returns the source text of the escape that starts at the backslash at `start`. */
+/** Returns the source text of the escape at `start`, or an empty string when there is none. */
 function readEscape(content: string, start: number): string {
   ESCAPE_SEQUENCE.lastIndex = start;
   return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '';
