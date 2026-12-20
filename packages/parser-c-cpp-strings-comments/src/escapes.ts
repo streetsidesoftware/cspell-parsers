@@ -23,11 +23,16 @@ const ESCAPE_PATTERNS = [
  */
 const ESCAPE_SEQUENCE = new RegExp(`(\\\\(?:${ESCAPE_PATTERNS.map((pattern) => pattern.source).join('|')})?)`);
 
-/** The letters that stand for another character. `\e` is a GCC and Clang extension. */
+/**
+ * The letters that stand for another character.
+ *
+ * Both `\e` and `\E` are GCC and Clang extensions.
+ */
 const CONTROL_ESCAPES: ReadonlyMap<string, string> = new Map([
   ['a', '\x07'],
   ['b', '\b'],
   ['e', '\x1b'],
+  ['E', '\x1b'],
   ['f', '\f'],
   ['n', '\n'],
   ['r', '\r'],
@@ -35,7 +40,11 @@ const CONTROL_ESCAPES: ReadonlyMap<string, string> = new Map([
   ['v', '\v'],
 ]);
 
-/** Stands in for a value that isn't a character on its own. It isn't a letter, so it ends a word. */
+/**
+ * Stands in for an escape that isn't turned into its character.
+ *
+ * It isn't a letter, so it ends a word.
+ */
 const REPLACEMENT_CHARACTER = '\ufffd';
 
 /** Splits the content of a string or char literal into plain text and decoded escapes. */
@@ -46,7 +55,11 @@ export function* decodeEscapes(content: string): Generator<DecodedPart> {
   }
 }
 
-/** Decodes one match of `ESCAPE_SEQUENCE`. An unknown or malformed escape only loses its backslash. */
+/**
+ * Decodes one match of `ESCAPE_SEQUENCE`.
+ *
+ * An unknown or malformed escape only loses its backslash.
+ */
 function decodeEscape(rawText: string): string {
   const body = rawText.slice(1);
   if (body.endsWith('\n')) return '';
@@ -67,7 +80,11 @@ function decodeEscape(rawText: string): string {
   }
 }
 
-/** Decodes an octal or hex escape. From 0x80, the value is part of an encoded character, such as a UTF-8 byte. */
+/**
+ * Decodes an octal or hex escape.
+ *
+ * From 0x80, the meaning depends on the encoding of the string. It's often one byte of a UTF-8 character.
+ */
 function decodeCodeUnit(value: number): string {
   return value < 0x80 ? String.fromCharCode(value) : REPLACEMENT_CHARACTER;
 }

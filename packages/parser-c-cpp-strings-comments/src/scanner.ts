@@ -39,7 +39,7 @@ function stripDelimited(
 /**
  * Strips the quotes from `rawText` and decodes its escapes.
  *
- * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
+ * See `stripDelimited` for `hasClose`.
  */
 function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
   const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
@@ -50,10 +50,12 @@ function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
 }
 
 /**
- * Matches the `"` that opens a file name, as in `#include "dir\new.h"`. A backslash in it isn't an escape.
+ * Matches the `"` that opens a file name, as in `#include "dir\new.h"` or `import "dir\new.h"`.
+ *
+ * A backslash in a file name isn't an escape.
  */
 const FILE_NAME_QUOTE =
-  /(?<=#[ \t]*(?:include|include_next|import|embed)[ \t]*|\b__has_(?:include|include_next|embed)[ \t]*\([ \t]*)"/y;
+  /(?<=#[ \t]*(?:include|include_next|import|embed)[ \t]*|^[ \t]*(?:export[ \t]+)?import[ \t]*|\b__has_(?:include|include_next|embed)[ \t]*\([ \t]*)"/my;
 
 function isFileNameQuote(content: string, i: number): boolean {
   FILE_NAME_QUOTE.lastIndex = i;
@@ -61,7 +63,7 @@ function isFileNameQuote(content: string, i: number): boolean {
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
+ * Advances past a backslash and the character after it, without stepping beyond `content.length` - a trailing
  * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
  * this just lands on the end of `content` instead of one past it.
  */

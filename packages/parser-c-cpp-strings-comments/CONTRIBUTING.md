@@ -40,10 +40,11 @@ found in the parsed text back to the right place in the source file - getting th
   instead - the same helper `@cspell/parser-csharp-strings-comments` uses - since a line comment's marker can
   be one of two lengths here (`//`, or the 3-character `///`/`//!` Doxygen doc marker), unlike
   `stripCommentMarkers`, which only ever strips a fixed 2-character `//`.
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair
-  (quotes, or a raw string's `R"delim(`/`)delim"`). `hasClose` must come from the scan itself (whether it
-  actually found a real closing delimiter, vs. running off the end of the file) - it can't be inferred from
-  `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
+- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair from text that
+  is emitted as it is: a raw string (`R"delim(`/`)delim"`) or a file name's quotes. Other literals go through
+  `decodeQuotedString`. For both, `hasClose` must come from the scan itself (whether it actually found a real closing
+  delimiter, vs. running off the end of the file) - it can't be inferred from `rawText`'s length alone, since a
+  well-formed literal can end exactly at EOF.
 
 ### Escape handling
 
@@ -55,8 +56,9 @@ The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a
 `src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text and
 the `map`. These choices aren't in the language rules:
 
-- An octal or hex escape of 0x80 or more becomes U+FFFD, the replacement character. It's part of an encoded character,
-  such as one byte of UTF-8, so it isn't a letter on its own. The encoding prefix (`u8`, `u`, `U`, `L`) isn't looked at.
+- An octal or hex escape of 0x80 or more becomes U+FFFD, the replacement character. It's often one byte of a UTF-8
+  character, so it isn't a letter on its own. The encoding prefix (`u8`, `u`, `U`, `L`) isn't looked at, so this also
+  holds for `L"\xe9"`, where the value is a whole character.
 - A named escape, such as `\N{EM DASH}`, also becomes U+FFFD. Finding the character would take the Unicode name table.
 - An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
 - An unknown or malformed escape only loses its backslash.
@@ -67,7 +69,7 @@ end of a line, the second backslash joins the lines. The scanner reads `\\` as a
 Two kinds of text are emitted as they are:
 
 - Raw strings, which have no escapes.
-- The file name of `#include`, `#import`, `#embed`, and `__has_include`, as in `#include "dir\new.h"`. `isFileNameQuote`
+- The file name of `#include`, `#import`, `#embed`, `__has_include`, and a C++20 `import`, as in `#include "dir\new.h"`. `isFileNameQuote`
   finds them.
 
 ## Tags

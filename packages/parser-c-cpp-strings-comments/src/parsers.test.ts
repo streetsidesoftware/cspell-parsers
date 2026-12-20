@@ -296,6 +296,7 @@ describe('c-cpp-strings-comments parser', () => {
       [String.raw`for\never`, 'for\never', 'ever'],
       [String.raw`the\train`, 'the\train', 'rain'],
       [String.raw`\a\b\e\f\r\v word`, '\x07\b\x1b\f\r\v word', 'word'],
+      [String.raw`\Ebold word`, '\x1bbold word', 'word'],
       [String.raw`it\'s \"quoted\" here\?`, 'it\'s "quoted" here?', 'quoted'],
       [String.raw`back\\slash`, 'back\\slash', 'slash'],
       [String.raw`\0word`, '\0word', 'word'],
@@ -361,18 +362,26 @@ describe('c-cpp-strings-comments parser', () => {
       );
     });
 
-    it.each(['#include ', '# include_next\t', '#import ', '#embed ', '#if __has_include('])(
-      'keeps the backslashes of the file name after %j',
-      (directive) => {
-        const str = parseString(`${directive}"dir\\new.h"`);
-        expect(str.text).toBe('dir\\new.h');
-        expect(str.map).toEqual([1, 0, 9, 9, 1, 0]);
+    it.each([
+      '#include ',
+      '# include_next\t',
+      '#import ',
+      '#embed ',
+      '#if __has_include(',
+      'import ',
+      'export import ',
+    ])('keeps the backslashes of the file name after %j', (directive) => {
+      const str = parseString(`${directive}"dir\\new.h"`);
+      expect(str.text).toBe('dir\\new.h');
+      expect(str.map).toEqual([1, 0, 9, 9, 1, 0]);
+    });
+
+    it.each(['#define NAME ', '#pragma message ', 'include ', 'reimport '])(
+      'decodes the escapes of a string after %j',
+      (code) => {
+        expect(parseString(`${code}"for\\never"`).text).toBe('for\never');
       },
     );
-
-    it.each(['#define NAME ', '#pragma message ', 'include '])('decodes the escapes of a string after %j', (code) => {
-      expect(parseString(`${code}"for\\never"`).text).toBe('for\never');
-    });
 
     it('keeps the backslashes of a raw string', () => {
       expect(parseString('x = R"(for\\never \\u00e9)";').text).toBe('for\\never \\u00e9');
