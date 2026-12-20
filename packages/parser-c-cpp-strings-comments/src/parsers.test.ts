@@ -186,19 +186,44 @@ describe('c-cpp-strings-comments parser', () => {
     });
   });
 
-  describe('message-directives.c', () => {
-    const texts = parseFixture('message-directives.c').map((p) => p.text);
+  describe('#error and #warning messages', () => {
+    const textsIn = (content: string) => [...parser.parse(content, 'file.c').parsedTexts].map((p) => p.text);
+    const after = '\nint x; // after\nchar *s = "next";\n';
 
-    it('does not read an apostrophe or a lone quote in an #error or #warning message as a literal', () => {
-      expect(texts).toEqual([
-        'file.h',
-        'text',
-        'checked after error',
-        'a comment',
-        'checked after warning',
-        'a quoted message',
-        'A',
-      ]);
+    it.each(["#error don't", "  # warning\tit isn't", "#error it isn't \\\nwhat you'd expect", "#error don't\r"])(
+      'does not start a char literal at the apostrophe in %j',
+      (directive) => {
+        expect(textsIn(directive + after)).toEqual(['after', 'next']);
+      },
+    );
+
+    it.each(['#warning a 5" screen', '#error "foo \\" bar', '#warning a 5" or 6\\" screen', '#error \\"foo\\"'])(
+      'does not start a string at a quote that is not closed in %j',
+      (directive) => {
+        expect(textsIn(directive + after)).toEqual(['after', 'next']);
+      },
+    );
+
+    it.each([
+      ['#error "a quoted message"', 'a quoted message'],
+      ['#error "say \\"hi\\" isn\'t"', 'say \\"hi\\" isn\'t'],
+      ["#error don't // a comment", 'a comment'],
+    ])('still reads the string or comment in %j', (directive, text) => {
+      expect(textsIn(directive + after)).toEqual([text, 'after', 'next']);
+    });
+
+    it('still reads the strings of other directives', () => {
+      expect(textsIn('#include "file.h"\n#define NAME "text"\n#errors \'a\'')).toEqual(['file.h', 'text', 'a']);
+    });
+
+    it.each([
+      ['continued #error lines', '#error x\\\n'.repeat(100_000)],
+      ['escaped quotes', `#error ${'\\"'.repeat(100_000)}`],
+    ])('scans a long run of %s in linear time', (_, message) => {
+      const start = performance.now();
+      const texts = textsIn(`${message}\n\n// the end\n`);
+      expect(performance.now() - start).toBeLessThan(1000);
+      expect(texts).toEqual(['the end']);
     });
   });
 

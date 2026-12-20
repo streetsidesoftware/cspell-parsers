@@ -102,8 +102,8 @@ cover these cases.
 ## Messages of `#error` and `#warning`
 
 The message of an `#error` or `#warning` directive is free text, so an apostrophe in it, as in `#error don't do this`,
-doesn't start a char literal. A `"` starts a string only when another `"` follows in the same message. Comments on the
-line are still read. A line that ends in a backslash goes on in the next one.
+doesn't start a char literal. A `"` starts a string only when an unescaped `"` closes it in the same message.
+Comments on the line are still read. A line that ends in a backslash goes on in the next one.
 
 ## Testing
 
