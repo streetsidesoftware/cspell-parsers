@@ -239,29 +239,14 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(yaml@2.9.1))
 
-  packages/caret-annotations:
-    devDependencies:
-      '@streetsidesoftware/test-each':
-        specifier: ^1.2.0
-        version: 1.2.0
-      '@streetsidesoftware/unindent':
-        specifier: ^1.0.1
-        version: 1.0.1
-      vscode-oniguruma:
-        specifier: ^2.0.1
-        version: 2.0.1
-      vscode-textmate:
-        specifier: ^9.4.1
-        version: 9.4.1
-
   packages/internal-caret-snapshots:
     dependencies:
       '@internal/utils':
         specifier: workspace:*
         version: link:../internal-utils
       '@streetsidesoftware/caret-annotations':
-        specifier: workspace:*
-        version: link:../caret-annotations
+        specifier: ^1.0.0
+        version: 1.0.1
     devDependencies:
       '@cspell/cspell-types':
         specifier: 'catalog:'
@@ -1302,6 +1287,10 @@ packages:
     resolution: {integrity: sha512-393qEhaCDxe966AkPjSZlvucTIpPH9VecLrZ0ACSW0KdSAAZqmF0ECnUU/em1JBz0/F7oWmc6WtUwz+UH8tEGQ==}
     engines: {node: '>=22.18.0'}
 
+  '@streetsidesoftware/caret-annotations@1.0.1':
+    resolution: {integrity: sha512-7nnepRs7t2uiMJZfhAiZJvIq9eiXSChdKMYGwzBgRlNksDU9R0fJVD0FdsUBmgoRVC8pBNNKUxwK5enZIDYkOQ==}
+    engines: {node: '>=22.18.0'}
+
   '@streetsidesoftware/copy-github-files@1.1.1':
     resolution: {integrity: sha512-Ktizq2yii2aziBf6WZXyFdB6Mg1EwEB/Q0KyDWEgAmGBVxY2INC6+l/mX39keBXHLamFPeZ+NB5CUnRBK1bUoQ==}
     engines: {node: '>=22.18.0'}
@@ -1313,10 +1302,6 @@ packages:
 
   '@streetsidesoftware/placeholders@1.1.3':
     resolution: {integrity: sha512-81g4uSuiS8Hl2VDVo9Z6ZNgwyTCwKr+4GAo9IeAXrCKav5zK9SmhpeDar25MwWwlHdRqZ1M/YVII0z160t6Whw==}
-    engines: {node: '>=22.18.0'}
-
-  '@streetsidesoftware/test-each@1.2.0':
-    resolution: {integrity: sha512-RGz4xj7qH07MC4E0qKf/aV9LBuj4IFVm4VCdb+56Ez9/Q8DO26t2YP3TghKdCsVhjbsgCatfd8eUMKzhRIOFQA==}
     engines: {node: '>=22.18.0'}
 
   '@streetsidesoftware/unindent@1.0.1':
@@ -3179,12 +3164,6 @@ packages:
   vscode-languageserver-textdocument@1.0.16:
     resolution: {integrity: sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg==}
 
-  vscode-oniguruma@2.0.1:
-    resolution: {integrity: sha512-poJU8iHIWnC3vgphJnrLZyI3YdqRlR27xzqDmpPXYzA93R4Gk8z7T6oqDzDoHjoikA2aS82crdXFkjELCdJsjQ==}
-
-  vscode-textmate@9.4.1:
-    resolution: {integrity: sha512-E783VjU3LhOf9CPCZno+lL/zLtLJzFCBaCXobHiOW1Z6PdWeW0RQy3StXtuEUWyklSbXj2e623EOe7utDmQGOg==}
-
   vscode-uri@3.2.0:
     resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
 
@@ -4060,6 +4039,8 @@ snapshots:
 
   '@streetsidesoftware/auto-resolve-map@1.0.2': {}
 
+  '@streetsidesoftware/caret-annotations@1.0.1': {}
+
   '@streetsidesoftware/copy-github-files@1.1.1': {}
 
   '@streetsidesoftware/markdown-toolkit@2.2.3(supports-color@9.4.0)':
@@ -4075,8 +4056,6 @@ snapshots:
       - supports-color
 
   '@streetsidesoftware/placeholders@1.1.3': {}
-
-  '@streetsidesoftware/test-each@1.2.0': {}
 
   '@streetsidesoftware/unindent@1.0.1': {}
 
@@ -6139,10 +6118,6 @@ snapshots:
       - msw
 
   vscode-languageserver-textdocument@1.0.16: {}
-
-  vscode-oniguruma@2.0.1: {}
-
-  vscode-textmate@9.4.1: {}
 
   vscode-uri@3.2.0: {}
 

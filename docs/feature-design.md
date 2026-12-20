@@ -42,8 +42,9 @@ it.
 
 A file format, or anything else that people look up on its own, gets its own file, in the docs of the package that
 implements it. That file says what something means now, while the design says why it's that way. For example,
-[the caret file format](../packages/caret-annotations/docs/format.md) sits apart from
-[its design](../packages/caret-annotations/docs/design/README.md).
+[the caret file format](https://github.com/streetsidesoftware/toolbox/blob/main/packages/caret-annotations/docs/format.md)
+sits apart from
+[its design](https://github.com/streetsidesoftware/toolbox/blob/main/packages/caret-annotations/docs/design/README.md).
 
 ## The design
 
