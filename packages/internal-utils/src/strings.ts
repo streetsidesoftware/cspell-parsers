@@ -9,9 +9,9 @@ export interface StringPart {
 }
 
 export interface DecodedText {
-  /** `parts` concatenated, with every escape part replaced by the character(s) it decodes to. */
+  /** The decoded text, ready to spell check. */
   readonly text: string;
-  /** Maps an offset in `text` back to an offset in the concatenated `parts` - see {@link SourceMap}. */
+  /** Maps an offset in `text` back to an offset in the source text of the parts. See {@link SourceMap}. */
   readonly map: SourceMap;
 }
 
@@ -32,6 +32,43 @@ export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
     const decoded = part.isEscape ? decodeEscapeSequence(part.text) : part.text;
     map.push(part.text.length, decoded.length);
     text += decoded;
+  }
+  return { text, map };
+}
+
+/** One piece of a string literal, already decoded by the parser for its language. */
+export interface DecodedPart {
+  /** The exact source text, such as `\n` or `\u00e9`. */
+  readonly rawText: string;
+  /**
+   * The text to spell check in place of `rawText`.
+   *
+   * It is empty for a part to leave out, such as a quote.
+   */
+  readonly text: string;
+}
+
+/**
+ * Joins decoded parts into one text, with a map back to the source.
+ *
+ * The parts must be in source order.
+ *
+ * Use it when a language's escapes differ from JavaScript's, which `decodeStringParts` follows.
+ */
+export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
+  const map: SourceMap = [];
+  let text = '';
+  for (const part of parts) {
+    // Skip an empty part: its `0, 0` pair would be read as the marker below.
+    if (!part.rawText && !part.text) continue;
+    const isSameLength = part.rawText.length === part.text.length;
+    // Equal lengths would read as unchanged text.
+    // A `0, 0` pair marks the next segment as one that can't be split.
+    if (isSameLength && part.rawText !== part.text) {
+      map.push(0, 0);
+    }
+    map.push(part.rawText.length, part.text.length);
+    text += part.text;
   }
   return { text, map };
 }

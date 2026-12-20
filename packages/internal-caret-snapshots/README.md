@@ -1,7 +1,7 @@
 # @internal/caret-snapshots
 
 Writes what a parser emits for a source file as a
-[`.caret` file](https://github.com/streetsidesoftware/cspell-parsers/blob/main/packages/caret-annotations/docs/format.md),
+[`.caret` file](https://github.com/streetsidesoftware/toolbox/blob/main/packages/caret-annotations/docs/format.md),
 and lets a test check that the stored file still matches. Check the files in, and a pull request's diff shows what a
 parser change did.
 
@@ -96,5 +96,7 @@ pnpm exec caret-snapshots --parser typescript-strings-comments dist/plugin.js pa
 - **What cspell gets.** The parser's tag filter applies. To see something else, pass a parser with another filter.
 - **Tags** are the labels. Only the enabled ones are shown.
 - **The scope and the delegate** are attributes, when the parser gives them.
+- **A line that starts with `^`** repeats the source line above it. A line with more than three marked texts has
+  one after every three, before the next mark.
 - **The raw text** isn't shown. The source line above the marks already has it.
 - **The front matter** names the parser and the source. The source has no directory, so it's the same on every machine.
