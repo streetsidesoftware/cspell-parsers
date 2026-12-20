@@ -12,6 +12,10 @@ source of truth.
 - [ ] Decide on the three licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Build the new tag filter next to the current one in `@internal/utils`.
 - [ ] Build the parser package or packages.
+- [ ] Put the design in the order of [the guide](../../feature-design.md), which starts with "What", once the tags are
+      settled.
+- [ ] Test the parser with caret files, like the other parsers, once it emits tags.
+- [ ] Let [the tag guide](../../tags.md) allow for emitting only the full tag. It now says to emit every ancestor.
 - [ ] Build the optional step that merges pieces next to each other.
 
 ## Open questions
@@ -27,7 +31,7 @@ Tag names in the design and in these notes are placeholders.
   own words, so someone who skips quotes may still want them checked.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
-- What are the labels of footnotes, such as `[^note]`, tagged as? What about HTML tags and attributes?
+- What are HTML tags and attributes tagged as?
 - Which tag do HTML comments get? They're words, but not for the reader of the page.
 - What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
 
@@ -105,6 +109,15 @@ Tag names in the design and in these notes are placeholders.
 - GitHub's [Linguist](https://github.com/github-linguist/linguist) has 869 languages, with about 1,330 names and aliases
   and their extensions. It's MIT licensed. It covers `golang`, `shell`, `c#`, and
   `console`, which it calls ShellSession.
+
+### Text
+
+- An HTML entity that doesn't stand for a valid character, such as `&#xD800;`, becomes U+FFFD. The text of every parser
+  has to be valid Unicode.
+- `joinDecodedParts` in `@internal/utils` joins decoded parts and maps them back to the file. The step that merges pieces
+  may be able to use it.
+- No specification covers footnotes. Neither CommonMark nor GitHub's has them, and GitHub's docs don't name the parts. In
+  the Markdown tree, the line is a "footnote definition" with a label and children.
 
 ### HTML in Markdown
 

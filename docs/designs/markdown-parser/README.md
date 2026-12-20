@@ -150,7 +150,7 @@ word has no location, because the two parts share none.
 
 A location tag says where a piece sits. It's a path that starts at the outermost container, so text in a list in a quote
 is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links,
-images, and formatting such as bold are locations.
+images, footnotes, and formatting such as bold are locations.
 
 Together, the two kinds of tags tell apart the text of a thing and everything inside it:
 
@@ -215,6 +215,16 @@ mistaken for a definition list.
 
 Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
 a link, such as a badge, has both in its path: `location.link.text.image.alt`.
+
+Footnotes are built like links with a label, so they get the same tags. What follows the colon is the `content`, because
+it can hold anything, such as lists and code blocks:
+
+| In the file                                    | Text                  | What it is              | Where it sits                               |
+| ---------------------------------------------- | --------------------- | ----------------------- | ------------------------------------------- |
+| `Node 22.[^versions]`                          | versions              | `text.footnote.label`   | `location.footnote.label`                   |
+| `[^versions]: Older versions need a **flag**.` | versions              | `text.footnote.label`   | `location.footnote.definition.label`        |
+|                                                | Older versions need a | `text.footnote.content` | `location.footnote.definition.content`      |
+|                                                | flag                  | `text.footnote.content` | `location.footnote.definition.content.bold` |
 
 Bold, italics, and strikethrough are part of the path, because they're one more thing that text can be inside of. They
 can hold links and code, and the path keeps the order:
