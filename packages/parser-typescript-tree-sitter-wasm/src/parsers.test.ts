@@ -327,6 +327,20 @@ describe('typescript parser', () => {
     expect(str.map).toEqual([1, 0, 1, 0]);
   });
 
+  it.each([
+    [String.raw`a\012b`, 'a\nb'],
+    [String.raw`\101b`, 'Ab'],
+    [String.raw`\400`, '\x200'],
+    [String.raw`a\ud83db`, 'a\ufffdb'],
+    [String.raw`a\u{D800}b`, 'a\ufffdb'],
+    [String.raw`\ud83d\ude00`, '😀'],
+  ])('decodes %j to %j', (source, text) => {
+    const content = `const s = '${source}';\n`;
+    const str = parseWith('typescript', content, 'file').find((p) => p.tags?.string);
+    expect(str?.text).toBe(text);
+    expect(content.slice(...(str?.range ?? []))).toBe(`'${source}'`);
+  });
+
   it('decodes escape sequences in a template literal, split into per-run segments around substitutions', () => {
     const content = 'const s = `caf\\u00e9${name}line\\nbreak`;';
     const parsedTexts = [...parser.parse(content, 'file.ts').parsedTexts];
@@ -468,6 +482,14 @@ describe('one parser per file type', () => {
   });
 
   describe('HTML character references in JSX text', () => {
+    it.each([
+      ['a&#xD800;b', 'a\ufffdb'],
+      ['&#xD83D;&#xDE00;', '😀'],
+    ])('decodes %j to %j', (source, expected) => {
+      const parsed = parseWith('typescriptreact', `const x = <p>${source}</p>;\n`, 'file');
+      expect(parsed.find((p) => p.tags?.['jsx.text'])?.text).toBe(expected);
+    });
+
     const content = 'const x = <p>Caf&eacute; na&#239;ve &#x2014; &amp; &bogus; text</p>;\n';
     const jsxTexts = parseWith('typescriptreact', content, 'file.tsx').filter((p) => p.tags?.jsx);
 

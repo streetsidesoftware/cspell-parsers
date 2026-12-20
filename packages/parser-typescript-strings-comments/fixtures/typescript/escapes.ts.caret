@@ -38,3 +38,9 @@ parser: typescript-strings-comments
 #                                         ^^^^^^ string string.templateLiteral
 > const spacedRawPath = String.raw `C:\new`;
 #                                   ^^^^^^ string string.templateLiteral
+> const octal = "\101live tree";
+#               -^^^^^^^^^^^^^- string string.doubleQuote
+=                Alive tree
+> const halfPair = "half \ud83d pair";
+#                  -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   half � pair

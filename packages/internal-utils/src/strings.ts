@@ -21,7 +21,8 @@ export interface DecodedText {
  * `escape_sequence` node types) - into the text a spell checker should actually see, plus a `map` back
  * to the original (still-escaped) source. `\u00e9` and `\x41` become `é` and `A`; `\n`/`\t`/etc. become
  * their real control character; a line-continuation escape (backslash followed by an actual newline)
- * disappears entirely (zero-length replacement). This does not handle the surrounding quotes/backticks
+ * disappears entirely (zero-length replacement). Half of a surrogate pair without its other half
+ * becomes U+FFFD, the replacement character. This does not handle the surrounding quotes/backticks
  * or the delimiters of a template substitution (`${`/`}`) - a caller splits those out separately, the
  * same way `parts` was already split from them.
  */
@@ -33,7 +34,8 @@ export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
     map.push(part.text.length, decoded.length);
     text += decoded;
   }
-  return { text, map };
+  // Only the joined text shows which surrogates are unpaired. Replacing one keeps its length, so the map still fits.
+  return { text: text.toWellFormed(), map };
 }
 
 /** One piece of a string literal, already decoded by the parser for its language. */
@@ -73,6 +75,9 @@ export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
   return { text, map };
 }
 
+/** The digits of an octal escape. The highest value is 377, so `400` is `40` followed by a plain `0`. */
+const OCTAL_DIGITS = /^[0-3]?[0-7]{1,2}/;
+
 /** Decodes one escape sequence's raw text (always starting with `\`) to the character(s) it represents. */
 function decodeEscapeSequence(raw: string): string {
   const c = raw[1];
@@ -90,9 +95,14 @@ function decodeEscapeSequence(raw: string): string {
     case 'v':
       return '\v';
     case '0':
-      // Bare "\0" is NUL; anything longer (e.g. "\012") is a legacy octal escape - not decoded to its
-      // numeric value (rare/deprecated, and never spell-checkable content either way), just left as digits.
-      return raw.length === 2 ? '\0' : raw.slice(1);
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+    case '6':
+    case '7':
+      return raw.slice(1).replace(OCTAL_DIGITS, (digits) => String.fromCharCode(parseInt(digits, 8)));
     case '\\':
     case "'":
     case '"':
@@ -117,8 +127,8 @@ function decodeEscapeSequence(raw: string): string {
         return /^[0-9a-fA-F]+$/.test(hex) ? String.fromCodePoint(parseInt(hex, 16)) : raw.slice(1);
       }
       default:
-        // Everything else (an unrecognized letter, or a legacy octal digit like "\1"): the JS/TS spec just
-        // drops the backslash and keeps the character(s) after it as-is.
+        // Everything else, such as an unrecognized letter: the JS/TS spec just drops the backslash and keeps
+        // the character(s) after it as-is.
         return raw.slice(1);
     }
   } catch {

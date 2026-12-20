@@ -376,7 +376,11 @@ describe('typescript-strings-comments parser', () => {
       [String.raw`\uD83D\uDE00 smile`, '\u{1F600} smile', 'smile'],
       [String.raw`back\\slash`, 'back\\slash', 'slash'],
       [String.raw`\0word`, '\0word', 'word'],
-      [String.raw`\033[0m word`, '033[0m word', 'word'],
+      [String.raw`\033[0m word`, '\x1b[0m word', 'word'],
+      [String.raw`a\012ever`, 'a\never', 'ever'],
+      [String.raw`\400 word`, '\x200 word', 'word'],
+      [String.raw`half \ud83d word`, 'half \ufffd word', 'word'],
+      [String.raw`half \u{D800} word`, 'half \ufffd word', 'word'],
       ['when\\\never', 'whenever', 'ever'],
       ['when\\\r\never', 'whenever', 'ever'],
     ];
