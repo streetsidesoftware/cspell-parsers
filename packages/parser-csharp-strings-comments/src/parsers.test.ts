@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/csharp');
 
 const [parser] = parsers;
 
@@ -16,7 +16,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/csharp/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -26,9 +26,9 @@ function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined
 describe('csharp-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('csharp-strings.cs');
-    const result = parser.parse(content, 'fixtures/csharp-strings.cs');
+    const result = parser.parse(content, 'fixtures/csharp/csharp-strings.cs');
 
-    expect(result.filename).toBe('fixtures/csharp-strings.cs');
+    expect(result.filename).toBe('fixtures/csharp/csharp-strings.cs');
     expect(result.content).toBe(content);
   });
 
@@ -170,6 +170,47 @@ describe('csharp-strings-comments parser', () => {
     });
   });
 
+  describe('a run of quotes after a string prefix', () => {
+    const verbatim = { string: true, 'string.verbatim': true };
+    const verbatimInterpolated = { ...verbatim, 'string.interpolated': true };
+    const raw = { string: true, 'string.raw': true };
+    const rawInterpolated = { ...raw, 'string.interpolated': true };
+
+    it.each([
+      { literal: '@"""Hello"" she said"', texts: ['""Hello"" she said'], tags: verbatim },
+      { literal: '@""', texts: [''], tags: verbatim },
+      { literal: '@""""', texts: ['""'], tags: verbatim },
+      { literal: '@"""""twice"""""', texts: ['""""twice""""'], tags: verbatim },
+      { literal: '$@"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
+      { literal: '@$"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
+      { literal: '$@""""', texts: ['""'], tags: verbatimInterpolated },
+      { literal: '$@""', texts: [], tags: verbatimInterpolated },
+      { literal: '"""say "hello" now"""', texts: ['say "hello" now'], tags: raw },
+      { literal: '$"""say "{name}" now"""', texts: ['say "{name}" now'], tags: rawInterpolated },
+    ])('ends $literal where C# does', ({ literal, texts, tags }) => {
+      const content = `string a = ${literal}; var x = "other"; // note`;
+      const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
+      expect(parsed.map((p) => ({ text: p.text, tags: p.tags }))).toEqual([
+        ...texts.map((text) => ({ text, tags })),
+        { text: 'other', tags: { string: true, 'string.doubleQuote': true } },
+        { text: 'note', tags: { comment: true, 'comment.line': true } },
+      ]);
+    });
+
+    it.each([
+      { literal: '@"""never closed', text: '""never closed', tags: verbatim },
+      { literal: '@"""', text: '""', tags: verbatim },
+      { literal: '$@"""never closed', text: '""never closed', tags: verbatimInterpolated },
+      { literal: '$@"""', text: '""', tags: verbatimInterpolated },
+    ])('runs an unterminated $literal to the end of the content', ({ literal, text, tags }) => {
+      const content = `string a = ${literal}`;
+      const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]).toMatchObject({ text, tags });
+      expect(parsed[0].range[1]).toBe(content.length);
+    });
+  });
+
   describe('doc-comment boundary: "///" vs a longer run of slashes', () => {
     it('tags exactly three slashes as comment.line.doc', () => {
       const content = '/// a doc comment\n';
@@ -245,7 +286,7 @@ describe('csharp-strings-comments parser', () => {
   });
 
   it('tags the unhandled C# code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('csharp-strings.cs'), 'fixtures/csharp-strings.cs').parsedTexts];
+    const rawTexts = [...parse(readFixture('csharp-strings.cs'), 'fixtures/csharp/csharp-strings.cs').parsedTexts];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -272,9 +313,9 @@ describe('csharp-strings-comments parser', () => {
       // would never be reachable via `customizePlugin`'s `tags` option, with no error to
       // catch the mistake.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/csharp/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

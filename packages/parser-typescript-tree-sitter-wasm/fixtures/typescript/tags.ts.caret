@@ -1,0 +1,35 @@
+---
+source: tags.ts
+parser: typescript
+---
+> // leading comment
+# ---^^^^^^^^^^^^^^^ comment comment.line
+> /** doc comment */
+# ----^^^^^^^^^^^--- comment comment.block comment.block.doc
+> class Greeter {
+#       ^^^^^^^ identifier identifier.type
+>   sayHello(): string {
+#   ^^^^^^^^ identifier identifier.property
+>     return 'hello';
+#            -^^^^^- string string.singleQuote
+>   }
+> }
+>
+> const greeting = 'hello';
+#       ^^^^^^^^ identifier identifier.variable
+#                  -^^^^^- string string.singleQuote
+> const doubleQuoted = "hello";
+#       ^^^^^^^^^^^^ identifier identifier.variable
+#                      -^^^^^- string string.doubleQuote
+> const msg = `hi ${userName} bye`;
+#       ^^^ identifier identifier.variable
+#              ^^^ string string.templateLiteral
+#                   ^^^^^^^^ identifier identifier.variable
+^ const msg = `hi ${userName} bye`;
+#                            ^^^^ string string.templateLiteral
+> const total = 42;
+#       ^^^^^ identifier identifier.variable
+> const describe = (label: string) => label;
+#       ^^^^^^^^ identifier identifier.variable
+#                   ^^^^^ identifier identifier.variable
+#                                     ^^^^^ identifier identifier.variable

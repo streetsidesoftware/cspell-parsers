@@ -1,0 +1,10 @@
+---
+source: short-echo.php
+parser: php-strings-comments
+---
+> <ul>
+> <?php foreach ($items as $item): ?>
+>   <li><?= 'item: ' . $item ?></li>
+#           -^^^^^^- string string.singleQuote
+> <?php endforeach; ?>
+> </ul>

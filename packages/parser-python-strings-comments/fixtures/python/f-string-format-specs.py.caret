@@ -1,0 +1,73 @@
+---
+source: f-string-format-specs.py
+parser: python-strings-comments
+---
+@@ 6 lines @@
+>
+> hexadecimal = f"{value:#x} hex"
+#                           ^^^^ string string.doubleQuote string.interpolated
+> name = "other"  # note
+#        -^^^^^- string string.doubleQuote
+#                 --^^^^ comment comment.line
+>
+> triple = f"""
+> first {value:#x} line
+# ^^^^^^ string string.tripleQuote string.interpolated
+#                 ^^^^^ \
+> second line
+# ^^^^^^^^^^^ string string.tripleQuote string.interpolated
+> """
+> after_triple = "after triple"
+#                -^^^^^^^^^^^^- string string.doubleQuote
+>
+> conversion = f"{value!r:#>10} converted"
+#                              ^^^^^^^^^^ string string.doubleQuote string.interpolated
+> nested_width = f"{value:{width}} nested width"
+#                                 ^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+> nested_alternate = f"{value:#{width}x} nested alternate"
+#                                       ^^^^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+> nested_string = f"{value:{'#>'}{width}} nested string"
+#                           -^^- string string.singleQuote
+#                                        ^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+> quote_in_triple = f"""{today:%d "of" %B} quoted"""
+#                                         ^^^^^^^ string string.tripleQuote string.interpolated
+> escaped_quote = f"{today:%d \"of\" %B} escaped"
+#                                       ^^^^^^^^ string string.doubleQuote string.interpolated
+> walrus_lookalike = f"{value:=#10} equals"
+#                                  ^^^^^^^ string string.doubleQuote string.interpolated
+>
+> # These colons don't start a format spec, so each "#" after them starts a real comment.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> in_slice = f"{d[1:2]  # slice comment
+#                       --^^^^^^^^^^^^^ comment comment.line
+> } slice"
+#  ^^^^^^ string string.doubleQuote string.interpolated
+> in_dict = f"{ {1: 2}[1]  # dict comment
+#                          --^^^^^^^^^^^^ comment comment.line
+> } dict"
+#  ^^^^^ string string.doubleQuote string.interpolated
+> in_string = f"{'a:b'  # string comment
+#                -^^^- string string.singleQuote
+#                       --^^^^^^^^^^^^^^ comment comment.line
+> } string"
+#  ^^^^^^^ string string.doubleQuote string.interpolated
+> in_lambda = f"{(lambda n: n)(value)  # lambda comment
+#                                      --^^^^^^^^^^^^^^ comment comment.line
+> } lambda"
+#  ^^^^^^^ string string.doubleQuote string.interpolated
+>
+> slice_then_spec = f"{d[1:2][0]:#x} slice spec"
+#                                   ^^^^^^^^^^^ string string.doubleQuote string.interpolated
+> dict_then_spec = f"{ {1: 2}[1]:#x} dict spec"
+#                                   ^^^^^^^^^^ string string.doubleQuote string.interpolated
+> lambda_then_spec = f"{(lambda n: n)(value):#x} lambda spec"
+#                                               ^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+> comment_then_spec = f"{
+>     value  # before the spec
+#            --^^^^^^^^^^^^^^^ comment comment.line
+>     :#x} after the comment"
+#         ^^^^^^^^^^^^^^^^^^ string string.doubleQuote string.interpolated
+>
+> done = "done"  # the end
+#        -^^^^- string string.doubleQuote
+#                --^^^^^^^ comment comment.line

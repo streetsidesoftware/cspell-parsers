@@ -49,16 +49,18 @@ function stripLineComment(rawText: string): { text: string; map: SourceMap } {
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
- * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it.
+ * Returns the index after the backslash at `content[i]` and the character it escapes.
+ *
+ * - A `\r\n` counts as one character.
+ * - The index is never past the end of `content`, even when the backslash is the last character.
  *
  * Used for every string form, including raw (`r`-prefixed) ones - see `CONTRIBUTING.md` for why a raw
  * string's backslash still needs to be treated as "protecting" the next character when looking for the
  * closing quote, even though a raw string doesn't interpret the escape semantically.
  */
 function skipEscape(content: string, i: number): number {
-  return Math.min(i + 2, content.length);
+  const escapedLen = content.startsWith('\r\n', i + 1) ? 2 : 1;
+  return Math.min(i + 1 + escapedLen, content.length);
 }
 
 function isIdentChar(ch: string | undefined): boolean {
@@ -110,10 +112,17 @@ function detectStringPrefix(content: string, i: number): StringPrefixInfo | unde
   return undefined;
 }
 
-/** `true` if `content[i]` starts a closing delimiter of `delimLen` copies of `quote` in a row. */
-function isClosingDelimiterAt(content: string, i: number, quote: string, delimLen: number): boolean {
+/** The closing delimiter of a string literal: `length` copies of `quote`. */
+interface Delimiter {
+  readonly quote: string;
+  readonly length: number;
+}
+
+/** `true` if `delimiter` is at `content[i]`. */
+function isClosingDelimiterAt(content: string, i: number, delimiter: Delimiter): boolean {
+  const { quote, length } = delimiter;
   if (content[i] !== quote) return false;
-  if (delimLen === 1) return true;
+  if (length === 1) return true;
   return content[i + 1] === quote && content[i + 2] === quote;
 }
 
@@ -125,21 +134,25 @@ export class Scanner {
 
   run(): Iterable<ParsedText> {
     const codeInjector = createCodeTagsEmitter(TAGS.CODE, this.content);
-    return codeInjector(this.scanCode(this.content.length, false));
+    return codeInjector(this.scanCode());
   }
 
   /**
-   * Scans code from `this.i` up to `end`. `stopAtUnmatchedBrace: true` makes this return as soon as it sees
-   * a `}` at brace-depth 0, having consumed it - used to find the end of an f-string's `{...}` interpolation
-   * hole without knowing its end index up front. A nested `{...}` inside the hole (e.g. a format spec's own
-   * replacement field, `f"{value:{width}}"`) is handled the same way template-literal interpolation is:
-   * balanced brace counting, not real grammar.
+   * Scans code from `this.i` to the end of the content, or to the end of an f-string's `{...}` hole.
+   *
+   * To scan a hole, give the closing delimiter of the f-string it's in. The scan then ends:
+   *
+   * - after the hole's `}`, or
+   * - before the f-string's closing delimiter, when the hole's format spec is unterminated.
    */
-  private *scanCode(end: number, stopAtUnmatchedBrace: boolean): Generator<ParsedText> {
+  private *scanCode(fStringDelimiter?: Delimiter): Generator<ParsedText> {
     const { content } = this;
     let braceDepth = 0;
+    // Counted apart from braces, so that an unclosed `(` or `[` doesn't hide the `}` that ends the hole.
+    let bracketDepth = 0;
+    let canStartFormatSpec = !!fStringDelimiter;
 
-    while (this.i < end) {
+    while (this.i < content.length) {
       const c = content[this.i];
 
       if (c === '{') {
@@ -148,12 +161,31 @@ export class Scanner {
         continue;
       }
       if (c === '}') {
-        if (stopAtUnmatchedBrace && braceDepth === 0) {
+        if (fStringDelimiter && braceDepth === 0) {
           this.i++;
           return;
         }
         braceDepth--;
         this.i++;
+        continue;
+      }
+
+      if (c === '(' || c === '[') {
+        bracketDepth++;
+        this.i++;
+        continue;
+      }
+      if (c === ')' || c === ']') {
+        bracketDepth = Math.max(0, bracketDepth - 1);
+        this.i++;
+        continue;
+      }
+
+      if (c === ':' && fStringDelimiter && canStartFormatSpec && braceDepth === 0 && bracketDepth === 0) {
+        this.i++;
+        const isHoleDone = yield* this.scanFormatSpec(fStringDelimiter);
+        if (isHoleDone) return;
+        canStartFormatSpec = false;
         continue;
       }
 
@@ -179,6 +211,35 @@ export class Scanner {
     }
   }
 
+  /**
+   * Scans a hole's format spec, from after its `:` through the `}` that ends the hole.
+   *
+   * - Only a nested `{...}` hole is code. The rest is literal text, so a `#` doesn't start a comment.
+   * - Doubled braces aren't escapes here. They are only in the f-string's own text.
+   * - An unterminated spec ends before the f-string's closing delimiter.
+   * - A line break ends the spec but not the hole, unless it is escaped or the f-string is triple-quoted.
+   *
+   * Returns `false` when the hole goes on after the spec.
+   */
+  private *scanFormatSpec(fStringDelimiter: Delimiter): Generator<ParsedText, boolean> {
+    const { content } = this;
+    while (this.i < content.length) {
+      const c = content[this.i];
+      if (isClosingDelimiterAt(content, this.i, fStringDelimiter)) return true;
+      if (c === '\\') {
+        // A backslash doesn't escape a brace.
+        const next = content[this.i + 1];
+        this.i = next === '{' || next === '}' ? this.i + 1 : skipEscape(content, this.i);
+        continue;
+      }
+      this.i++;
+      if (c === '}') return true;
+      if (c === '\n' && fStringDelimiter.length === 1) return false;
+      if (c === '{') yield* this.scanCode(fStringDelimiter);
+    }
+    return true;
+  }
+
   private scanLineComment(): ParsedText {
     const { content } = this;
     const start = this.i;
@@ -196,16 +257,16 @@ export class Scanner {
     const start = this.i;
     const quote = content[start + prefixLen];
     const isTriple = content[start + prefixLen + 1] === quote && content[start + prefixLen + 2] === quote;
-    const delimLen = isTriple ? 3 : 1;
-    const openLen = prefixLen + delimLen;
+    const delimiter: Delimiter = { quote, length: isTriple ? 3 : 1 };
+    const openLen = prefixLen + delimiter.length;
     const baseTag = isTriple ? TAGS.STRING_TRIPLE : quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
     const tag = stringTags(baseTag, isRaw, isF);
 
     this.i = start + openLen;
     if (isF) {
-      yield* this.scanInterpolatedStringBody(start, openLen, quote, delimLen, tag);
+      yield* this.scanInterpolatedStringBody(start, openLen, delimiter, tag);
     } else {
-      yield this.scanPlainStringBody(start, openLen, quote, delimLen, tag);
+      yield this.scanPlainStringBody(start, openLen, delimiter, tag);
     }
   }
 
@@ -214,7 +275,7 @@ export class Scanner {
    * strings still escape-skip). A non-triple string doesn't stop early at a literal newline - real Python
    * would reject one, but this parser keeps scanning to the matching quote or EOF regardless.
    */
-  private scanPlainStringBody(start: number, openLen: number, quote: string, delimLen: number, tag: Tags): ParsedText {
+  private scanPlainStringBody(start: number, openLen: number, delimiter: Delimiter, tag: Tags): ParsedText {
     const { content } = this;
     let i = start + openLen;
     let closed = false;
@@ -223,8 +284,8 @@ export class Scanner {
         i = skipEscape(content, i);
         continue;
       }
-      if (isClosingDelimiterAt(content, i, quote, delimLen)) {
-        i += delimLen;
+      if (isClosingDelimiterAt(content, i, delimiter)) {
+        i += delimiter.length;
         closed = true;
         break;
       }
@@ -232,7 +293,7 @@ export class Scanner {
     }
     const end = i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, openLen, delimLen, closed);
+    const { text, map } = stripDelimited(rawText, openLen, delimiter.length, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -244,8 +305,7 @@ export class Scanner {
   private *scanInterpolatedStringBody(
     start: number,
     openLen: number,
-    quote: string,
-    delimLen: number,
+    delimiter: Delimiter,
     tag: Tags,
   ): Generator<ParsedText> {
     const { content } = this;
@@ -262,9 +322,9 @@ export class Scanner {
         i = skipEscape(content, i);
         continue;
       }
-      if (isClosingDelimiterAt(content, i, quote, delimLen)) {
+      if (isClosingDelimiterAt(content, i, delimiter)) {
         yield* this.emitFragment(fragStart, i, tag);
-        i += delimLen;
+        i += delimiter.length;
         this.i = i;
         return;
       }
@@ -276,7 +336,7 @@ export class Scanner {
         yield* this.emitFragment(fragStart, i, tag);
         i++;
         this.i = i;
-        yield* this.scanCode(content.length, true);
+        yield* this.scanCode(delimiter);
         i = this.i;
         fragStart = i;
         continue;

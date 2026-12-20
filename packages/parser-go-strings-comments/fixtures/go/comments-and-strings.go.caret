@@ -1,0 +1,40 @@
+---
+source: comments-and-strings.go
+parser: go-strings-comments
+---
+> // Package greeting builds friendly messages for the CLI.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> package greeting
+>
+> /* approximate */
+# ---^^^^^^^^^^^--- comment comment.block
+> const pi = 3.14
+>
+> /**
+# --- \
+>  * Adds two numbers together.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> func Add(a, b int) int {
+@@ 2 lines @@
+>
+> /* Combines a name with a fixed prefix. */
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^--- comment comment.block
+> func Format(name string) string {
+>     prefix := "see http://example.com" // not a real comment: "/* nope */"
+#               -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+#                                        ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     newline := '\n'
+#                -^^- string string.singleQuote
+>     _ = newline
+>     initial := 'A'
+#                -^- string string.singleQuote
+>     _ = initial
+>     quoteInside := "she said \"hi\" then left"
+#                    -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>     _ = quoteInside
+>     pattern := `C:\path\to\file "quoted" // not a comment`
+#                -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.raw
+>     _ = pattern
+@@ 2 lines @@

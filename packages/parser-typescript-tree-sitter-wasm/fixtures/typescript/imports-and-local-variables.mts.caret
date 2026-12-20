@@ -1,0 +1,45 @@
+---
+source: imports-and-local-variables.mts
+parser: typescript
+---
+> import prettier from 'prettier';
+#        ^^^^^^^^ identifier identifier.importBinding
+> import { expl } from './example.js';
+#                      -^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+>
+> export function check(value: string): boolean {
+#                 ^^^^^ identifier identifier.variable
+#                       ^^^^^ identifier identifier.variable
+>   const expl = value;
+#         ^^^^ identifier identifier.variable
+#                ^^^^^ identifier identifier.variable
+>   return expl.toUpperCase() === value;
+#          ^^^^ identifier identifier.variable
+#               ^^^^^^^^^^^ identifier identifier.property
+#                                 ^^^^^ identifier identifier.variable
+> }
+>
+> export function checkExpl(): boolean {
+#                 ^^^^^^^^^ identifier identifier.variable
+>   return check(expl);
+#          ^^^^^ identifier identifier.variable
+> }
+>
+> export const arrFn = (expl: string) => {
+#              ^^^^^ identifier identifier.variable
+#                       ^^^^ identifier identifier.variable
+>   return expl.toUpperCase();
+#          ^^^^ identifier identifier.variable
+#               ^^^^^^^^^^^ identifier identifier.property
+> };
+>
+> export const prettyPrint = (code: string) => {
+#              ^^^^^^^^^^^ identifier identifier.variable
+#                             ^^^^ identifier identifier.variable
+>   return prettier.format(code, { parser: 'typescript' });
+#          ^^^^^^^^ identifier identifier.variable
+#                          ^^^^ identifier identifier.variable
+#                                  ^^^^^^ identifier identifier.property
+^   return prettier.format(code, { parser: 'typescript' });
+#                                          -^^^^^^^^^^- string string.singleQuote
+> };

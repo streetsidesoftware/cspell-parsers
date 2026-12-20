@@ -64,7 +64,7 @@ that ended the PHP region.
 as a comment marker when the very next character isn't `[`. Getting this wrong in either direction is bad:
 treating every `#[...]` as a comment would swallow real attribute syntax (and anything after it on the line)
 as comment text; treating `#[` as ordinary code but still allowing a bare `#` right before `[` to start a
-comment (i.e. checking the wrong side of the boundary) would do the opposite. See `fixtures/attributes.php`
+comment (i.e. checking the wrong side of the boundary) would do the opposite. See `fixtures/php/attributes.php`
 and its tests for both directions.
 
 ### Complex interpolation (`{$...}`): skipped, not split
@@ -88,7 +88,7 @@ thinking the string ended early.
   `"{$arr['key']}"` safe: without it, the `'` in `'key'` would look exactly like it could be relevant to the
   outer string's own delimiter tracking. The real risk case is when the _nested_
   quote matches the _outer_ delimiter, e.g. `"{$arr["key"]}"`: without actually skipping the hole as a unit,
-  the inner `"` looks exactly like the string's own closing quote. See `fixtures/interpolation.php` and its
+  the inner `"` looks exactly like the string's own closing quote. See `fixtures/php/interpolation.php` and its
   two tests (nested quote not matching vs. matching the outer delimiter) for both cases.
 
 ### Heredoc and nowdoc
@@ -99,7 +99,7 @@ string, no interpolation at all). Unlike a quoted string's fixed one-character d
 closing marker is an identifier that has to be matched as a whole line: `^[ \t]*ID(?![A-Za-z0-9_])`, allowing
 PHP's "flexible heredoc" leading indentation but requiring the identifier not be immediately followed by
 another identifier character (so a closing marker `EOT` doesn't false-positive inside a body line that merely
-starts with `EOTHING` - see `fixtures/mixed.php`'s heredoc body, which exercises exactly this). Because the
+starts with `EOTHING` - see `fixtures/php/mixed.php`'s heredoc body, which exercises exactly this). Because the
 close is found this way - as a whole-line match, not a single delimiter character - nested quotes and braces
 in the body never need the same interpolation-aware handling `scanQuotedString` requires; only the `{$...}`
 hole itself still needs `skipPhpBraceInterpolation`, for the same reason it does inside a double-quoted
@@ -164,8 +164,7 @@ parser's default filter from `tags`, so the parser, `plugin`, and `recommended` 
 
 Every filter, a consumer's included, is compiled against the parser's unfiltered output and its `tags`, never
 on top of an earlier filter. That's what lets a consumer turn `code` or `html` back on. The filtering happens
-inside the parser before cspell sees the result, so it works with any cspell version. See the
-plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md`) for the design.
+inside the parser before cspell sees the result, so it works with any cspell version.
 
 ## Testing
 
@@ -185,8 +184,9 @@ plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md
   `mixed.php` and `strings.php` for the more ordinary cases. When changing any of this logic, prefer adding
   to or extending one of these over inlining a one-off string in the test file itself.
 - `parsers.test.ts`'s `tags` describe block is the regression test for `tags.ts` staying in sync with what
-  `Scanner` actually emits (see "Tags" above) - it collects every tag key produced across all of `fixtures/`
-  and asserts each one is declared in `parser.tags`, plus a couple of direct assertions on `code`'s default.
+  `Scanner` actually emits (see "Tags" above) - it collects every tag key produced across every source file in
+  `fixtures/php/` and asserts each one is declared in `parser.tags`, plus a couple of direct assertions on
+  `code`'s default.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). The README's filtering examples are injected
   from these samples, so they're always tested:

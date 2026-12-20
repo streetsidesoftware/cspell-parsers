@@ -1,0 +1,38 @@
+{
+  "name": "@internal/caret-snapshots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Writes and verifies caret snapshots of what a parser emits. Not published.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetsidesoftware/cspell-parsers.git",
+    "directory": "packages/internal-caret-snapshots"
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "provenance": true
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "caret-snapshots": "./src/bin.ts"
+  },
+  "scripts": {
+    "clean": "shx rm -rf coverage",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@internal/utils": "workspace:*",
+    "@streetsidesoftware/caret-annotations": "^1.0.1"
+  },
+  "devDependencies": {
+    "@cspell/cspell-types": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

@@ -1,0 +1,33 @@
+---
+source: interpolation-holes.cs
+parser: csharp-strings-comments
+---
+> public class Notifier
+> {
+>     // Builds a message describing how many unread notifications a visitor has.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     public string Describe(string visitor, int count)
+>     {
+>         // The hole below embeds a ternary whose two branches are plain string literals, plus a line
+#         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>         // comment placed right inside the hole - both must still be recognized and tagged normally.
+#         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>         var summary = $"Hello, {visitor}! You have {(count == 1 ? "one message" : "several messages")} waiting.";
+#                         ^^^^^^^ string string.interpolated
+#                                         ^^^^^^^^^^^ string string.interpolated
+#                                                                   -^^^^^^^^^^^- string string.doubleQuote
+^         var summary = $"Hello, {visitor}! You have {(count == 1 ? "one message" : "several messages")} waiting.";
+#                                                                                   -^^^^^^^^^^^^^^^^- string string.doubleQuote
+#                                                                                                       ^^^^^^^^^ string string.interpolated
+>         var withComment = $"Count is {
+#                             ^^^^^^^^^ string string.interpolated
+>             // explains the fallback value used when count is negative
+#             ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>             (count < 0 ? 0 : count)
+>         } after clamping.";
+#          ^^^^^^^^^^^^^^^^ string string.interpolated
+>         var braces = $"Use {{braces}} around {visitor}.";
+#                        ^^^^^^^^^^^^^^^^^^^^^^ string string.interpolated
+#                                                       ^ string string.interpolated
+>         return summary + withComment;
+@@ 2 lines @@

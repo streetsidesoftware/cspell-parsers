@@ -1,0 +1,36 @@
+---
+source: regex-division.rb
+parser: ruby-strings-comments
+---
+> # A character class containing a quote is recognized as a regex, never misread as a string.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> quote_class = /['"]/
+>
+> # An escaped slash inside a pattern doesn't end the regex early.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> escaped_slash = /a\/b/
+>
+> # Flags after the closing delimiter are consumed as part of the regex.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> with_flags = /pattern/i
+>
+> # A regex is recognized right after a keyword that starts a new expression.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> def after_if(x)
+>   if /foo/ =~ x
+>     puts 'matched'
+#          -^^^^^^^- string string.singleQuote
+>   end
+> end
+>
+> # Ordinary division must never be mistaken for a regex.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> division_after_identifier = a / b
+@@ 4 lines @@
+>
+> # "}" is treated as division/append-like, so a real string right after it is still recognized normally.
+# --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> computed = { a: 1 } / 2
+> real_string_after_brace = 'still a real string'
+#                           -^^^^^^^^^^^^^^^^^^^- string string.singleQuote
+> trailing_regex = /pattern/

@@ -3,17 +3,15 @@
 This is a contributor-facing walkthrough of how the parsers in `src/parsers.ts` and `src/walk.ts` work.
 `README.md` is written for someone using the plugin; this file is for someone changing it. See the repo root
 `CONTRIBUTING.md` for the general package shape (`plugin.ts`/`index.ts`/`recommended.ts`, `fixtures/`,
-`samples/`). This package has no `./parser` subpath: the plugin is its only entry point
-(`docs/ADRs/typescript-parser-split/0005-plugin-only-entry-point.md`).
+`samples/`). This package has no `./parser` subpath: the plugin is its only entry point.
 
 ## Shape of the parser
 
 The plugin has one parser per file type, each named after it (`src/parsers.ts`). Each parser always uses the
-same [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar, whatever the filename: JavaScript for
-`javascript` and `javascriptreact`, TypeScript for `typescript`, and TSX for `typescriptreact`
-(`docs/ADRs/typescript-parser-split/0003-grammars.md`). `collectParsedTexts(grammar, content)` parses `content`
-with that grammar, then makes a single pass over the whole AST (`walk`), emitting one `ParsedText` per
-spell-checkable leaf. A "leaf" is:
+same [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar, whatever the filename: JavaScript
+for `javascript` and `javascriptreact`, TypeScript for `typescript`, and TSX for `typescriptreact`. The
+function `collectParsedTexts(grammar, content)` parses `content` with that grammar, then makes a single pass
+over the whole AST (`walk`), emitting one `ParsedText` per spell-checkable leaf. A "leaf" is:
 
 - an identifier of some kind (variable/property/type/label/...),
 - a string or template literal fragment,
@@ -144,11 +142,14 @@ correctly, they just won't shadow an import of the same name).
 ## Testing
 
 - `parsers.test.ts` reads fixtures out of `fixtures/` (via `readFixture`/`parseFixture` helpers) rather than
-  embedding source strings inline. `parseFixture` picks the parser by the fixture's extension, the way
-  `recommended` would. A fixture is real, syntactically valid JavaScript or TypeScript content, which
-  makes intent easier to read than an escaped string literal, and lets one fixture back several assertions.
+  embedding source strings inline. Each parser's fixtures are in a folder named after it, and `parseFixture`
+  picks the parser by that folder. A fixture is real, syntactically valid JavaScript or TypeScript content,
+  which makes intent easier to read than an escaped string literal, and lets one fixture back several
+  assertions.
   `fixtures/` is excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes -
   quote style, spacing - are frequently what's being asserted on; don't let a formatter "fix" one.
+- `caretFiles.test.ts` compares what the parsers emit for each fixture with the `.caret` file next to it. After a
+  parser change, build, run `pnpm exec vitest run caretFiles --update`, and review the diff.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). If you change what the parser excludes or
   includes, a fixture assertion can pass while a sample still fails (or vice versa, if a sample happens not

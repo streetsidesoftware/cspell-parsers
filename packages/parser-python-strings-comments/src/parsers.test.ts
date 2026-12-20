@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/python');
 
 const [parser] = parsers;
 
@@ -17,7 +17,7 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/python/${name}`).parsedTexts];
 }
 
 function byText(parsedTexts: ParsedText[], text: string): ParsedText | undefined {
@@ -39,9 +39,9 @@ function fragmentsOnLine(parsedTexts: ParsedText[], content: string, needle: str
 describe('python-strings-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments-and-strings.py');
-    const result = parser.parse(content, 'fixtures/comments-and-strings.py');
+    const result = parser.parse(content, 'fixtures/python/comments-and-strings.py');
 
-    expect(result.filename).toBe('fixtures/comments-and-strings.py');
+    expect(result.filename).toBe('fixtures/python/comments-and-strings.py');
     expect(result.content).toBe(content);
   });
 
@@ -151,6 +151,102 @@ describe('python-strings-comments parser', () => {
         'string.tripleQuote': true,
         'string.interpolated': true,
       });
+    });
+  });
+
+  describe('f-string-format-specs.py', () => {
+    const content = readFixture('f-string-format-specs.py');
+    const parsedTexts = parseFixture('f-string-format-specs.py');
+
+    it.each`
+      line                     | expected
+      ${'hexadecimal ='}       | ${[' hex']}
+      ${'conversion ='}        | ${[' converted']}
+      ${'nested_width ='}      | ${[' nested width']}
+      ${'nested_alternate ='}  | ${[' nested alternate']}
+      ${'nested_string ='}     | ${[' nested string']}
+      ${'quote_in_triple ='}   | ${[' quoted']}
+      ${'escaped_quote ='}     | ${[' escaped']}
+      ${'walrus_lookalike ='}  | ${[' equals']}
+      ${'slice_then_spec ='}   | ${[' slice spec']}
+      ${'dict_then_spec ='}    | ${[' dict spec']}
+      ${'lambda_then_spec ='}  | ${[' lambda spec']}
+      ${':#x} after the comm'} | ${[' after the comment']}
+    `('emits only the text around the hole: $line', ({ line, expected }) => {
+      expect(fragmentsOnLine(parsedTexts, content, line).map((f) => f.text)).toEqual(expected);
+    });
+
+    it('keeps the lines after a format spec in a triple-quoted f-string', () => {
+      expect(byText(parsedTexts, ' line\nsecond line\n')?.tags).toHaveProperty('string.interpolated');
+      expect(byText(parsedTexts, 'after triple')?.tags).toEqual({ string: true, 'string.doubleQuote': true });
+    });
+
+    it('finds only the real comments', () => {
+      const comments = parsedTexts.filter((p) => p.tags?.comment).map((p) => p.text);
+      expect(comments).toEqual([
+        'note',
+        'These colons don\'t start a format spec, so each "#" after them starts a real comment.',
+        'slice comment',
+        'dict comment',
+        'string comment',
+        'lambda comment',
+        'before the spec',
+        'the end',
+      ]);
+    });
+  });
+
+  describe('malformed format specs', () => {
+    it.each`
+      content                         | expected
+      ${'f"{v:#x" + "next"  # note'}  | ${['next', 'note']}
+      ${'f"{v:{w" + "next"  # note'}  | ${[' + ', '  # note']}
+      ${'f"{v:{w:#" + "next"  # n'}   | ${['next', 'n']}
+      ${'f"{foo(v} a" + "next"  # n'} | ${[' a', 'next', 'n']}
+      ${'f"{v):#x} a" + "next"  # n'} | ${[' a', 'next', 'n']}
+      ${'f"{v:\\{w}} a" + "next"'}    | ${[' a', 'next']}
+      ${'f"{v:#x'}                    | ${[]}
+      ${'f"{v:'}                      | ${[]}
+      ${'f"{v:\\'}                    | ${[]}
+      ${'f"{v:{'}                     | ${[]}
+      ${'f"{v:{w}'}                   | ${[]}
+      ${'f"{:}} a"'}                  | ${['} a']}
+    `('$content', ({ content, expected }) => {
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(expected);
+    });
+
+    it.each`
+      content                                                        | expected
+      ${'f"{v:>10\nname = "next"  # note\nmore = "more"  # note2\n'} | ${['next', 'note', 'more', 'note2']}
+      ${'f"{v:>10\r\nname = "next"  # note'}                         | ${['next', 'note']}
+      ${'f"{v:>10\nif name:\n  name: str = "next"  # note\n'}        | ${['next', 'note']}
+      ${'f"{v:>10\n} a"  # n'}                                       | ${[' a', 'n']}
+      ${'f"""{v:#x\n#} a"""  # n'}                                   | ${[' a', 'n']}
+      ${'f"{v:\\\n#x} a"  # n'}                                      | ${[' a', 'n']}
+      ${'f"{v:\\\r\n#x} a"  # n'}                                    | ${[' a', 'n']}
+    `('ends a spec at a line break, unless triple-quoted or escaped: $content', ({ content, expected }) => {
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(expected);
+    });
+
+    it('parses a long file after an unterminated spec', () => {
+      const content = 'f"{v:>10\n' + 'if name:\n'.repeat(20_000) + '# end';
+      const parsedTexts = [...parser.parse(content, 'file.py').parsedTexts];
+      expect(parsedTexts.map((p) => p.text)).toEqual(['end']);
+    });
+
+    it('keeps every range within the content, in order, for any truncated fixture', () => {
+      const content = readFixture('f-string-format-specs.py');
+      for (let end = 0; end <= content.length; end++) {
+        let last = 0;
+        for (const { range } of parse(content.slice(0, end), 'file.py').parsedTexts) {
+          expect(range[0]).toBeGreaterThanOrEqual(last);
+          expect(range[1]).toBeGreaterThanOrEqual(range[0]);
+          last = range[1];
+        }
+        expect(last).toBeLessThanOrEqual(end);
+      }
     });
   });
 
@@ -274,7 +370,9 @@ describe('python-strings-comments parser', () => {
   });
 
   it('tags the unhandled Python code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('comments-and-strings.py'), 'fixtures/comments-and-strings.py').parsedTexts];
+    const rawTexts = [
+      ...parse(readFixture('comments-and-strings.py'), 'fixtures/python/comments-and-strings.py').parsedTexts,
+    ];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.length).toBeGreaterThan(0);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -301,9 +399,9 @@ describe('python-strings-comments parser', () => {
       // would never be reachable via `customizePlugin`'s `tags` option, with no error to
       // catch the mistake.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
         const content = readFixture(fixture);
-        for (const p of [...parse(content, `fixtures/${fixture}`).parsedTexts]) {
+        for (const p of [...parse(content, `fixtures/python/${fixture}`).parsedTexts]) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

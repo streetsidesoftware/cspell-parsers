@@ -48,15 +48,15 @@ describe('javascript parser', () => {
   });
 
   it('preserves the filename and full content on the result', () => {
-    const content = readFixture('tags.js');
-    const result = parser.parse(content, 'fixtures/tags.js');
+    const content = readFixture('javascript/tags.js');
+    const result = parser.parse(content, 'fixtures/javascript/tags.js');
 
-    expect(result.filename).toBe('fixtures/tags.js');
+    expect(result.filename).toBe('fixtures/javascript/tags.js');
     expect(result.content).toBe(content);
   });
 
   describe('tags.js', () => {
-    const parsedTexts = parseFixture('tags.js');
+    const parsedTexts = parseFixture('javascript/tags.js');
 
     it('tags single- and double-quoted strings, same as the typescript parser', () => {
       const single = findByRawText(parsedTexts, "'hello'");
@@ -88,14 +88,14 @@ describe('javascript parser', () => {
   });
 
   it('parses jsx files with the javascriptreact parser and tags jsx text as jsx.text', () => {
-    const parsedTexts = parseFixture('jsx.jsx', 'javascriptreact');
+    const parsedTexts = parseFixture('javascriptreact/jsx.jsx', 'javascriptreact');
 
     expect(find(parsedTexts, 'hello world').tags).toEqual({ jsx: true, 'jsx.text': true });
     expect(find(parsedTexts, 'Greeting').tags).toEqual({ identifier: true, 'identifier.variable': true });
   });
 
   it('parses JSX in a .js file with the javascript parser', () => {
-    const parsedTexts = parseFixture('jsx.jsx');
+    const parsedTexts = parseFixture('javascriptreact/jsx.jsx');
     expect(find(parsedTexts, 'hello world').tags).toEqual({ jsx: true, 'jsx.text': true });
   });
 
