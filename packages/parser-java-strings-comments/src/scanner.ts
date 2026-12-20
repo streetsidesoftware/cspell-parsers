@@ -8,20 +8,6 @@ import { TAGS } from './tags.ts';
 const TEXT_BLOCK_QUOTES = '"""';
 
 /**
- * Strips the quotes from the `rawText` of a literal and decodes its escapes.
- *
- * `hasClose` must come from the scan itself: an unterminated literal can also end with a quote character, such as `"abc\"`.
- */
-function decodeLiteral(rawText: string, quotes: string, hasClose: boolean): DecodedText {
-  const contentEnd = hasClose ? rawText.length - quotes.length : rawText.length;
-  return joinDecodedParts([
-    { rawText: quotes, text: '' },
-    ...decodeEscapes(rawText.slice(quotes.length, contentEnd), quotes === TEXT_BLOCK_QUOTES),
-    { rawText: rawText.slice(contentEnd), text: '' },
-  ]);
-}
-
-/**
  * Scans Java source for comments and character/string/text-block literals, tagging everything else as
  * `code`.
  */
@@ -143,4 +129,18 @@ export class Scanner {
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_TEXT_BLOCK };
   }
+}
+
+/**
+ * Strips the quotes from the `rawText` of a literal and decodes its escapes.
+ *
+ * `hasClose` must come from the scan itself: an unterminated literal can also end with a quote character, such as `"abc\"`.
+ */
+function decodeLiteral(rawText: string, quotes: string, hasClose: boolean): DecodedText {
+  const contentEnd = hasClose ? rawText.length - quotes.length : rawText.length;
+  return joinDecodedParts([
+    { rawText: quotes, text: '' },
+    ...decodeEscapes(rawText.slice(quotes.length, contentEnd), quotes === TEXT_BLOCK_QUOTES),
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
 }

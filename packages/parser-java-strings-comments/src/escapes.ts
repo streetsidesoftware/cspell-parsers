@@ -24,7 +24,7 @@ const ESCAPE_BODY = String.raw`(?:[0-3][0-7]{0,2}|[4-7][0-7]?|\r\n|[^])`;
 /**
  * One escape sequence.
  *
- * Each final `?` allows a backslash at the end of the content.
+ * What follows the backslash is optional, because the content can end with a backslash.
  */
 const ESCAPE_SEQUENCE = new RegExp(
   `(${UNICODE_BACKSLASH}(?:${UNICODE_ESCAPE}|${ESCAPE_BODY})?|${UNICODE_ESCAPE}|\\\\${ESCAPE_BODY}?)`,
@@ -69,10 +69,10 @@ export function decodeEscapes(content: string, isTextBlock: boolean): DecodedPar
 /**
  * Decodes one escape.
  *
- * A malformed one is kept as it is.
+ * The backslash of a malformed one is kept.
  */
 function decodeEscape(rawText: string, isTextBlock: boolean): string {
-  // Java translates Unicode escapes first, so `\u005c\u006e` becomes `\n` here.
+  // Java translates Unicode escapes first, so `\u005c\u006e` becomes a backslash and an `n` here.
   const escape = rawText.replace(UNICODE_ESCAPES, (unicode) => String.fromCharCode(parseInt(unicode.slice(-4), 16)));
   if (!escape.startsWith('\\')) return escape;
 

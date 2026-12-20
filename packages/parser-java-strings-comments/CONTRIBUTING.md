@@ -65,10 +65,12 @@ Some cases aren't obvious:
 - A malformed escape, such as `\q`, is kept as it is.
 - A backslash at the end of the file is kept as it is. No `range` or `map` may go past the end of the file.
 
-Two things differ from Java on purpose:
+Three things differ from Java on purpose:
 
 - The indentation of a text block is kept.
 - `\u0022` and `\u0027` don't end a literal. Java translates them before it looks for the closing quote.
+- An octal escape ends before a digit written as a Unicode escape, so `\1\u0031` is `\1` followed by `1`. Java reads it
+  as `\11`.
 
 ## Javadoc detection
 

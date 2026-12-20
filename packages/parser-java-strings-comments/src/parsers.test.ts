@@ -268,6 +268,7 @@ describe('java-strings-comments parser', () => {
       ${String.raw`"\u005c\u005c"`}   | ${'\\'}              | ${'a Unicode backslash that escapes another'}
       ${String.raw`"\u005cu005a"`}    | ${'\\u005a'}         | ${'a Unicode backslash cannot start a Unicode escape'}
       ${String.raw`"\q \u12 \u"`}     | ${'\\q \\u12 \\u'}   | ${'malformed escapes are kept'}
+      ${String.raw`"\u005cq"`}        | ${'\\q'}             | ${'a malformed escape that starts with a Unicode backslash'}
       ${'"a\\\nb"'}                   | ${'a\\\nb'}          | ${'a backslash before a line break is malformed in a string'}
       ${'"""\na\\\nb"""'}             | ${'\nab'}            | ${'an LF line continuation'}
       ${'"""\r\na\\\r\nb"""'}         | ${'\r\nab'}          | ${'a CRLF line continuation'}
