@@ -1,0 +1,34 @@
+---
+source: imports.ts
+parser: typescript
+---
+> import { expl } from './example.js';
+#                      -^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+> import { expl as myExample } from './example.js';
+#                  ^^^^^^^^^ identifier identifier.importBinding
+#                                   -^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+> import defaultExport from './default-export.js';
+#        ^^^^^^^^^^^^^ identifier identifier.importBinding
+#                           -^^^^^^^^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+> import * as namespaceImport from './namespace-module.js';
+#             ^^^^^^^^^^^^^^^ identifier identifier.importBinding
+#                                  -^^^^^^^^^^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+>
+> export { expl } from './example.js';
+#                      -^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+> export { expl as myExport };
+#                  ^^^^^^^^ identifier identifier.exportBinding
+>
+> expl.callSomething();
+> myExample.explReal;
+# ^^^^^^^^^ identifier identifier.variable
+> myExample.explReal.subProp;
+# ^^^^^^^^^ identifier identifier.variable
+> namespaceImport.doThing();
+# ^^^^^^^^^^^^^^^ identifier identifier.variable
+> defaultExport();
+# ^^^^^^^^^^^^^ identifier identifier.variable
+>
+> import('./dynamic-module.js');
+#        -^^^^^^^^^^^^^^^^^^^- string string.singleQuote string.singleQuote.module module module.specifier module.specifier.literal
+> import('prettier');

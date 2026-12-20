@@ -181,7 +181,7 @@ scoped(scope, containerName, ctx) : scope`, and special-case `child === nameNode
 ## Tests to restore
 
 `src/parser.test.ts` had a `scopeValues(scope)` helper (walks a `ScopeChain` outward into a plain
-`string[]`) and assertions built on it, plus a fixture `fixtures/scope-and-tags.ts` (now `fixtures/tags.ts`,
+`string[]`) and assertions built on it, plus a fixture `fixtures/scope-and-tags.ts` (now `fixtures/typescript/tags.ts`,
 with its scope-specific `describe` name reverted too) exercising nested class/method/arrow-function scope
 chains and the `.tsx` suffix swap. Commit `d3bce9668bbb0a9ccfa0ae1484ea0d02b63fee55` has the full versions of
 both to restore from.

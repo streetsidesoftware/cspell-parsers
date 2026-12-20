@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parsers } from './parsers.ts';
 
-const fixturesDir = join(import.meta.dirname, '../fixtures');
+const fixturesDir = join(import.meta.dirname, '../fixtures/c-style');
 
 const [parser] = parsers;
 
@@ -16,15 +16,15 @@ function readFixture(name: string): string {
 
 function parseFixture(name: string): ParsedText[] {
   const content = readFixture(name);
-  return [...parser.parse(content, `fixtures/${name}`).parsedTexts];
+  return [...parser.parse(content, `fixtures/c-style/${name}`).parsedTexts];
 }
 
 describe('c-style-comments parser', () => {
   it('preserves the filename and full content on the result', () => {
     const content = readFixture('comments.c');
-    const result = parser.parse(content, 'fixtures/comments.c');
+    const result = parser.parse(content, 'fixtures/c-style/comments.c');
 
-    expect(result.filename).toBe('fixtures/comments.c');
+    expect(result.filename).toBe('fixtures/c-style/comments.c');
     expect(result.content).toBe(content);
   });
 
@@ -75,7 +75,7 @@ describe('c-style-comments parser', () => {
     });
 
     it('leaves string literals in the code segments', () => {
-      const raw = [...parse(readFixture('strings.c'), 'fixtures/strings.c').parsedTexts];
+      const raw = [...parse(readFixture('strings.c'), 'fixtures/c-style/strings.c').parsedTexts];
       const code = raw.filter((p) => p.tags?.code);
       expect(code.some((p) => p.text.includes('"https://example.com"'))).toBe(true);
     });
@@ -96,7 +96,7 @@ describe('c-style-comments parser', () => {
   });
 
   it('tags the code between segments (identifiers, keywords, punctuation) as code', () => {
-    const rawTexts = [...parse(readFixture('comments.c'), 'fixtures/comments.c').parsedTexts];
+    const rawTexts = [...parse(readFixture('comments.c'), 'fixtures/c-style/comments.c').parsedTexts];
     const code = rawTexts.filter((p) => p.tags?.code);
     expect(code.some((p) => p.text.includes('function add(a, b)'))).toBe(true);
     expect(code.every((p) => p.tags?.code === true)).toBe(true);
@@ -115,8 +115,8 @@ describe('c-style-comments parser', () => {
     it('declares every tag the Scanner actually emits, across every fixture', () => {
       // A tag emitted but missing from `parser.tags` can't be filtered via `customizePlugin`.
       const emittedTags = new Set<string>();
-      for (const fixture of readdirSync(fixturesDir)) {
-        for (const p of parse(readFixture(fixture), `fixtures/${fixture}`).parsedTexts) {
+      for (const fixture of readdirSync(fixturesDir).filter((name) => !name.endsWith('.caret'))) {
+        for (const p of parse(readFixture(fixture), `fixtures/c-style/${fixture}`).parsedTexts) {
           for (const tag in p.tags) emittedTags.add(tag);
         }
       }

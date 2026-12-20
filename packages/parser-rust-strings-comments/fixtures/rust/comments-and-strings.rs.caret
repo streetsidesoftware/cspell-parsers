@@ -1,0 +1,56 @@
+---
+source: comments-and-strings.rs
+parser: rust-strings-comments
+---
+> //! Module-level inner doc comment.
+# ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line comment.line.doc
+>
+> /// Adds two numbers together.
+# ----^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line comment.line.doc
+> pub fn add(a: i32, b: i32) -> i32 {
+>     // running total
+#     ---^^^^^^^^^^^^^ comment comment.line
+>     a + b
+> }
+>
+> /* approximate */
+# ---^^^^^^^^^^^--- comment comment.block
+> pub fn approx() -> f64 {
+@@ 2 lines @@
+>
+> /**
+# --- \
+>  * Computes the square of a number.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> pub fn square(x: i32) -> i32 {
+@@ 2 lines @@
+>
+> /*!
+# --- \
+>  * Inner doc block comment describing this section.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ \
+>  */
+# --- comment comment.block comment.block.doc
+> pub fn documented() {}
+>
+> pub fn greeting() -> &'static str {
+>     "see http://example.com"
+#     -^^^^^^^^^^^^^^^^^^^^^^- string
+> }
+>
+> pub fn escaped() -> &'static str {
+>     "she said \"hi\" then left"
+#     -^^^^^^^^^^^^^^^^^^^^^^^^^- string
+> }
+@@ 5 lines @@
+> pub fn magic_bytes() -> &'static [u8] {
+>     b"binary payload marker"
+#     --^^^^^^^^^^^^^^^^^^^^^- string string.byte
+> }
+>
+> pub fn magic_c_string() -> &'static std::ffi::CStr {
+>     c"nul terminated payload marker"
+#     --^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.c
+> }

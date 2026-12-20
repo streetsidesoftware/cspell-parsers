@@ -6,15 +6,43 @@ import { testFor } from '@streetsidesoftware/test-each';
 import { annotateLines } from './annotate.ts';
 import type { Annotation } from './types.ts';
 
-const settings = { tabWidth: 4, replacements: undefined };
+const settings = {
+  tabWidth: 4,
+  replacements: undefined,
+  annotationsPerSourceLine: 0,
+  showMask: false,
+  lineWrappingWidth: Infinity,
+  labelMarginWidth: 0,
+  lineNumberMarginWidthAt: () => 0,
+};
 
 describe('annotateLines', () => {
   test('gives every source line, with no rows when nothing covers it', () => {
     assert.deepEqual(annotate('a\n\nb \n', []), [
-      { sourceLine: '> a', rows: [] },
-      { sourceLine: '>', rows: [] },
-      { sourceLine: '> b', rows: [] },
+      { lineSegments: [{ text: '> a', rows: [] }], hasMarks: false },
+      { lineSegments: [{ text: '>', rows: [] }], hasMarks: false },
+      { lineSegments: [{ text: '> b', rows: [] }], hasMarks: false },
     ]);
+  });
+
+  test('gives each line segment of a wrapped line its own rows', () => {
+    const annotations: Annotation[] = [
+      { range: [0, 2], labels: ['x'] },
+      { range: [3, 5], labels: ['y'] },
+    ];
+    const lines = annotateLines('ab cd', annotations, { ...settings, lineWrappingWidth: 7, labelMarginWidth: 2 });
+    assert.deepEqual(
+      [...lines],
+      [
+        {
+          lineSegments: [
+            { text: '> ab', rows: ['# ^^ x'] },
+            { text: '|  cd', rows: ['#  ^^ y'] },
+          ],
+          hasMarks: true,
+        },
+      ],
+    );
   });
 
   test('gives nothing for an empty source', () => {
@@ -110,7 +138,7 @@ describe('annotateLines', () => {
     assert.deepEqual(rowsOf('ab', annotations), [['#  ^ second', '=  B', '# ^^ first']]);
   });
 
-  test('puts each changed line under the line where it starts', () => {
+  test('puts each transformed line under the line where it starts', () => {
     const annotation: Annotation = {
       range: [0, 8],
       text: 'A\nb\nC',
@@ -125,7 +153,7 @@ describe('annotateLines', () => {
     assert.deepEqual(rowsOf('"\na"', [annotation]), [['# - \\'], ['# ^- x', '=  a']]);
   });
 
-  test('writes every changed line that waited for a caret', () => {
+  test('writes every transformed line that waited for a caret', () => {
     const map = [1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1];
     const annotation: Annotation = { range: [0, 5], text: '_\nB', map, labels: ['x'] };
     assert.deepEqual(rowsOf('"\n"\nb', [annotation]), [['# - \\'], ['# - \\'], ['# ^ x', '= _', '= B']]);
@@ -159,8 +187,9 @@ function annotate(source: string, annotations: Annotation[]) {
   return [...annotateLines(source, annotations, settings)];
 }
 
+/** Returns the rows under each source line. */
 function rowsOf(source: string, annotations: Annotation[]): string[][] {
-  return annotate(source, annotations).map(({ rows }) => rows);
+  return annotate(source, annotations).map(({ lineSegments }) => lineSegments.flatMap(({ rows }) => rows));
 }
 
 function* recordReads(annotations: Annotation[], read: string[]): Generator<Annotation> {

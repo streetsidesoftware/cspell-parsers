@@ -1,9 +1,0 @@
-// component.tsx
-> // A tiny component fixture, mostly to exercise the .tsx extension mapping.
-# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
-> export function Welcome({ name }: { name: string }) {
->   const punctuation = '!';
-#                       -^- string string.singleQuote
->   return <div>{`Welcome, ${name}${punctuation}`}</div>;
-#                 ^^^^^^^^^ string string.templateLiteral
-> }

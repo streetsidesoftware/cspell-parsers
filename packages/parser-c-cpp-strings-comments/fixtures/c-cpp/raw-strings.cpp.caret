@@ -1,0 +1,12 @@
+---
+source: raw-strings.cpp
+parser: c-cpp-strings-comments
+---
+> // A C++ raw string, deliberately full of characters that would otherwise look like escapes or comments.
+# ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+> const char *pattern = R"(C:\path\to\file "quoted" // not a comment)";
+#                       ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-- string string.raw
+> const char *tagged = uR"DELIM(has a ) paren and even )DEL which isn't quite the closer)DELIM";
+#                      ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^------- string string.raw
+> auto x = notRaw + R"(second raw string)";
+#                   ---^^^^^^^^^^^^^^^^^-- string string.raw
