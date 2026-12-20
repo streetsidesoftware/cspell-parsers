@@ -7,4 +7,3 @@ parser: typescript
 #             ^^^^^^ identifier identifier.variable
 #                    ^^^ identifier identifier.property
 #                        ^^^^^^ string string.templateLiteral
-=                        C:␊ew
