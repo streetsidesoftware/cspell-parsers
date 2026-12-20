@@ -1,7 +1,7 @@
 import type { DecodedPart } from '@internal/utils';
 
-/** Stands in for a byte that isn't part of a valid UTF-8 character. */
-const INVALID_BYTE = '\ufffd';
+/** Stands in for a byte or a code point that doesn't give a valid character. */
+const INVALID_CHARACTER = '\ufffd';
 
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -83,7 +83,7 @@ function combineBytes(pieces: readonly Piece[]): DecodedPart[] {
     const character = pieces.slice(i, end);
     const text = decodeUtf8(character.map((piece) => piece.value).filter((v) => typeof v === 'number'));
     if (text === undefined) {
-      parts.push({ rawText, text: INVALID_BYTE });
+      parts.push({ rawText, text: INVALID_CHARACTER });
       i++;
       continue;
     }
@@ -133,7 +133,7 @@ function decodeEscape(escape: string): string | Byte {
   if (body === '\n' || body === '\r\n') return '';
   if (/^[0-7]/.test(body)) return toCharacterOrByte(parseInt(body, 8));
   if (/^x./.test(body)) return toCharacterOrByte(parseInt(body.slice(1), 16));
-  if (/^u./.test(body)) return decodeCodePoints(body) ?? body;
+  if (/^u./.test(body)) return decodeCodePoints(body);
   return NAMED_ESCAPES[body] ?? body;
 }
 
@@ -159,10 +159,13 @@ function toCharacterOrByte(value: number): string | Byte {
 /**
  * Decodes the part after the backslash of `\u00e9` or `\u{48 69}`.
  *
- * Returns `undefined` if one of the code points isn't a character.
+ * A code point that isn't a character, such as half of a surrogate pair, becomes U+FFFD.
  */
-function decodeCodePoints(body: string): string | undefined {
+function decodeCodePoints(body: string): string {
   const codePoints = (body.match(/[\da-fA-F]+/g) ?? []).map((hex) => parseInt(hex, 16));
-  const isValid = codePoints.every((c) => c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff));
-  return isValid ? codePoints.map((c) => String.fromCodePoint(c)).join('') : undefined;
+  return codePoints.map((c) => (isCharacter(c) ? String.fromCodePoint(c) : INVALID_CHARACTER)).join('');
+}
+
+function isCharacter(codePoint: number): boolean {
+  return codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
 }

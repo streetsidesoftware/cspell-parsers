@@ -46,9 +46,12 @@ parser: ruby-strings-comments
 > unknown = "\quick \zebra"
 #            ^^^^^^^^^^^^^ string string.doubleQuote
 =            quick zebra
-> malformed = "\xZ \u12 \u{110000} \ud800 word"
-#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
-=              xZ u12 u{110000} ud800 word
+> malformed = "\xZ \u12 word"
+#              ^^^^^^^^^^^^^ string string.doubleQuote
+=              xZ u12 word
+> invalid_code_points = "\u{110000} \ud800 word"
+#                        ^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=                        � � word
 > continued = "when\
 #              ^^^^- \
 =              whenever

@@ -433,6 +433,14 @@ describe('ruby-strings-comments parser', () => {
       expect(decode(`"${source}"`)).toEqual([expected]);
     });
 
+    it.each([
+      ['half of a surrogate pair', '\\ud800', '\ufffd'],
+      ['a code point above the last one', '\\u{110000}', '\ufffd'],
+      ['an invalid code point after a valid one', '\\u{48 110000}', 'H\ufffd'],
+    ])('replaces %s', (_name, source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+    });
+
     it('maps a character back to all of its bytes', () => {
       const [str] = parser.parse('"caf\\xc3\\xa9s"', 'file.rb').parsedTexts;
       expect(str.map).toEqual([3, 3, 8, 1, 1, 1]);
@@ -442,7 +450,7 @@ describe('ruby-strings-comments parser', () => {
       expect(decode("'\\xc3\\xa9'")).toEqual(['\\xc3\\xa9']);
     });
 
-    it.each(['\\x', '\\xZ', '\\u12', '\\u{zz}', '\\u{41', '\\u{110000}', '\\ud800', '\\c', '\\C-', '\\M'])(
+    it.each(['\\x', '\\xZ', '\\u12', '\\u{zz}', '\\u{41', '\\c', '\\C-', '\\M'])(
       'only drops the backslash of the malformed %j',
       (source) => {
         expect(decode(`"${source}"`)).toEqual([source.slice(1)]);

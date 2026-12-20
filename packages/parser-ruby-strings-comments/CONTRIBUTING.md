@@ -185,7 +185,8 @@ Some cases need a choice:
   are decoded together as UTF-8, so `\xc3\xa9` is `é`. A byte that isn't part of a valid character becomes U+FFFD.
 - **The file's encoding** is taken to be UTF-8, Ruby's default. A comment such as `# encoding: ascii-8bit` isn't
   read.
-- **Malformed escapes** (`\xZ`, `\u12`, `\u{110000}`) are syntax errors in Ruby. They lose only their backslash, as
+- **Code points that aren't characters**, such as `\ud800` and `\u{110000}`, become U+FFFD.
+- **Malformed escapes** (`\xZ`, `\u12`) are syntax errors in Ruby. They lose only their backslash, as
   an unknown escape does.
 - **A lone backslash** at the end of the file has nothing to escape, so it stays.
 
