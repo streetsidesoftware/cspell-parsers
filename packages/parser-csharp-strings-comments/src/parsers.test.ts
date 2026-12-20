@@ -170,6 +170,47 @@ describe('csharp-strings-comments parser', () => {
     });
   });
 
+  describe('a run of quotes after a string prefix', () => {
+    const verbatim = { string: true, 'string.verbatim': true };
+    const verbatimInterpolated = { ...verbatim, 'string.interpolated': true };
+    const raw = { string: true, 'string.raw': true };
+    const rawInterpolated = { ...raw, 'string.interpolated': true };
+
+    it.each([
+      { literal: '@"""Hello"" she said"', texts: ['""Hello"" she said'], tags: verbatim },
+      { literal: '@""', texts: [''], tags: verbatim },
+      { literal: '@""""', texts: ['""'], tags: verbatim },
+      { literal: '@"""""twice"""""', texts: ['""""twice""""'], tags: verbatim },
+      { literal: '$@"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
+      { literal: '@$"""{name}"" said"', texts: ['""', '"" said'], tags: verbatimInterpolated },
+      { literal: '$@""""', texts: ['""'], tags: verbatimInterpolated },
+      { literal: '$@""', texts: [], tags: verbatimInterpolated },
+      { literal: '"""say "hello" now"""', texts: ['say "hello" now'], tags: raw },
+      { literal: '$"""say "{name}" now"""', texts: ['say "{name}" now'], tags: rawInterpolated },
+    ])('ends $literal where C# does', ({ literal, texts, tags }) => {
+      const content = `string a = ${literal}; var x = "other"; // note`;
+      const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
+      expect(parsed.map((p) => ({ text: p.text, tags: p.tags }))).toEqual([
+        ...texts.map((text) => ({ text, tags })),
+        { text: 'other', tags: { string: true, 'string.doubleQuote': true } },
+        { text: 'note', tags: { comment: true, 'comment.line': true } },
+      ]);
+    });
+
+    it.each([
+      { literal: '@"""never closed', text: '""never closed', tags: verbatim },
+      { literal: '@"""', text: '""', tags: verbatim },
+      { literal: '$@"""never closed', text: '""never closed', tags: verbatimInterpolated },
+      { literal: '$@"""', text: '""', tags: verbatimInterpolated },
+    ])('runs an unterminated $literal to the end of the content', ({ literal, text, tags }) => {
+      const content = `string a = ${literal}`;
+      const parsed = [...parser.parse(content, 'file.cs').parsedTexts];
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]).toMatchObject({ text, tags });
+      expect(parsed[0].range[1]).toBe(content.length);
+    });
+  });
+
   describe('doc-comment boundary: "///" vs a longer run of slashes', () => {
     it('tags exactly three slashes as comment.line.doc', () => {
       const content = '/// a doc comment\n';

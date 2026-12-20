@@ -14,6 +14,8 @@ parsers, and how to write one here.
 - **Set up:** `pnpm install`, then `pnpm run build` and `pnpm test`.
 - **Add a parser:** with Claude Code, use the `new-parser-plugin` skill. By hand, follow the
   [guide to adding a new parser package](docs/guides/new-parser-package.md).
+- **Design a feature:** when a feature has more than one reasonable answer, it's worth starting with a
+  [design](docs/feature-design.md). With Claude Code, use the `feature-design` skill.
 - **Before a PR:** `pnpm run build`, `pnpm run typecheck`, `pnpm run lint` (auto-fixes), `pnpm test`. CI runs
   `build`, `typecheck`, and `test`, plus `pnpm run lint-ci` (a read-only lint) in a separate workflow.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/). Use `feat:` only for a new
@@ -111,7 +113,7 @@ and changelog from the type, so pick it by user-facing impact, not by how much c
 - `revert:` — undoes a previously merged commit. Visible in the changelog under its own "Reverts" section, so
   consumers can see a shipped `feat:`/`fix:` got undone.
 - `refactor:` — internal restructuring with no behavior change.
-- `docs:` — documentation only (README, ADRs, CONTRIBUTING.md, etc.).
+- `docs:` — documentation only (README, designs, CONTRIBUTING.md, etc.).
 - `style:` — formatting-only changes with no logic difference (e.g. rewrapping a comment, fixing whitespace).
 - `test:` — test-only changes.
 - `ci:` — GitHub Actions/workflow changes, including automated dependency bumps.

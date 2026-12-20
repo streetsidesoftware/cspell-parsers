@@ -19,8 +19,10 @@ parser: typescript-strings-comments
 #           ^^^^^^^ string string.templateLiteral
 #                                  ^^^^^^^^^^^ string string.templateLiteral
 #                                                     ^^^^^ string string.templateLiteral
+^   return `Hello, ${name || label}! You have ${count} new ${count === 1 ? 'message' : 'messages'}, ${title}.`;
 #                                                                          -^^^^^^^- string string.singleQuote
 #                                                                                      -^^^^^^^^- string string.singleQuote
 #                                                                                                 ^^ string string.templateLiteral
+^   return `Hello, ${name || label}! You have ${count} new ${count === 1 ? 'message' : 'messages'}, ${title}.`;
 #                                                                                                           ^ string string.templateLiteral
 > }
