@@ -95,8 +95,7 @@ each tag means to a consumer.
 default filter from `tags`. Every filter, a consumer's included, is compiled against the parser's unfiltered
 output and its `tags`, never on top of an earlier filter. The filtering happens inside the parser before
 cspell sees the result, so it works with any cspell version, including one too old to filter `ParsedText.tags`
-itself. See the plugin-customization ADRs (`docs/ADRs/plugin-customization/0006-tag-filtering.md`) for the
-design.
+itself.
 
 ## Known limitation: no docstring detection
 

@@ -25,6 +25,7 @@ parser: javascript
 #       ^^^ identifier identifier.variable
 #              ^^^ string string.templateLiteral
 #                   ^^^^^^^^ identifier identifier.variable
+^ const msg = `hi ${userName} bye`;
 #                            ^^^^ string string.templateLiteral
 > const describe = (label) => label;
 #       ^^^^^^^^ identifier identifier.variable
