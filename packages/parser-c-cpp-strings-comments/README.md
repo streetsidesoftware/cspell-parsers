@@ -219,6 +219,10 @@ interface TagFilterOptions {
   is still spell checked.
 - **A trailing `\` outside a literal isn't treated as a line continuation.** Backslash escapes are only
   recognized inside a string or char literal.
+- **Some escapes aren't turned into their character.** Byte escapes, such as `\xc3\xa9`, and named escapes, such
+  as `\N{EM DASH}`, end the word they are in.
+
+<!--- Tested by src/parsers.test.ts: "replaces each escape in %j that is not a character on its own, or is named" --->
 
 ## Requirements
 

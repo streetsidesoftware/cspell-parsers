@@ -75,7 +75,7 @@ describe('c-cpp-strings-comments parser', () => {
     });
 
     it('treats a backslash-escaped quote as staying inside the string', () => {
-      const str = byText(parsedTexts, 'she said \\"hi\\" then left');
+      const str = byText(parsedTexts, 'she said "hi" then left');
       expect(str).toBeDefined();
     });
 
@@ -145,7 +145,7 @@ describe('c-cpp-strings-comments parser', () => {
     const strings = parsedTexts.filter((p) => p.tags?.string).map((p) => p.text);
 
     it("does not read a digit separator (1'000'000, 0xFF'FF, 3.141'592) as a char literal", () => {
-      expect(strings).toEqual(["\\'", 'w', 'a real string after the numbers']);
+      expect(strings).toEqual(["'", 'w', 'a real string after the numbers']);
     });
 
     it("still reads a prefixed char literal (u'w') as a char literal", () => {
@@ -264,6 +264,118 @@ describe('c-cpp-strings-comments parser', () => {
       const parsedTexts = [...parse(content, 'file.c').parsedTexts];
       const str = parsedTexts.find((p) => p.tags?.string);
       expectRangeMatchesRawText(str, content);
+    });
+  });
+
+  describe('escape sequences', () => {
+    function parseString(content: string): ParsedText {
+      const found = [...parse(content, 'file.cpp').parsedTexts].find((p) => p.tags?.string);
+      if (!found) throw new Error('No string found');
+      return found;
+    }
+
+    /** The source offset of `offset` in `parsed.text`, found through its `map`. */
+    function toSourceOffset(parsed: ParsedText, offset: number): number {
+      const map = parsed.map ?? [];
+      let source = parsed.range[0];
+      let text = 0;
+      for (let i = 0; i < map.length && text + map[i + 1] <= offset; i += 2) {
+        source += map[i];
+        text += map[i + 1];
+      }
+      return source + offset - text;
+    }
+
+    /** The source text that `word` in `parsed.text` maps back to. */
+    function sourceOf(content: string, parsed: ParsedText, word: string): string {
+      const start = toSourceOffset(parsed, parsed.text.indexOf(word));
+      return content.slice(start, start + word.length);
+    }
+
+    const escapes = [
+      [String.raw`for\never`, 'for\never', 'ever'],
+      [String.raw`the\train`, 'the\train', 'rain'],
+      [String.raw`\a\b\e\f\r\v word`, '\x07\b\x1b\f\r\v word', 'word'],
+      [String.raw`it\'s \"quoted\" here\?`, 'it\'s "quoted" here?', 'quoted'],
+      [String.raw`back\\slash`, 'back\\slash', 'slash'],
+      [String.raw`\0word`, '\0word', 'word'],
+      [String.raw`\1011 word`, 'A1 word', 'word'],
+      [String.raw`\o{101}live tree`, 'Alive tree', 'tree'],
+      [String.raw`\x00000041 tree`, 'A tree', 'tree'],
+      [String.raw`\x{41}bout time`, 'About time', 'time'],
+      [String.raw`caf\u00e9 visit`, 'caf\u00e9 visit', 'visit'],
+      [String.raw`caf\u00e9s visit`, 'caf\u00e9s visit', 'visit'],
+      [String.raw`\u{1F600} smile`, '\u{1F600} smile', 'smile'],
+      [String.raw`\U0001F600 smile`, '\u{1F600} smile', 'smile'],
+      ['when\\\never', 'whenever', 'ever'],
+      ['when\\\r\never', 'whenever', 'ever'],
+      ['when\\ \t\never', 'whenever', 'ever'],
+    ];
+
+    describe.each(['"', "'"])('in a %s literal', (quote) => {
+      it.each(escapes)('decodes %j to %j, and maps %j back to the source', (source, text, word) => {
+        const content = `x = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, word)).toBe(word);
+        expect(toSourceOffset(str, text.length)).toBe(str.range[1]);
+      });
+
+      it.each([
+        [String.raw`caf\xc3\xa9 word`, 'caf\ufffd\ufffd word'],
+        [String.raw`\377 \o{303} \x{c3} word`, '\ufffd \ufffd \ufffd word'],
+        [String.raw`\x41b word`, '\ufffd word'],
+        [String.raw`caf\N{LATIN SMALL LETTER E WITH ACUTE} word`, 'caf\ufffd word'],
+        [String.raw`\ud800 \U00110000 \u{FFFFFFFFFFFF} word`, '\ufffd \ufffd \ufffd word'],
+      ])('replaces each escape in %j that is not a character on its own, or is named', (source, text) => {
+        const content = `x = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, 'word')).toBe('word');
+      });
+
+      it.each([
+        [String.raw`\xZ word`, 'xZ word'],
+        [String.raw`\x{} word`, 'x{} word'],
+        [String.raw`\u12 word`, 'u12 word'],
+        [String.raw`\u{ word`, 'u{ word'],
+        [String.raw`\U0001F60 word`, 'U0001F60 word'],
+        [String.raw`\o{9} word`, 'o{9} word'],
+        [String.raw`\N{e} word`, 'N{e} word'],
+        [String.raw`\d \8 word`, 'd 8 word'],
+      ])('drops only the backslash of the unknown or malformed escape in %j', (source, text) => {
+        const content = `x = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, 'word')).toBe('word');
+      });
+
+      it.each(['\\', 'abc\\', 'abc\\u', 'abc\\u{4', 'abc\\x4', 'abc\\N{A', 'abc\\\r', `abc\\${quote}`])(
+        'keeps the range and map of the unterminated %j within the content',
+        (source) => {
+          const content = `x = ${quote}${source}`;
+          const str = parseString(content);
+          expect(str.range[1]).toBe(content.length);
+          expect(toSourceOffset(str, str.text.length)).toBe(content.length);
+        },
+      );
+    });
+
+    it.each(['#include ', '# include_next\t', '#import ', '#embed ', '#if __has_include('])(
+      'keeps the backslashes of the file name after %j',
+      (directive) => {
+        const str = parseString(`${directive}"dir\\new.h"`);
+        expect(str.text).toBe('dir\\new.h');
+        expect(str.map).toEqual([1, 0, 9, 9, 1, 0]);
+      },
+    );
+
+    it.each(['#define NAME ', '#pragma message ', 'include '])('decodes the escapes of a string after %j', (code) => {
+      expect(parseString(`${code}"for\\never"`).text).toBe('for\never');
+    });
+
+    it('keeps the backslashes of a raw string', () => {
+      expect(parseString('x = R"(for\\never \\u00e9)";').text).toBe('for\\never \\u00e9');
     });
   });
 

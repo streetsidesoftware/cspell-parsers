@@ -1,0 +1,78 @@
+---
+source: escapes.cpp
+parser: c-cpp-strings-comments
+---
+> #include "parsers\new\table.h"
+#          -^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+> const char *newline = "for\never";
+#                       -^^^^^^^^^- string string.doubleQuote
+=                        for␊ever
+> const char *tab = "the\train";
+#                   -^^^^^^^^^- string string.doubleQuote
+=                    the  rain
+> const char *quotes = "it\'s \"quoted\" here";
+#                      -^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                       it's "quoted" here
+> const char *backslash = "back\\slash";
+#                         -^^^^^^^^^^^- string string.doubleQuote
+=                          back\slash
+> const char *question = "what\?";
+#                        -^^^^^^- string string.doubleQuote
+=                         what?
+> const char *controls = "alarm\abell \bspace \form \vertical \rreturn \e[1mbold";
+#                        -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                         alarm␇bell ␈space ␌orm ␋ertical ␍return ␛[1mbold
+> const char quote = '\'';
+#                    -^^- string string.singleQuote
+=                     '
+> const char lineFeed = '\n';
+#                       -^^- string string.singleQuote
+=                        ␊
+> const char *octal = "\101live tree \0word \1234 digits";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      Alive tree ␀word S4 digits
+> const char *octalBraces = "\o{101}live tree";
+#                           -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                            Alive tree
+> const char *hex = "\x48i there \x1b[0m reset";
+#                   -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                    Hi there ␛[0m reset
+> const char *hexBraces = "\x{41}bout time";
+#                         -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                          About time
+> const char *unicode = "caf\u00e9 visit";
+#                       -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                        café visit
+> const char *unicodeBraces = "caf\u{e9} visit";
+#                             -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                              café visit
+> const char *longUnicode = "\U0001F600 smile";
+#                           -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                            😀 smile
+> const char *named = "caf\N{LATIN SMALL LETTER E WITH ACUTE} visit";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      caf� visit
+> const char *bytes = "caf\xc3\xa9 and \303\251 visit";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      caf�� and �� visit
+> const char *continuation = "when\
+#                            -^^^^- \
+=                             whenever
+> ever";
+# ^^^^- string string.doubleQuote
+> const char *spaceBeforeBreak = "when\
+#                                -^^^^--- \
+=                                 whenever
+> ever";
+# ^^^^- string string.doubleQuote
+> const char *malformed = "\xZ \u12 \U0001F60 \u{} \o{9} \N{e} \d word";
+#                         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                          xZ u12 U0001F60 u{} o{9} N{e} d word
+> const char *notCharacters = "\ud800 \U00110000 word";
+#                             -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                              � � word
+> const char *raw = R"(for\never \u00e9)";
+#                   ---^^^^^^^^^^^^^^^^-- string string.raw
+> const char *prefixed = u8"for\never";
+#                          -^^^^^^^^^- string string.doubleQuote
+=                           for␊ever

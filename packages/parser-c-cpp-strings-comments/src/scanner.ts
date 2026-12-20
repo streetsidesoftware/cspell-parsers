@@ -1,6 +1,8 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { DecodedText } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import { decodeEscapes } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -32,6 +34,30 @@ function stripDelimited(
   if (text.length) map.push(text.length, text.length);
   if (hasClose) map.push(closeLen, 0);
   return { text, map };
+}
+
+/**
+ * Strips the quotes from `rawText` and decodes its escapes.
+ *
+ * `hasClose` must come from the scan itself: an unterminated string can also end with a quote character, such as `"abc\"`.
+ */
+function decodeQuotedString(rawText: string, hasClose: boolean): DecodedText {
+  const quoted = hasClose ? rawText.slice(1, -1) : rawText.slice(1);
+  const decoded = joinDecodedParts(decodeEscapes(quoted));
+  const map = [1, 0, ...decoded.map];
+  if (hasClose) map.push(1, 0);
+  return { text: decoded.text, map };
+}
+
+/**
+ * Matches the `"` that opens a file name, as in `#include "dir\new.h"`. A backslash in it isn't an escape.
+ */
+const FILE_NAME_QUOTE =
+  /(?<=#[ \t]*(?:include|include_next|import|embed)[ \t]*|\b__has_(?:include|include_next|embed)[ \t]*\([ \t]*)"/y;
+
+function isFileNameQuote(content: string, i: number): boolean {
+  FILE_NAME_QUOTE.lastIndex = i;
+  return FILE_NAME_QUOTE.test(content);
 }
 
 /**
@@ -165,7 +191,9 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = isFileNameQuote(content, start)
+      ? stripDelimited(rawText, 1, 1, closed)
+      : decodeQuotedString(rawText, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }

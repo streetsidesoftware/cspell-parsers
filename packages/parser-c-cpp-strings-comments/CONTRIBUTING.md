@@ -47,13 +47,28 @@ found in the parsed text back to the right place in the source file - getting th
 
 ### Escape handling
 
-`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
-backslash right at EOF (an unterminated string/char literal ending mid-escape) lands on the end of `content`
-instead of one past it. Every backslash-skip in `scanQuotedString` goes through this - without it, the
-emitted `range`/`map` can exceed `content.length`, inconsistent with the actual `rawText` (this was a real
-bug, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 before this package was split out
-of it - see `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests). Raw strings
-have no escapes at all, so `tryScanCppRawString` doesn't need this.
+`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone backslash at
+the end of the file doesn't push a `range`/`map` past the end of `content`. See `parsers.test.ts`'s "unterminated
+literals ending in a trailing lone backslash" tests.
+
+The emitted text of a `"..."` or `'...'` literal has its escapes decoded, with a `map` back to the source.
+`src/escapes.ts` decodes them by the rules of C and C++, and `@internal/utils`'s `joinDecodedParts` builds the text and
+the `map`. These choices aren't in the language rules:
+
+- An octal or hex escape of 0x80 or more becomes U+FFFD, the replacement character. It's part of an encoded character,
+  such as one byte of UTF-8, so it isn't a letter on its own. The encoding prefix (`u8`, `u`, `U`, `L`) isn't looked at.
+- A named escape, such as `\N{EM DASH}`, also becomes U+FFFD. Finding the character would take the Unicode name table.
+- An escape for a value that isn't a character, such as `\ud800`, becomes U+FFFD too.
+- An unknown or malformed escape only loses its backslash.
+
+A backslash before a line break joins the two lines. Compilers do this before they read any escape, so in `"a\\` at the
+end of a line, the second backslash joins the lines. The scanner reads `\\` as an escaped backslash there.
+
+Two kinds of text are emitted as they are:
+
+- Raw strings, which have no escapes.
+- The file name of `#include`, `#import`, `#embed`, and `__has_include`, as in `#include "dir\new.h"`. `isFileNameQuote`
+  finds them.
 
 ## Tags
 
