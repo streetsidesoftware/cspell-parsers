@@ -1,7 +1,7 @@
 # @internal/caret-snapshots
 
 Writes what a parser emits for a source file as a
-[`.caret` file](https://github.com/streetsidesoftware/cspell-parsers/blob/main/packages/caret-annotations/docs/format.md),
+[`.caret` file](https://github.com/streetsidesoftware/toolbox/blob/main/packages/caret-annotations/docs/format.md),
 and lets a test check that the stored file still matches. Check the files in, and a pull request's diff shows what a
 parser change did.
 
