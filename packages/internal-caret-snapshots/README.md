@@ -96,6 +96,7 @@ pnpm exec caret-snapshots --parser typescript-strings-comments dist/plugin.js pa
 - **What cspell gets.** The parser's tag filter applies. To see something else, pass a parser with another filter.
 - **Tags** are the labels. Only the enabled ones are shown.
 - **The scope and the delegate** are attributes, when the parser gives them.
-- **A line that starts with `^`** repeats the source line above it. That happens after every three marked texts on a line.
+- **A line that starts with `^`** repeats the source line above it. A line with more than three marked texts has
+  one after every three, before the next mark.
 - **The raw text** isn't shown. The source line above the marks already has it.
 - **The front matter** names the parser and the source. The source has no directory, so it's the same on every machine.
