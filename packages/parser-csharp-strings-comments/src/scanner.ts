@@ -165,8 +165,8 @@ export class Scanner {
   }
 
   /**
-   * Dispatches a C# string starting with `@` or `$` (verbatim, interpolated, or both) - including the
-   * triple-or-more-quote "raw string literal" form, which either prefix can also introduce. Returns `false`
+   * Dispatches a C# string starting with `@` or `$` (verbatim, interpolated, or both). Only `$` can introduce a
+   * raw string: after `@`, a run of quotes is the opening quote followed by `""` escapes. Returns `false`
    * (consuming nothing) for a bare `@identifier` (C#'s syntax for using a keyword as an identifier), which
    * isn't a string at all.
    */
@@ -198,7 +198,7 @@ export class Scanner {
     const quoteRun = quoteEnd - j;
     this.i = j;
 
-    if (quoteRun >= 3) {
+    if (!verbatim && quoteRun >= 3) {
       yield this.scanCSharpRawString(start, quoteRun, interpolated);
     } else if (interpolated) {
       yield* this.scanCSharpInterpolatedString(start, verbatim);
