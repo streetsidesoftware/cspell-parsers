@@ -84,6 +84,9 @@
     "packages/parser-javascript": {
       "component": "@cspell/parser-javascript"
     },
+    "packages/parser-markdown": {
+      "component": "@cspell/parser-markdown"
+    },
     "packages/parser-php-strings-comments": {
       "component": "@cspell/parser-php-strings-comments"
     },

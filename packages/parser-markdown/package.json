@@ -1,0 +1,59 @@
+{
+  "name": "@cspell/parser-markdown",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A trial of a Markdown parser plugin for cspell. Not published.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/streetsidesoftware/cspell-parsers.git",
+    "directory": "packages/parser-markdown"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "keywords": [
+    "cspell",
+    "markdown",
+    "parser",
+    "plugin"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "clean": "shx rm -rf dist coverage",
+    "test": "pnpm run test:vitest && pnpm run test:cspell",
+    "test:cspell": "cspell . --no-progress",
+    "test:vitest": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@bruits/satteri-wasm32-wasi": "0.11.7",
+    "@cspell/cspell-types": "catalog:",
+    "@emnapi/core": "1.11.1",
+    "@emnapi/runtime": "1.11.1",
+    "@internal/utils": "workspace:*",
+    "commonmark.json": "0.31.0",
+    "satteri": "0.11.7"
+  },
+  "engines": {
+    "cspell": ">=10.0.0",
+    "node": ">=22.18.0"
+  }
+}
