@@ -35,10 +35,11 @@ const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
  */
 export function decodeEscapeAt(content: string, start: number, kind: EscapedStringKind): DecodedPart {
   const rawText = readEscape(content, start);
-  if (kind !== 'single' && isCodePointWithoutDigits(content, start, rawText)) {
+  if (kind === 'single') return { rawText, text: decodeSingleQuotedEscape(rawText) };
+  if (isCodePointWithoutDigits(content, start, rawText)) {
     return { rawText: '\\', text: NOT_A_CHARACTER };
   }
-  const byte = kind === 'single' ? undefined : readByte(rawText);
+  const byte = readByte(rawText);
   if (byte === undefined) return { rawText, text: decodeEscape(rawText, kind) };
   if (byte < 0x80) return { rawText, text: String.fromCharCode(byte) };
   return decodeByteSequence(content, start, sequenceLength(byte)) ?? { rawText, text: NOT_A_CHARACTER };
@@ -48,6 +49,11 @@ export function decodeEscapeAt(content: string, start: number, kind: EscapedStri
 function readEscape(content: string, start: number): string {
   ESCAPE_SEQUENCE.lastIndex = start;
   return ESCAPE_SEQUENCE.exec(content)?.[0] ?? '';
+}
+
+/** Decodes `\\` and `\'`, the only escapes of a single-quoted string. Any other text is returned as is. */
+function decodeSingleQuotedEscape(rawText: string): string {
+  return rawText === '\\\\' || rawText === "\\'" ? rawText[1] : rawText;
 }
 
 /**
@@ -95,14 +101,13 @@ function decodeByteSequence(content: string, start: number, length: number): Dec
 }
 
 /**
- * Decodes the text of one escape that doesn't write a byte.
+ * Decodes one escape of a double-quoted string or heredoc that doesn't write a byte.
  *
  * An unknown escape is returned as is, since PHP keeps its backslash.
  */
-function decodeEscape(rawText: string, kind: EscapedStringKind): string {
+function decodeEscape(rawText: string, kind: 'double' | 'heredoc'): string {
   if (rawText === '\\') return rawText;
   const c = rawText[1];
-  if (kind === 'single') return c === '\\' || c === "'" ? c : rawText;
   // A quote needs no escape in a heredoc, so PHP keeps the backslash there.
   if (c === '"') return kind === 'double' ? c : rawText;
   if (c in SIMPLE_ESCAPES) return SIMPLE_ESCAPES[c];
