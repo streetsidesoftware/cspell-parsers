@@ -1,6 +1,6 @@
 import type { DecodedPart } from '@internal/utils';
 
-/** Stands in for a byte or a code point that doesn't give a valid character. */
+/** Stands in for a broken escape, and for a byte or a code point that isn't a valid character. */
 const INVALID_CHARACTER = '\ufffd';
 
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -33,22 +33,20 @@ const NAMED_ESCAPES: Readonly<Record<string, string>> = {
 /**
  * One escape that isn't a control or meta form.
  *
- * The last alternative also covers malformed escapes, such as `\xZ`.
- */
-const BASIC_ESCAPE = /\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|u[\da-fA-F]{4}|u\{[\da-fA-F \t]*\}|\r\n|[^])/u;
-
-/** The start of a control or meta form: `\c`, `\C-`, or `\M-`. */
-const MODIFIER = /\\(?:c|C-|M-)/u;
-
-/**
- * One escape in an interpolated string.
+ * Ruby rejects some of what this matches:
  *
- * A control and a meta form can be combined, as in `\M-\C-x`.
+ * - A `\u` escape with too few digits, or without its closing brace.
+ * - The backslash of an escape that has no digits or no target, such as `\users`. Only the backslash is matched.
  */
-const INTERPOLATED_ESCAPE = new RegExp(
-  `((?:${MODIFIER.source}){1,2}(?:${BASIC_ESCAPE.source}|[^\\\\])|${BASIC_ESCAPE.source})`,
-  'u',
-);
+const BASIC_ESCAPE =
+  /\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|u[\da-fA-F]{1,4}|u\{[\da-fA-F \t]*\}|u\{[ \t]*[\da-fA-F]+(?:[ \t]+[\da-fA-F]+)*|\r\n|(?=[uxcCM])|[^])/u;
+
+/** One control or meta form, such as `\cx`, `\C-x`, `\M-x`, or `\M-\C-x`. Its target is ASCII, or an escape. */
+const MODIFIED_ESCAPE =
+  /\\(?:(?:c|C-)(?:\\M-)?|M-(?:\\(?:c|C-))?)(?:[^\\\u0080-\u{10ffff}]|\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|\r\n|[^uxcCM\u0080-\u{10ffff}]))/u;
+
+/** One escape in an interpolated string. */
+const INTERPOLATED_ESCAPE = new RegExp(`(${MODIFIED_ESCAPE.source}|${BASIC_ESCAPE.source})`, 'u');
 
 /** Decodes the content of a `'...'` string. */
 export function decodeSingleQuoted(content: string): DecodedPart[] {
@@ -130,10 +128,11 @@ function decodeEscape(escape: string): string | Byte {
   if (/^\\(?:c|[CM]-)[^]/.test(escape)) return decodeModified(escape);
 
   const body = escape.slice(1);
+  if (!body) return INVALID_CHARACTER;
   if (body === '\n' || body === '\r\n') return '';
   if (/^[0-7]/.test(body)) return toCharacterOrByte(parseInt(body, 8));
-  if (/^x./.test(body)) return toCharacterOrByte(parseInt(body.slice(1), 16));
-  if (/^u./.test(body)) return decodeCodePoints(body);
+  if (/^x/.test(body)) return toCharacterOrByte(parseInt(body.slice(1), 16));
+  if (/^u/.test(body)) return decodeUnicodeEscape(body);
   return NAMED_ESCAPES[body] ?? body;
 }
 
@@ -159,13 +158,17 @@ function toCharacterOrByte(value: number): string | Byte {
 /**
  * Decodes the part after the backslash of `\u00e9` or `\u{48 69}`.
  *
- * A code point that isn't a character, such as half of a surrogate pair, becomes U+FFFD.
+ * A code point that Ruby rejects, such as half of a surrogate pair, becomes U+FFFD.
  */
-function decodeCodePoints(body: string): string {
-  const codePoints = (body.match(/[\da-fA-F]+/g) ?? []).map((hex) => parseInt(hex, 16));
-  return codePoints.map((c) => (isCharacter(c) ? String.fromCodePoint(c) : INVALID_CHARACTER)).join('');
+function decodeUnicodeEscape(body: string): string {
+  if (!/^u(?:[^{]{4}$|\{.*\}$)/.test(body)) return INVALID_CHARACTER;
+  const codePoints = body.match(/[\da-fA-F]+/g) ?? [];
+  return codePoints.map(decodeCodePoint).join('');
 }
 
-function isCharacter(codePoint: number): boolean {
-  return codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff);
+function decodeCodePoint(hex: string): string {
+  const codePoint = parseInt(hex, 16);
+  const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
+  const isValid = hex.length <= 6 && codePoint <= 0x10ffff && !isSurrogate;
+  return isValid ? String.fromCodePoint(codePoint) : INVALID_CHARACTER;
 }

@@ -185,9 +185,11 @@ Some cases need a choice:
   are decoded together as UTF-8, so `\xc3\xa9` is `é`. A byte that isn't part of a valid character becomes U+FFFD.
 - **The file's encoding** is taken to be UTF-8, Ruby's default. A comment such as `# encoding: ascii-8bit` isn't
   read.
-- **Code points that aren't characters**, such as `\ud800` and `\u{110000}`, become U+FFFD.
-- **Malformed escapes** (`\xZ`, `\u12`) are syntax errors in Ruby. They lose only their backslash, as
-  an unknown escape does.
+- **Broken escapes**, the ones that Ruby rejects, follow
+  [`docs/string-text.md`](../../docs/string-text.md):
+  - With too few digits, or a value too large, the escape becomes U+FFFD: `\u12`, `\ud800`, `\u{110000}`. In a list
+    such as `\u{48 110000}`, only the invalid code point does.
+  - With no digits or no valid target, only the backslash does: `\xZ`, `\users`, `\Music`, `\c\u0041`.
 - **A lone backslash** at the end of the file has nothing to escape, so it stays.
 
 ### `canPrecedeString` (the fallback, for what `tryScanRegexLiteral` misses)

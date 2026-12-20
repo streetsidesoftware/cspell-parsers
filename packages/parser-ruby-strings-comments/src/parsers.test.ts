@@ -450,12 +450,35 @@ describe('ruby-strings-comments parser', () => {
       expect(decode("'\\xc3\\xa9'")).toEqual(['\\xc3\\xa9']);
     });
 
-    it.each(['\\x', '\\xZ', '\\u12', '\\u{zz}', '\\u{41', '\\c', '\\C-', '\\M'])(
-      'only drops the backslash of the malformed %j',
-      (source) => {
-        expect(decode(`"${source}"`)).toEqual([source.slice(1)]);
-      },
-    );
+    it.each([
+      ['too few digits', '\\u12 word', '\ufffd word'],
+      ['too few digits before a letter', '\\u12zoo', '\ufffdzoo'],
+      ['too many digits', '\\u{0000041} word', '\ufffd word'],
+      ['no closing brace', '\\u{41 word', '\ufffd word'],
+    ])('replaces the whole broken escape: %s', (_name, source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+    });
+
+    it.each([
+      ['no hex digits', '\\xZ word', '\ufffdxZ word'],
+      ['no Unicode digits', 'C:\\users', 'C:\ufffdusers'],
+      ['no digits between braces', '\\u{zz} word', '\ufffdu{zz} word'],
+      ['\\C without a dash', '\\Cat', '\ufffdCat'],
+      ['\\M without a dash', '\\Music', '\ufffdMusic'],
+      ['\\c without a target', 'end\\c', 'end\ufffdc'],
+      ['\\C- without a target', 'end\\C-', 'end\ufffdC-'],
+      ['\\M- without a target', 'end\\M-', 'end\ufffdM-'],
+      ['a target that is not ASCII', '\\cé', '\ufffdcé'],
+      ['a target that Ruby rejects', '\\c\\u0041', '\ufffdcA'],
+      ['the same modifier twice', '\\c\\cx', '\ufffdc\x18'],
+    ])('only replaces the backslash of a broken escape: %s', (_name, source, expected) => {
+      expect(decode(`"${source}"`)).toEqual([expected]);
+    });
+
+    it('maps the letters after a broken escape to themselves', () => {
+      const [str] = parser.parse('"\\users"', 'file.rb').parsedTexts;
+      expect(str.map).toEqual([0, 0, 1, 1, 5, 5]);
+    });
 
     it.each([
       ['code points', `\\u{${'41 '.repeat(200_000)}}`],

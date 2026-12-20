@@ -14,7 +14,7 @@ meta = "one\M-xtwo\M-\C-xthree\c\M-xfour"
 bytes = "caf\xc3\xa9 and caf\303\251"
 invalid_bytes = "caf\xc3 and \xa9tudes"
 unknown = "\quick \zebra"
-malformed = "\xZ \u12 word"
+broken = "\xZ \u12 word C:\users \u{41 \Music"
 invalid_code_points = "\u{110000} \ud800 word"
 continued = "when\
 ever"

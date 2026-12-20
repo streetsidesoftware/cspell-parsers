@@ -46,9 +46,9 @@ parser: ruby-strings-comments
 > unknown = "\quick \zebra"
 #            ^^^^^^^^^^^^^ string string.doubleQuote
 =            quick zebra
-> malformed = "\xZ \u12 word"
-#              ^^^^^^^^^^^^^ string string.doubleQuote
-=              xZ u12 word
+> broken = "\xZ \u12 word C:\users \u{41 \Music"
+#           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
+=           �xZ � word C:�users � �Music
 > invalid_code_points = "\u{110000} \ud800 word"
 #                        ^^^^^^^^^^^^^^^^^^^^^^ string string.doubleQuote
 =                        � � word
