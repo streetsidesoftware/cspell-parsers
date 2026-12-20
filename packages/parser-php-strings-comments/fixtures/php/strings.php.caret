@@ -15,6 +15,7 @@ parser: php-strings-comments
 # ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 > $double = "She said \"hi\" then left.";
 #           -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=            She said "hi" then left.
 >
 > $url = "see http://example.com";
 #        -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
