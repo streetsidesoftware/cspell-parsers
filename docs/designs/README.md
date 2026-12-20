@@ -14,6 +14,6 @@ Earlier decisions are recorded as [ADRs](../ADRs/README.md).
 
 A design lives in a folder here, or in its package's folder when the package will move to another repository.
 
-| Feature                                                                     | Description                                                                                   |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Caret annotations](../../packages/caret-annotations/docs/design/README.md) | A file format and a library for visualizing the output of parsers, grammars, colorizers, etc. |
+| Feature                                                                                                                       | Description                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [Caret annotations](https://github.com/streetsidesoftware/toolbox/blob/main/packages/caret-annotations/docs/design/README.md) | A file format and a library for visualizing the output of parsers, grammars, colorizers, etc. |

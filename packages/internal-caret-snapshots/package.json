@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@internal/utils": "workspace:*",
-    "@streetsidesoftware/caret-annotations": "workspace:*"
+    "@streetsidesoftware/caret-annotations": "^1.0.0"
   },
   "devDependencies": {
     "@cspell/cspell-types": "catalog:"
