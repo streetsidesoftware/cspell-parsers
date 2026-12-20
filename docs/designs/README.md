@@ -12,7 +12,7 @@ Earlier decisions are recorded as [ADRs](../ADRs/README.md).
 
 ## Designs
 
-A design lives in a folder here, or in its package's folder when the package will move to another repository.
+A design lives in a folder here, or with its package when the package will move, or has moved, to another repository.
 
 | Feature                                                                                                                       | Description                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
