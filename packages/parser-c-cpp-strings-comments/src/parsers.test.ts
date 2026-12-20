@@ -346,19 +346,40 @@ describe('c-cpp-strings-comments parser', () => {
       });
 
       it.each([
-        [String.raw`\xZ word`, 'xZ word'],
-        [String.raw`\x{} word`, 'x{} word'],
-        [String.raw`\u12 word`, 'u12 word'],
-        [String.raw`\u{ word`, 'u{ word'],
-        [String.raw`\U0001F60 word`, 'U0001F60 word'],
-        [String.raw`\o{9} word`, 'o{9} word'],
-        [String.raw`\N{e} word`, 'N{e} word'],
-        [String.raw`\d \8 word`, 'd 8 word'],
-      ])('drops only the backslash of the unknown or malformed escape in %j', (source, text) => {
+        [String.raw`\u12 word`, '\ufffd word'],
+        [String.raw`\u123tudes word`, '\ufffdtudes word'],
+        [String.raw`\U0001F60 word`, '\ufffd word'],
+        [String.raw`\u{41 word`, '\ufffd word'],
+        [String.raw`\x{41 word`, '\ufffd word'],
+        [String.raw`\o{101 word`, '\ufffd word'],
+        [String.raw`\xc3\x{a9 word`, '\ufffd\ufffd word'],
+      ])('replaces the whole incomplete escape in %j', (source, text) => {
         const content = `x = ${quote}${source}${quote};\n`;
         const str = parseString(content);
         expect(str.text).toBe(text);
         expect(sourceOf(content, str, 'word')).toBe('word');
+      });
+
+      it.each([
+        [String.raw`C:\users word`, 'C:\ufffdusers word'],
+        [String.raw`\Users word`, '\ufffdUsers word'],
+        [String.raw`\xZ word`, '\ufffdxZ word'],
+        [String.raw`\x{} word`, '\ufffdx{} word'],
+        [String.raw`\u{zz} word`, '\ufffdu{zz} word'],
+        [String.raw`\o word`, '\ufffdo word'],
+        [String.raw`\o{9} word`, '\ufffdo{9} word'],
+        [String.raw`\Name word`, '\ufffdName word'],
+        [String.raw`\N{e} word`, '\ufffdN{e} word'],
+        [String.raw`\N{EM DASH word`, '\ufffdN{EM DASH word'],
+      ])('replaces only the backslash when no digits or name follow in %j', (source, text) => {
+        const content = `x = ${quote}${source}${quote};\n`;
+        const str = parseString(content);
+        expect(str.text).toBe(text);
+        expect(sourceOf(content, str, 'word')).toBe('word');
+      });
+
+      it('drops the backslash before an unknown letter, as GCC and Clang do', () => {
+        expect(parseString(`x = ${quote}\\question \\8 word${quote};\n`).text).toBe('question 8 word');
       });
 
       it.each(['\\', 'abc\\', 'abc\\u', 'abc\\u{4', 'abc\\x4', 'abc\\N{A', 'abc\\\r', `abc\\${quote}`])(

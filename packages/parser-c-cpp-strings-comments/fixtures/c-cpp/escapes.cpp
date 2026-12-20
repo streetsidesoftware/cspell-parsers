@@ -24,6 +24,8 @@ ever";
 const char *spaceBeforeBreak = "when\  
 ever";
 const char *malformed = "\xZ \u12 \U0001F60 \u{} \o{9} \N{e} \d word";
+const char *brokenPath = "pictures\users\xylophone";
+const char *unclosed = "\x{41 \u{e9 \o{101 word";
 const char *notCharacters = "\ud800 \U00110000 word";
 const char *raw = R"(for\never \u00e9)";
 const char *prefixed = u8"for\never";

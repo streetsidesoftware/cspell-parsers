@@ -76,7 +76,13 @@ parser: c-cpp-strings-comments
 # ^^^^- string string.doubleQuote
 > const char *malformed = "\xZ \u12 \U0001F60 \u{} \o{9} \N{e} \d word";
 #                         -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
-=                          xZ u12 U0001F60 u{} o{9} N{e} d word
+=                          �xZ � � �u{} �o{9} �N{e} d word
+> const char *brokenPath = "pictures\users\xylophone";
+#                          -^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                           pictures�users�xylophone
+> const char *unclosed = "\x{41 \u{e9 \o{101 word";
+#                        -^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                         � � � word
 > const char *notCharacters = "\ud800 \U00110000 word";
 #                             -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                              � � word

@@ -3,5 +3,5 @@ source: escapes-unterminated.c
 parser: c-cpp-strings-comments
 ---
 > const char *path = "the\train ends\
-#                    -^^^^^^^^^^^^^^- string string.doubleQuote
-=                     the rain ends
+#                    -^^^^^^^^^^^^^^^ string string.doubleQuote
+=                     the rain ends�
