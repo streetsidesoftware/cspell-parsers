@@ -133,7 +133,7 @@ Strings are checked as your program sees them, with their escapes decoded:
 <!--- Tested by src/parsers.test.ts: "decodes a verbatim string's doubled "" to one quote" --->
 <!--- Tested by src/parsers.test.ts: "decodes doubled {{ and }} to literal braces, not the start of a hole" --->
 
-Raw strings have no escapes, so they're checked as written. So is an escape that C# doesn't allow, such as `\q`.
+Raw strings have no escapes, so they're checked as written. So is a malformed escape, such as `\q`.
 
 <!--- Tested by src/parsers.test.ts: "keeps backslashes in verbatim and raw strings" --->
 <!--- Tested by src/parsers.test.ts: "keeps the malformed %j as written" --->
