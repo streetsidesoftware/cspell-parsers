@@ -237,6 +237,7 @@ describe('java-strings-comments parser', () => {
   });
 
   describe('escapes', () => {
+    // cspell:ignore ello
     /** Parses a snippet that holds a single literal. */
     function parseLiteral(literal: string): ParsedText {
       const [parsed, ...rest] = parser.parse(literal, 'File.java').parsedTexts;
