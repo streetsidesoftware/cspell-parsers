@@ -16,6 +16,7 @@ parser: csharp-strings-comments
 #                         ^^^^^^^ string string.interpolated
 #                                         ^^^^^^^^^^^ string string.interpolated
 #                                                                   -^^^^^^^^^^^- string string.doubleQuote
+^         var summary = $"Hello, {visitor}! You have {(count == 1 ? "one message" : "several messages")} waiting.";
 #                                                                                   -^^^^^^^^^^^^^^^^- string string.doubleQuote
 #                                                                                                       ^^^^^^^^^ string string.interpolated
 >         var withComment = $"Count is {
