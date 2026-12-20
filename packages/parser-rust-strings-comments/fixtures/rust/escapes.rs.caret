@@ -55,12 +55,23 @@ parser: rust-strings-comments
 =       Alive
 >     b"caf\xc3\xa9 visit",
 #     --^^^^^^^^^^^^^^^^^- string string.byte
-=       caf�� visit
+=       café visit
+>     b"\xc3\xa9tudes",
+#     --^^^^^^^^^^^^^- string string.byte
+=       études
+>     b"incomplete \xc3 byte",
+#     --^^^^^^^^^^^^^^^^^^^^- string string.byte
+=       incomplete � byte
 >     b"when\
 #     --^^^^- \
 =       whenever
 >         ever",
 # --------^^^^- string string.byte
+>     b"caf\xc3\
+#     --^^^^^^^^ \
+=       café split
+>         \xa9 split",
+# ^^^^^^^^^^^^^^^^^^- string string.byte
 > ];
 >
 > pub const C: &[&std::ffi::CStr] = &[
@@ -75,7 +86,13 @@ parser: rust-strings-comments
 =       Alive
 >     c"caf\xc3\xa9 visit",
 #     --^^^^^^^^^^^^^^^^^- string string.c
-=       caf�� visit
+=       café visit
+>     c"\xc3\xa9tudes",
+#     --^^^^^^^^^^^^^- string string.c
+=       études
+>     c"incomplete \xc3 byte",
+#     --^^^^^^^^^^^^^^^^^^^^- string string.c
+=       incomplete � byte
 >     c"caf\u{e9} visit",
 #     --^^^^^^^^^^^^^^^- string string.c
 =       café visit

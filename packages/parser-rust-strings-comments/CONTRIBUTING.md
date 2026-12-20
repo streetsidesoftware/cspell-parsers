@@ -167,8 +167,10 @@ its `map`. The escapes follow the [Rust Reference](https://doc.rust-lang.org/ref
 Some choices the Reference leaves to us:
 
 - **Malformed escapes stay as they're written**, backslash included. Rust gives them no meaning to decode.
-- **Bytes from `\x80` up become U+FFFD**, the replacement character. Such a byte is only part of a character, so
-  showing it as a letter would be wrong, and dropping it would join the text around it into a false word.
+- **Bytes are decoded as UTF-8.** Rust gives neither byte strings nor C strings an encoding, but text in them is
+  nearly always UTF-8. Neighboring bytes are decoded together, even across an escaped line break.
+- **An invalid byte becomes U+FFFD**, the replacement character, so it can't join the text around it into a false
+  word. Each invalid byte gets its own.
 - **NUL in a C string is decoded**, although Rust rejects it. It can't affect a word, so it needs no rule of its own.
 
 Raw strings skip all of this: a backslash inside one is just a literal character.

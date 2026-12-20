@@ -124,7 +124,8 @@ Escapes in plain, byte, and C strings are decoded before the text is spell check
 
 - `"caf\u{e9}"` is checked as `café`.
 - A backslash at the end of a line joins the text to the next line, without its indentation.
-- A byte of `\x80` or above, as in `b"caf\xc3\xa9"`, is only part of a character, so it separates words.
+- Bytes written as `\xXX` are read as UTF-8, so `b"caf\xc3\xa9"` is also checked as `café`. A byte that isn't part of a
+  valid character separates words.
 - A malformed escape stays as it's written.
 
 Raw strings have no escapes, so their text is checked as it's written.

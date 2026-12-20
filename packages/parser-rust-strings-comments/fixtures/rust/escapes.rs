@@ -21,8 +21,12 @@ pub const BYTE: &[&[u8]] = &[
     b"she said \"hi\"",
     b"\x41live",
     b"caf\xc3\xa9 visit",
+    b"\xc3\xa9tudes",
+    b"incomplete \xc3 byte",
     b"when\
         ever",
+    b"caf\xc3\
+        \xa9 split",
 ];
 
 pub const C: &[&std::ffi::CStr] = &[
@@ -30,6 +34,8 @@ pub const C: &[&std::ffi::CStr] = &[
     c"she said \"hi\"",
     c"\x41live",
     c"caf\xc3\xa9 visit",
+    c"\xc3\xa9tudes",
+    c"incomplete \xc3 byte",
     c"caf\u{e9} visit",
     c"when\
         ever",
