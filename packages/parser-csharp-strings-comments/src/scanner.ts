@@ -167,7 +167,8 @@ export class Scanner {
   /**
    * Scans a C# string that starts with `@` or `$`.
    *
-   * Only `$` can introduce a raw string. After `@`, a run of quotes is the opening quote followed by `""` escapes.
+   * With `@` in the prefix, the string is verbatim, never raw. Its first quote opens it, and each `""` inside it is
+   * an escaped quote.
    *
    * Returns `false`, consuming nothing, when no string follows the prefix, as in the identifier `@class`.
    */
@@ -194,13 +195,12 @@ export class Scanner {
     }
     if (content[j] !== '"') return false;
 
-    let quoteEnd = j;
-    while (content[quoteEnd] === '"') quoteEnd++;
-    const quoteRun = quoteEnd - j;
     this.i = j;
 
-    if (!verbatim && quoteRun >= 3) {
-      yield this.scanCSharpRawString(start, quoteRun, interpolated);
+    if (!verbatim && content.startsWith('"""', j)) {
+      let quoteEnd = j;
+      while (content[quoteEnd] === '"') quoteEnd++;
+      yield this.scanCSharpRawString(start, quoteEnd - j, interpolated);
     } else if (interpolated) {
       yield* this.scanCSharpInterpolatedString(start, verbatim);
     } else {
