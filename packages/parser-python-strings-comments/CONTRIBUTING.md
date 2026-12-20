@@ -54,8 +54,9 @@ Every string body scan calls `skipEscape` on every backslash, **including in `r`
 how Python's own tokenizer behaves: a raw string doesn't _interpret_ `\n`/`\t`/etc. as escapes, but the
 backslash still "protects" the character after it from ending the string while the tokenizer looks for the
 closing quote. That's why `r'\''` is an unterminated-string error in real Python, while `r'\\'` is valid and
-contains one literal backslash. So `isRaw` never changes how a backslash protects a quote. Regression coverage: `parsers.test.ts`'s "still boundary-skips a backslash-quote in
-a raw string" test, against `fixtures/python/raw-strings.py`'s `r"a\"b"`.
+contains one literal backslash. So `isRaw` never changes how a backslash protects a quote. Regression
+coverage: `parsers.test.ts`'s "still boundary-skips a backslash-quote in a raw string" test, against
+`fixtures/python/raw-strings.py`'s `r"a\"b"`.
 
 ### Escapes are decoded
 

@@ -122,6 +122,7 @@ too. Raw strings are checked as written, and so are characters given by name, su
 <!--- Tested by src/parsers.test.ts: "decodes %s" --->
 <!--- Tested by src/parsers.test.ts: "decodes the bytes of %s together" --->
 <!--- Tested by src/parsers.test.ts: "keeps the raw string %s as written" --->
+<!--- Tested by src/parsers.test.ts: "keeps %s as written" --->
 
 ### The `code` tag
 
