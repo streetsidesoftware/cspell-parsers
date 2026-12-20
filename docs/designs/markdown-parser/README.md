@@ -79,13 +79,12 @@ Text is split wherever the Markdown changes:
 - **At formatting.** In `**un**believable`, "un" and "believable" are separate pieces, and the location says that "un"
   is in bold. The `**` isn't a piece of its own. It belongs to the part of the file that "un" came from, so the two
   pieces touch.
-- **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted, and tagged as
-  coming from an entity.
+- **At HTML entities.** In `caf&eacute;`, "caf" and "é" are separate pieces. The "é" is already converted. It gets the
+  same tags as the text around it, because no one has needed to tell entities apart. A tag can be added later.
 - **At line breaks.** Checking the spelling doesn't need whole paragraphs.
 
-A backslash escape doesn't split the text: `snake\_case` is one piece, "snake_case". An entity can stand for any
-character, but an escape only gives the punctuation that's already in the file, so there's little reason to filter on
-it.
+A backslash escape doesn't split the text: `snake\_case` is one piece, "snake_case". An escape only gives the
+punctuation that's already in the file, so splitting there would break up words for nothing.
 
 To check the spelling, "unbelievable" and "café" have to be whole words again. That's up to a later step, which merges
 pieces of text that sit right next to each other in the file. It's optional, so the parts aren't lost to anyone who
