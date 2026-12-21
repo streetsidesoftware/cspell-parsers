@@ -315,6 +315,15 @@ HTML.
 - **For anything else, the parser follows Markdown's own structure.** If Markdown sees one block, it's passed on as one
   block. If Markdown sees separate pieces, they stay separate.
 
+HTML that has no Markdown equivalent:
+
+- **`<details>`** is a place with two parts, like a footnote: the `<summary>` is in `location.details.summary`, and the
+  rest in `location.details.content`.
+- **`<kbd>`** is a place, `location.kbd`. What's in it is text, because key names such as "Ctrl" are words, but people
+  can skip it.
+- **`<br>`** is a line break, so the text splits there.
+- **`<p>`, `<div>`, and `<span>`** aren't places, just as a paragraph isn't one. They say nothing about the text.
+
 An HTML comment is tagged `comment.block`, like a block comment in the other parsers. It's the same kind of thing, a
 note for whoever reads the file. Its text comes without the `<!--` and `-->`.
 
