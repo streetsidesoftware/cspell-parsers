@@ -18,6 +18,34 @@ source of truth.
 - [ ] Let [the tag guide](../../tags.md) allow for emitting only the full tag. It now says to emit every ancestor.
 - [ ] Build the optional step that merges pieces next to each other.
 
+## Approaches
+
+### What a piece is, and where it sits (being explored)
+
+The text tag names the closest container, as in `text.heading.h2`, but the tags for code and URLs don't, as in
+`code.inline` in `location.heading.h2`. The location already holds every container down to the part, so the text tag
+may not need them. It needed rules of its own, such as which wrappers count.
+
+Two tests for whether something is a place or a kind of piece:
+
+|                                         | Holds other pieces | Read like a sentence | So it's                |
+| --------------------------------------- | ------------------ | -------------------- | ---------------------- |
+| Quote, list, heading, table, bold       | yes                | yes                  | a place                |
+| Link text, footnote content             | yes                | yes                  | a place, with its part |
+| `code.inline`, `code.block`             | no                 | no                   | a kind                 |
+| `url`, `math`, `frontMatter`, `comment` | no                 | no                   | a kind                 |
+
+Markdown formats nothing inside code, so code holds nothing but its own characters. If it were a place, `text` would
+also reach code.
+
+The tests don't agree on:
+
+- A link label, such as `install`: it holds nothing, but it's a word the author chose.
+- An image's alt text: it holds nothing, and it's read like a sentence.
+- A code block's title, such as `src/index.ts`: it holds nothing, and it's usually a path.
+- `<kbd>Ctrl</kbd>`: in HTML it can hold other tags, but it's a key name.
+- `<code>` in HTML: unlike inline code in Markdown, it can hold `<b>` and links.
+
 ## Open questions
 
 Tag names in the design and in these notes are placeholders.
