@@ -97,7 +97,7 @@ again takes another filter for each kind of text, and one that's forgotten is ha
 
 There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
 If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
-`location.table.{c1,h1}`.
+`location.{quote,table}`.
 
 When more than one filter matches a piece:
 

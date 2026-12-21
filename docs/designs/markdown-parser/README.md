@@ -96,7 +96,7 @@ Both labels are text. They don't show up on the page, but people also read the M
 chose the word. In the short form, `[install]`, the same word is the text of the link too.
 
 A paragraph isn't a location. Otherwise, the tags would depend on how someone wrote the same thing. In this cell, both
-sentences are in `location.table.c1`:
+sentences are in `location.table`:
 
 ```html
 <td>
@@ -163,15 +163,13 @@ An alert, such as a quote that starts with `[!WARNING]`, is an ordinary quote fo
 GitHub, GitLab, and Obsidian show these in their own way, but Markdown itself only sees a quote. A tag of its own can be
 added below the quote's tag later.
 
-A heading's level is part of the path, as in `location.heading.h2`. The path keeps the word `heading`, because `h2`
-alone would also find the title of a table's second column.
+A heading's level is part of the path, as in `location.heading.h2`. The path keeps the word `heading`, so a filter on
+`heading` reaches every level.
 
-A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
-so people may want to skip it, along with the code and links in it.
-
-The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
-skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
-inside a normal cell, which an HTML table can have.
+A table is just `location.table`, without its columns or its title cells. Columns would only say where a cell sits in
+the grid, not what it is. Working them out would also mean following the HTML table's structure, such as a title cell
+that spans several columns, and this parser isn't meant to rebuild HTML. Columns can be added below `table` later, if
+people need them.
 
 A link is part of the path too, followed by the part of the link: `content`, `title`, or `address`. The content is what
 people click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are in

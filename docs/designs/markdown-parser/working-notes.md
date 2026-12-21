@@ -16,11 +16,12 @@ source of truth.
 
 ## Open questions
 
-Some tag names are still placeholders: the `code` family, and `h2` for a table's title cell.
+Some tag names are still placeholders: the `code` family.
 
 ### Tags
 
-- Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
+- An idea for later, if people ask for it: a table's columns in the path, such as `location.table.col1`. It was left out
+  because it would take following the HTML table's structure, such as cells that span columns.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?

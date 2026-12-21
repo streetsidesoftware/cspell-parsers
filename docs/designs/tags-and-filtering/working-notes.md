@@ -6,7 +6,7 @@ Working notes for [the design](./README.md). The code is the source of truth.
 
 - [ ] Build the new filter next to the current one in `@internal/utils`. [Pull request 272](https://github.com/streetsidesoftware/cspell-parsers/pull/272) has a first version, with the older syntax.
 - [ ] Let [the tag guide](../../tags.md) allow for emitting only the full tag. It now says to emit every ancestor.
-- [ ] Find a form for tags that can't all be listed, such as table columns and a code block's language. The repo's
+- [ ] Find a form for tags that can't all be listed, such as a code block's language. The repo's
       rule is that `tagsAndMeaning` lists every tag a parser emits, and the README tags table is generated from it.
 
 ## Approaches
