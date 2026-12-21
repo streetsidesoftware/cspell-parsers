@@ -321,6 +321,9 @@ HTML that has no Markdown equivalent:
   rest in `location.details.content`.
 - **`<kbd>`** is a place, `location.kbd`. What's in it is text, because key names such as "Ctrl" are words, but people
   can skip it.
+- **`<sup>` and `<sub>`** are places, `location.sup` and `location.sub`, like bold.
+- **`<dl>`** is a place with two parts: a term in `location.dl.dt`, and its description in `location.dl.dd`. These keep
+  their HTML names, like `kbd`, because whoever filters on them typed those tags.
 - **`<br>`** is a line break, so the text splits there.
 - **`<p>`, `<div>`, and `<span>`** aren't places, just as a paragraph isn't one. They say nothing about the text.
 

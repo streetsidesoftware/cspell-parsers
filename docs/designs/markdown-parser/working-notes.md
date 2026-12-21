@@ -53,7 +53,6 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
