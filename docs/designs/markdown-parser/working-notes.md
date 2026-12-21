@@ -39,6 +39,9 @@ Some tag names are still placeholders: the `code` family, and `h2` for a table's
 
 ### Embedded blocks
 
+- How is the author's word written into the `languageId` tag? A period adds names, so `foo.bar` is reached by
+  `languageId.foo`. Is `TS` the same as `ts`? And a character the filter gives meaning to, such as `*`, `!`, `^`, `$`, or
+  `&`, can't be matched as written.
 - Where does the list that matches names to file types live: in `@cspell/filetypes`, or in a new library it uses?
 - Which extension does a block's file name get? The proposal is the one for our match, so a `golang` block becomes
   `1.go`. A word with no match, such as `mermaid`, needs one too, because cspell's type requires it.

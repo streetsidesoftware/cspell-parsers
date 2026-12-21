@@ -252,12 +252,12 @@ Each block carries a hint for the receiver, in the field cspell's types already 
 
 The code in a code block is tagged `code.block.content`, and its language gets a tag of its own, as in `languageId.ts`.
 People can then filter by language today, before cspell can hand a block to another parser:
-`code.block.content & languageId.ts` picks out the TypeScript blocks.
+`code.block.content & languageId.ts` picks out the blocks marked `ts`.
 
 The language is a tag of its own because it can be any word. Inside the code's tag, a word such as `text` or `html`
 would join another family of tags. In its own family, the code's tag stays fixed, so a filter on `code.block.content`
-reaches all code, whatever its language. A filter on `text` still reaches a block marked `text`, but that block is plain
-text.
+reaches all code, whatever its language. A filter on `text` still reaches a block marked `text`, and a filter on `html`
+a block marked `html`. That's acceptable, because those blocks are plain text and HTML.
 
 The language in the tag is the word the author wrote, such as `bash`, because that's what people see in their files. The
 parser never adds a name of its own, such as `shellscript`: people would have to know it, and it can change as cspell
