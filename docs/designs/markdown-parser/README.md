@@ -308,6 +308,10 @@ order of the file types isn't meant to decide it, so this parser doesn't rely on
 
 ## HTML
 
+People who write Markdown use HTML where Markdown falls short, not to write HTML. A line break in a table cell takes a
+`<br>`, and a table that holds lists or code blocks takes an HTML table. So the parser can't treat that HTML as another
+language and pass it on, as it does with code: that would lose what the author meant.
+
 The parser handles the HTML itself, from a Markdown point of view. A general HTML parser is a poor fit: a `<details>`
 section is often split into an opening piece, ordinary Markdown, and a closing piece, so no single piece is complete
 HTML.
