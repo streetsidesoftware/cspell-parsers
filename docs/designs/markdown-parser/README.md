@@ -37,7 +37,7 @@ People choose what's checked by filtering on the tags. The tag names here are pl
 
 ```js
 // Skip quotes and inline code.
-customizePlugin({ tags: { 'location.*.quote': false, 'code.inline': false } });
+customizePlugin({ tags: { quote: false, 'code.inline': false } });
 ```
 
 The parts:
@@ -162,24 +162,24 @@ The location reaches everything in a place, code and links included:
 | Read this first.   | `text`     | `location.quote`            |
 | Install the server | `text`     | `location.quote.list`       |
 
-Filtering on `location.*.quote` reaches everything in a quote, wherever it is. People need that: a quote can be someone
-else's words, and in a multilingual document it can be in another language. Only the words directly in a quote, without
-its list, take `text & location.*.quote & !location.*.quote.*`.
+Filtering on `quote` reaches everything in a quote, wherever it is. People need that: a quote can be someone else's
+words, and in a multilingual document it can be in another language. Only the words directly in a quote, without its
+list, take `text & quote$`.
 
 The path keeps the order, because separate tags can't tell a list in a table from a table in a list. With the order in
 the tag, people can write that as one simple filter. The aim is to let people choose what a spell checker looks at, not
 to offer selectors as rich as the ones in CSS.
 
-A piece gets only its path, and no extra tag for each place in it. `location.quote` then reaches only quotes that aren't
-inside anything, and `location.*.quote` reaches every quote. An extra `location.quote` on a quote in a list would give
-the same words two meanings, and would add a tag for every level.
+A piece gets only its path, and no extra tag for each place in it. `quote` then reaches every quote, and
+`^location.quote` only quotes that aren't inside anything. An extra `location.quote` on a quote in a list would give the
+same words two meanings, and would add a tag for every level.
 
 An alert, such as a quote that starts with `[!WARNING]`, is an ordinary quote for now, and its first line is text in it.
 GitHub, GitLab, and Obsidian show these in their own way, but Markdown itself only sees a quote. A tag of its own can be
 added below the quote's tag later.
 
-A heading's level is part of the path, as in `location.heading.h2`. The path keeps the word `heading`, because
-`location.*.h2` alone would also find the title of a table's second column.
+A heading's level is part of the path, as in `location.heading.h2`. The path keeps the word `heading`, because `h2`
+alone would also find the title of a table's second column.
 
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
 so people may want to skip it, along with the code and links in it.
@@ -188,20 +188,20 @@ The title cells are named apart from the rest of their column, as in `location.t
 skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
 inside a normal cell, which an HTML table can have.
 
-A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The text is what people
-click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are in
-`location.heading.h2.link.text`. They're often names, so people can skip them without skipping the sentences around
+A link is part of the path too, followed by the part of the link: `content`, `title`, or `address`. The content is what
+people click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are in
+`location.heading.h2.link.content`. They're often names, so people can skip them without skipping the sentences around
 them.
 
-`link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification. "Content"
-could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
+The part between the brackets is `content`, like what's inside a footnote, because it can hold other pieces, such as
+bold, code, and images. Markdown's specification calls it the "link text", but `text` is already the tag for text.
 
 The line that gives a label its address is a place of its own, `location.link.definition`, because its parts don't sit
 in the sentence:
 
 | In the file                                | Text           | What it is | Where it sits                      |
 | ------------------------------------------ | -------------- | ---------- | ---------------------------------- |
-| `[setup guide][install]`                   | setup guide    | `text`     | `location.link.text`               |
+| `[setup guide][install]`                   | setup guide    | `text`     | `location.link.content`            |
 |                                            | install        | `text`     | `location.link.label`              |
 | `[install]: ./install.md "How to install"` | install        | `text`     | `location.link.definition.label`   |
 |                                            | ./install.md   | `url`      | `location.link.definition.address` |
@@ -211,7 +211,7 @@ People can then skip a long list of addresses at the end of a file. `definition`
 mistaken for a definition list.
 
 Images work the same way, with the parts `alt`, `title`, and `address`. An image in a link, such as a badge, has both in
-its path: `location.link.text.image.alt`.
+its path: `location.link.content.image.alt`.
 
 Footnotes are built like links with a label, so they get the same tags. What follows the colon is the `content`, because
 it can hold anything, such as lists and code blocks:
@@ -232,14 +232,14 @@ can hold links and code, and the path keeps the order:
 Read [the **guide**](./guide.md).
 ```
 
-| Text   | What it is | Where it sits                        |
-| ------ | ---------- | ------------------------------------ |
-| the    | `text`     | `location.heading.h2.bold`           |
-| server | `text`     | `location.heading.h2.bold.link.text` |
-| guide  | `text`     | `location.link.text.bold`            |
+| Text   | What it is | Where it sits                           |
+| ------ | ---------- | --------------------------------------- |
+| the    | `text`     | `location.heading.h2.bold`              |
+| server | `text`     | `location.heading.h2.bold.link.content` |
+| guide  | `text`     | `location.link.content.bold`            |
 
-A heading's words are then in `location.heading.h2`, whether they're bold or not, and `*.bold` reaches everything in
-bold, such as the names of buttons. The price is that a filter for all links in such a heading needs a `*`, as in
+A heading's words are then in `location.heading.h2`, whether they're bold or not, and `bold` reaches everything in bold,
+such as the names of buttons. The price is that a filter for all links in such a heading needs a `*`, as in
 `location.heading.h2.*.link`.
 
 ## URLs
@@ -327,26 +327,33 @@ here.
 A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
 
 ```js
-{ 'location.*.quote': false, 'code.inline & location.*.quote': true }
+{ quote: false, 'code.inline & quote': true }
 ```
 
-It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `location.*.quote & *`
-covers everything in a quote.
+It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `quote & *` covers
+everything in a quote.
 
-A filter reaches everything below the tag it names, so `location.quote` covers text in `location.quote.list`. That's
-what people get today from parsers that add every level.
+A name in a filter matches anywhere in a tag, but only as a whole name between periods. `bold` reaches `location.bold`
+and `location.heading.h2.bold`, but not a name such as `boldface`. Like a CSS selector, a filter says what to look for,
+not the whole path from the start. That only works if the tags never use one name for two things, which is why the part
+of a link between its brackets is `content`, and not `text`.
+
+A filter reaches everything below what it names, so `quote` covers text in `location.quote.list`. That's what people get
+today from parsers that add every level.
+
+Two marks pin a filter down, as in regular expressions:
+
+- **`^` at the start** matches from the start of the tag. `^location.quote` reaches only quotes that aren't inside
+  anything.
+- **`$` at the end** means the tag ends there. `bold$` reaches only what's directly in bold, and not a link in bold.
 
 Within a tag, a `*` works on the names between the periods:
 
-- **On its own between periods**, it stands for any number of names, or none. `location.quote.*.table` reaches a table
-  directly in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest
-  case, and could easily miss it.
-- **At the start**, it also stands for any number of names, or none. `*.bold` reaches everything in bold, wherever it
-  is.
-- **At the end**, it stands for everything below. `location.quote` reaches a quote and everything in it, and
-  `location.quote.*` only what has something after `quote`, such as `location.quote.list`. Together they pick out the
-  thing itself: `location.quote & !location.quote.*` is only what's directly in the quote. Patterns in `.gitignore`
-  files treat the middle and the end the same way.
+- **On its own between periods**, it stands for any number of names, or none. `quote.*.table` reaches a table directly
+  in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest case, and
+  could easily miss it.
+- **At the end**, it stands for everything below, but not the thing itself. `quote.*` reaches `location.quote.list`, but
+  not the quote's own words.
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 
@@ -354,7 +361,7 @@ A `!` in front of a tag means the piece doesn't have it. This skips inline code 
 lists in them:
 
 ```js
-{ 'code.inline': false, 'location.*.quote & !location.*.quote.*.list': false }
+{ 'code.inline': false, 'quote & !quote.*.list': false }
 ```
 
 Without it, those lists would have to be turned back on, which also turns the inline code in them back on. Skipping that
@@ -369,8 +376,8 @@ When more than one filter matches a piece:
 1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
    counts here, and so does a tag with `!`.
 2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
-   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `location.quote & code.inline` is
-   applied before `location.quote & *`. Inside a name it counts as usual, so `comment.*` has two.
+   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `quote & code.inline` is applied
+   before `quote & *`. Inside a name it counts as usual, so `comment.*` has two.
 3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
    same way.
 

@@ -31,7 +31,7 @@ Two tests for whether something is a place or a kind of piece:
 |                                         | Holds other pieces | Read like a sentence | So it's                |
 | --------------------------------------- | ------------------ | -------------------- | ---------------------- |
 | Quote, list, heading, table, bold       | yes                | yes                  | a place                |
-| Link text, footnote content             | yes                | yes                  | a place, with its part |
+| Link content, footnote content          | yes                | yes                  | a place, with its part |
 | `code.inline`, `code.block`             | no                 | no                   | a kind                 |
 | `url`, `math`, `frontMatter`, `comment` | no                 | no                   | a kind                 |
 
