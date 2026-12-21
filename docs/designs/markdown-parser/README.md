@@ -50,9 +50,9 @@ The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX w
   Until it can, people can already filter by tag.
 - **Tags and filters work as in [Tags and filtering](../tags-and-filtering/README.md).** A piece's tag says what it is,
   and its location where it sits. Those rules aren't specific to Markdown, so they have a design of their own.
-- **Everything that applies is checked by default.** The whole document is what this parser is for, code included. A
-  typo in a code comment is still found. Code blocks are as noisy as they are today, unless someone filters them, until
-  cspell can hand them to a parser for their language.
+- **Everything that applies is checked by default,** code included, because the whole document is what this parser is
+  for. Inline code and code blocks are as noisy as they are today, until someone filters them, or cspell can hand a
+  block to a parser for its language.
 
 ## Text
 
