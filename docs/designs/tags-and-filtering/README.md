@@ -35,8 +35,9 @@ The other parsers could use the same tags and filter later.
   such as a quote, a list, or bold. It's a kind of piece when it holds nothing but itself and isn't read like a
   sentence, such as code or a URL. Text is just `text`, because the location already says what's around it.
 - **A piece gets only its full tags.** Text in a list in a quote is in `location.quote.list`, and not also in
-  `location.quote`. The current parsers add every level, so that a filter can look up a tag by its exact name. With
-  nesting, that list grows with the square of the depth. The filter works out the levels itself instead.
+  `location.quote`. The current parsers add every level, so that a filter can look up a tag by its exact name. Each
+  piece's list grows with its depth, so with text at every level, the total grows with the square of the depth. The
+  filter works out the levels itself instead.
 - **A name means one thing.** A filter matches a name anywhere in a tag, so a place or a part mustn't share its name
   with a kind of piece. That's why the part between a link's brackets is `content`, and not `text`.
 - **Locations start with `location`, in full.** People rarely type it, because a filter matches anywhere: they write
@@ -75,6 +76,7 @@ Two marks pin a filter down, as in regular expressions:
 
 Within a tag, a `*` works on the names between the periods:
 
+- **At the start**, it adds nothing, because a filter already matches anywhere. `*.module` is the same as `module`.
 - **On its own between periods**, it stands for any number of names, or none. `quote.*.table` reaches a table directly
   in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest case, and
   could easily miss it.

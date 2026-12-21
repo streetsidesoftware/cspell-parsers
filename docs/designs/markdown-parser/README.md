@@ -30,8 +30,9 @@ The parser splits a Markdown file into two kinds of pieces, and tags each one:
 > | `--port` | Which port |
 ```
 
-Here, "in the", "server" and "folder." come out as separate pieces of text, without the `>` and the `**`. The tags say
-that "server" is bold. The inline code comes out as its own piece too. Everything is tagged as sitting in a quote.
+Here, "Run", "in the", "server" and "folder." come out as separate pieces of text, without the `>` and the `**`. The
+tags say that "server" is bold. The inline code comes out as its own piece too. Everything is tagged as sitting in a
+quote, and the table's cells also by their column, as in `location.quote.table.c1`.
 
 People choose what's checked by filtering on the tags. The tag names here are placeholders:
 
@@ -267,8 +268,7 @@ before it is a fixed name, so a filter on `code.block.content` reaches all code,
 
 The language in the tag is the word the author wrote, such as `bash`, because that's what people see in their files. The
 parser never adds a name of its own, such as `shellscript`: people would have to know it, and it can change as cspell
-learns more names. A block with no word is just `code.block.content`, and `code.block.content & !code.block.content.*`
-picks out only those.
+learns more names. A block with no word is just `code.block.content`, and `code.block.content$` picks out only those.
 
 Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content.ts`, `math.block`, and
 `frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people

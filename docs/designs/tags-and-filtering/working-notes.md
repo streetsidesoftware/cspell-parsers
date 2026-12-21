@@ -6,6 +6,8 @@ Working notes for [the design](./README.md). The code is the source of truth.
 
 - [ ] Build the new filter next to the current one in `@internal/utils`. [Pull request 272](https://github.com/streetsidesoftware/cspell-parsers/pull/272) has a first version, with the older syntax.
 - [ ] Let [the tag guide](../../tags.md) allow for emitting only the full tag. It now says to emit every ancestor.
+- [ ] Find a form for tags that can't all be listed, such as table columns and a code block's language. The repo's
+      rule is that `tagsAndMeaning` lists every tag a parser emits, and the README tags table is generated from it.
 
 ## Approaches
 
@@ -60,6 +62,8 @@ an `if`, is open too.
   matches everything that `module` matches, and has more segments. Filters with `!` have the same problem, since a longer
   tag after `!` leaves out less. Comparing filters pair by pair can go around in a circle, so the wider ones have to be
   dropped first, among those that match the piece. This would also settle the next question.
+- How do `^` and `$` count? In `{ bold: false, 'bold$': true }`, both have one segment, so the order decides, though
+  `bold$` is narrower. And `quote` and `location.quote` match the same pieces, with one segment against two.
 - Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
   `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
   has the same problem.
