@@ -11,6 +11,7 @@ source of truth.
 - [ ] Work through each part, with its open questions below.
 - [ ] Decide on the two licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Build the parser package or packages.
+- [ ] Say in the README that `info.languageId` holds the author's word, not cspell's file type ID.
 - [ ] Test the parser with caret files, like the other parsers, once it emits tags.
 - [ ] Build the optional step that merges pieces next to each other.
 

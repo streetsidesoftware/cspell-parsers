@@ -261,6 +261,9 @@ parser never adds a name of its own, such as `shellscript`: people would have to
 learns more names. A block with no word has no `info.languageId` tag, and `code.block.content & !info.languageId` picks
 out only those.
 
+The tag is called `languageId`, after GitHub's name for that word, its "language identifier". cspell uses the same name
+for its own file type IDs, which can differ, such as `shellscript` for `bash`. The README says which one the tag holds.
+
 Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content`, `math.block`, and
 `frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
 choose differently for each. Someone who skips code may still want the title and description in the front matter
