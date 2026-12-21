@@ -25,11 +25,6 @@ source of truth.
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
 
-### Defaults
-
-- Is inline code left out only in the recommended settings? Someone who replaces them with a filter of their own gets it
-  checked again.
-
 ### Joining text
 
 - Does a filter come before or after joining? With bold text skipped, `**un**believable` leaves "believable" when the
