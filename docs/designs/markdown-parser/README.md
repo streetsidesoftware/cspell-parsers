@@ -230,8 +230,9 @@ nobody reads it as words. One filter on `url` then covers them all.
 
 ## Inline code
 
-Inline code gets a tag of its own, `code.inline`, separate from code blocks. Nothing says which language it's in, so the
-parser adds nothing more.
+Inline code gets a tag of its own, `code.inline`, separate from code blocks. The family is `code`, as in the other
+parsers, where `code` is the rest of a source file outside its strings and comments. In source code nearly everything is
+code, so the name means the same in both. Nothing says which language it's in, so the parser adds nothing more.
 
 ## Embedded blocks
 
