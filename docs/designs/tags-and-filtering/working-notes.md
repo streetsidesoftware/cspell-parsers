@@ -1,0 +1,66 @@
+# Tags and filtering: working notes
+
+Working notes for [the design](./README.md). The code is the source of truth.
+
+## To do
+
+- [ ] Build the new filter next to the current one in `@internal/utils`. [Pull request 272](https://github.com/streetsidesoftware/cspell-parsers/pull/272) has a first version, with the older syntax.
+- [ ] Let [the tag guide](../../tags.md) allow for emitting only the full tag. It now says to emit every ancestor.
+
+## Approaches
+
+### What a piece is, and where it sits
+
+The text tag names the closest container, as in `text.heading.h2`, but the tags for code and URLs don't, as in
+`code.inline` in `location.heading.h2`. The location already holds every container down to the part. Chosen: the text
+tag is just `text`. The tests below are what led there, and help sort out the cases where they don't agree.
+
+Two tests for whether something is a place or a kind of piece:
+
+|                                         | Holds other pieces | Read like a sentence | So it's                |
+| --------------------------------------- | ------------------ | -------------------- | ---------------------- |
+| Quote, list, heading, table, bold       | yes                | yes                  | a place                |
+| Link content, footnote content          | yes                | yes                  | a place, with its part |
+| `code.inline`, `code.block`             | no                 | no                   | a kind                 |
+| `url`, `math`, `frontMatter`, `comment` | no                 | no                   | a kind                 |
+
+Markdown formats nothing inside code, so code holds nothing but its own characters. If it were a place, `text` would
+also reach code.
+
+The tests don't agree on:
+
+- A link label, such as `install`: it holds nothing, but it's a word the author chose.
+- An image's alt text: it holds nothing, and it's read like a sentence.
+- A code block's title, such as `src/index.ts`: it holds nothing, and it's usually a path.
+- `<kbd>Ctrl</kbd>`: in HTML it can hold other tags, but it's a key name.
+- `<code>` in HTML: unlike inline code in Markdown, it can hold `<b>` and links.
+
+## Open questions
+
+- Should a narrower filter be applied before a wider one, whatever their segments? By the design's order, some narrower
+  filters are never applied. In `{ '*.module': false, module: true }`, the second one isn't, because `*.module` also
+  matches everything that `module` matches, and has more segments. Filters with `!` have the same problem, since a longer
+  tag after `!` leaves out less. Comparing filters pair by pair can go around in a circle, so the wider ones have to be
+  dropped first, among those that match the piece. This would also settle the next question.
+- Does a `*` between periods count as a segment? If it does, `location.quote.*.table` is applied before
+  `location.quote.table`, although the second is more exact. The rule that the longer pattern for the same tag is applied
+  has the same problem.
+- Which of two patterns is applied when they only overlap, such as `comment.*` and `*.doc`? Neither is more specific.
+  Today it's `comment.*`, whatever the order.
+- Ideas for later, if people need them, for use between periods: `?` or `*?` for exactly one name, and `*+` for at least
+  one.
+- Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
+  and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable, now that `!` gives people
+  a way around it?
+
+## Notes
+
+- The filter in [pull request 272](https://github.com/streetsidesoftware/cspell-parsers/pull/272) keeps its answer for each
+  frozen set of tags. The parser should share those sets between pieces where it can.
+- One full tag and a filter that reaches everything below it gives the same answers as a tag for every level. A scratch
+  version compared 15 filters on about 5,600 tags.
+- With one piece of text at each level of nested quotes, 100 levels take 5,150 tags when every level is added, and 100
+  when only the full tag is. At 1,000 levels, it's 501,500 and 1,000.
+- Anything else that reads the tags needs the same matching, such as cspell when it gets settings by tag.
+- A filter applied to a set of tags gives the same answer every time, so the answer can be kept. A scratch version took
+  about 40 ms for 5 million pieces.

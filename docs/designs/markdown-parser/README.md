@@ -48,7 +48,7 @@ The parts:
 - **[Inline code](#inline-code):** tagged on its own.
 - **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
-- **[Filtering](#filtering):** a new filter that can combine tags, first used by this parser.
+- **[Filtering](#filtering):** the new tag filter, first used by this parser.
 
 The decisions this rests on:
 
@@ -61,16 +61,12 @@ The decisions this rests on:
   what to do with it, so this parser doesn't need to know which other parsers exist.
 - **The tags are useful on their own.** cspell can't hand a block to another parser yet, or choose settings by tag.
   Until it can, people can already filter by tag.
+- **Tags and filters work as in [Tags and filtering](../tags-and-filtering/README.md).** A piece's tag says what it is,
+  and its location where it sits. Those rules aren't specific to Markdown, so they have a design of their own.
 - **Everything that applies is checked by default.** The whole document is what this parser is for, code included. The
   recommended settings leave out inline code, since it's mostly names and commands. Code blocks stay checked, so a typo
   in a code comment is still found. They're as noisy as they are today, unless someone filters them, until cspell can
   hand them to a parser for their language.
-- **A piece gets only its full tags.** Text in a list in a quote is tagged `location.quote.list`, and not also
-  `location.quote`. The other parsers add every level, so that a filter can look up a tag by its exact name. With
-  nesting, that list grows with the square of the depth. The filter can work out the levels itself instead.
-- **A new tag filter sits next to the current one.** People need to combine what a text is with where it sits, such as
-  "code in quotes", and the current filter can't. This parser is the first to use the new one. Nothing changes for the
-  other parsers, so the new filter can be worked out without breaking them. Each can choose it later.
 
 ## Text
 
@@ -332,71 +328,8 @@ note for whoever reads the file. Its text comes without the `<!--` and `-->`.
 
 ## Filtering
 
-What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The current tag
-filter was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers
-here.
-
-A filter can therefore name several tags, joined with `&`. This skips quotes, except the inline code in them:
-
-```js
-{ quote: false, 'code.inline & quote': true }
-```
-
-It matches a piece that has all the tags. A `*` with nothing else in a tag stands for any tag, so `quote & *` covers
-everything in a quote.
-
-A name in a filter matches anywhere in a tag, but only as a whole name between periods. `bold` reaches `location.bold`
-and `location.heading.h2.bold`, but not a name such as `boldface`. Like a CSS selector, a filter says what to look for,
-not the whole path from the start. That only works if the tags never use one name for two things, which is why the part
-of a link between its brackets is `content`, and not `text`.
-
-A filter reaches everything below what it names, so `quote` covers text in `location.quote.list`. That's what people get
-today from parsers that add every level.
-
-Two marks pin a filter down, as in regular expressions:
-
-- **`^` at the start** matches from the start of the tag. `^location.quote` reaches only quotes that aren't inside
-  anything.
-- **`$` at the end** means the tag ends there. `bold$` reaches only what's directly in bold, and not a link in bold.
-
-Within a tag, a `*` works on the names between the periods:
-
-- **On its own between periods**, it stands for any number of names, or none. `quote.*.table` reaches a table directly
-  in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest case, and
-  could easily miss it.
-- **At the end**, it stands for everything below, but not the thing itself. `quote.*` reaches `location.quote.list`, but
-  not the quote's own words.
-- **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
-  match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
-
-A `!` in front of a tag means the piece doesn't have it. This skips inline code everywhere, and quotes except for the
-lists in them:
-
-```js
-{ 'code.inline': false, 'quote & !quote.*.list': false }
-```
-
-Without it, those lists would have to be turned back on, which also turns the inline code in them back on. Skipping that
-again takes another filter for each kind of text, and one that's forgotten is hard to notice.
-
-There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
-If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
-`location.table.{c1,h1}`.
-
-When more than one filter matches a piece:
-
-1. The one that names the most tags is applied, because it describes the piece most exactly. A `*` next to another tag
-   counts here, and so does a tag with `!`.
-2. If they name equally many, the one with more segments is applied, because it's the more specific tag: `comment.block`
-   has two, and `comment` has one. A `*` that stands for a whole tag adds none, so `quote & code.inline` is applied
-   before `quote & *`. Inside a name it counts as usual, so `comment.*` has two.
-3. If they're still equal, the last one written is applied. People can see the order, and parsers in cspell work the
-   same way.
-
-Two patterns for the same tag, such as `comment.b*` and `comment.*`, are an exception: the longer one is applied, as
-today. There, the longer one really is more specific.
-
-A `*` with nothing else is used only when no other filter matches.
+People choose what's checked with the filter in [Tags and filtering](../tags-and-filtering/README.md). This parser is
+the first to use it.
 
 The filter also has to accept tags that aren't known in advance. A code block's tag includes its language, and people
 can put any word on a block, so there's no complete list.
