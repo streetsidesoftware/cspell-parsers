@@ -98,7 +98,7 @@ lists in them:
 ```
 
 Without it, those lists would have to be turned back on, which also turns the inline code in them back on. Skipping that
-again takes another filter for each kind of text, and one that's forgotten is hard to notice.
+again takes another filter for each element, and one that's forgotten is hard to notice.
 
 There's no way to write "or" within one filter. Separate filters already do that, and most needs take only one or two.
 If that gets too long in practice, braces can be added as a shorter way to write the same filters, as in
