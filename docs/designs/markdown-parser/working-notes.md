@@ -20,8 +20,8 @@ Some tag names are still placeholders: the `code` family.
 
 ### Tags
 
-- An idea for later, if people ask for it: a table's columns in the path, such as `location.table.col1`. It was left out
-  because it would take following the HTML table's structure, such as cells that span columns.
+- An idea for later, if people ask for it: a tag of its own with a table cell's details, such as its column, outside the location.
+  It could serve settings by tag, such as a column in another language. It was left out because it would take following the HTML table's structure, such as cells that span columns.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?

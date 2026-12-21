@@ -167,8 +167,8 @@ A heading's level is part of the path, as in `location.heading.h2`. The path kee
 `heading` reaches every level.
 
 A table is just `location.table`, without its columns or its title cells. Working them out would mean following the HTML
-table's structure, such as a title cell that spans several columns, and this parser isn't meant to rebuild HTML. Columns
-can be added below `table` later, if people need them.
+table's structure, such as a title cell that spans several columns, and this parser isn't meant to rebuild HTML. If
+people need columns later, they can get a tag of their own with the table's details, outside the location.
 
 A link is part of the path too, followed by the part of the link: `content`, `title`, or `address`. The content is what
 people click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are in
