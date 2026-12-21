@@ -17,8 +17,6 @@ source of truth.
 
 ## Open questions
 
-Some tag names are still placeholders: the `code` family.
-
 ### Tags
 
 - An idea for later, if people ask for it: a tag of its own with a table cell's details, such as its column, outside the location.
@@ -26,8 +24,6 @@ Some tag names are still placeholders: the `code` family.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
-- Is `code` the right name for the family of inline code and code blocks? In the other parsers, `code` means everything
-  that isn't a string or a comment.
 
 ### Defaults
 

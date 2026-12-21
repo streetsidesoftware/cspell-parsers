@@ -10,8 +10,6 @@ or code.
 > Run `npm start` in the **server** folder.
 ```
 
-The name `code.inline` is still a placeholder.
-
 | Piece     | What it is    | Where it sits         |
 | --------- | ------------- | --------------------- |
 | Run       | `text`        | `location.quote`      |
