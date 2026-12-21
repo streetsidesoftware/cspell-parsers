@@ -36,14 +36,15 @@ The other parsers could use the same tags and filter later.
   sits, under `location`. Any other fact about a piece goes under `info`, as in `info.languageId.ts` for a code block's
   language. A parser adds new facts under `info`, so the top level stays the same for every parser.
 - **What a piece is and where it sits are told apart by what they hold.** Something is a place when it can hold other
-  pieces, such as a quote, a list, or bold. It's a kind of piece when it holds nothing but itself and isn't read like a
-  sentence, such as code or a URL. Text is just `text`, because the location already says what's around it.
+  pieces, such as a quote, a list, or bold. It's an element when it holds nothing but itself: text, or something that
+  isn't read like a sentence, such as code or a URL. Text is just `text`, because the location already says what's
+  around it.
 - **A piece gets only its full tags.** Text in a list in a quote is in `location.quote.list`, and not also in
   `location.quote`. The current parsers add every level, so that a filter can look up a tag by its exact name. Each
   piece's list grows with its depth, so with text at every level, the total grows with the square of the depth. The
   filter works out the levels itself instead.
 - **A name means one thing.** A filter matches a name anywhere in a tag, so a place or a part mustn't share its name
-  with a kind of piece. That's why the part between a link's brackets is `content`, and not `text`.
+  with an element. That's why the part between a link's brackets is `content`, and not `text`.
 - **Locations start with `location`, in full.** People rarely type it, because a filter matches anywhere: they write
   `quote`, and only `^location.quote` needs the word. The long part of a location is its path, not the word.
 - **The new filter sits next to the current one.** Nothing changes for the other parsers, so the new one can be worked
@@ -51,7 +52,7 @@ The other parsers could use the same tags and filter later.
 
 ## Filters
 
-What a text is and where it sits are unrelated, so neither kind of tag is more specific than the other. The current tag
+What a text is and where it sits are unrelated, so neither dimension is more specific than the other. The current tag
 filter was built for tags in a single family, and compares the lengths of their names. That gives arbitrary answers
 here.
 

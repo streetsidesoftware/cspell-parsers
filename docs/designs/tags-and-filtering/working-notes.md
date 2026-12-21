@@ -17,14 +17,14 @@ The text tag names the closest container, as in `text.heading.h2`, but the tags 
 `code.inline` in `location.heading.h2`. The location already holds every container down to the part. Chosen: the text
 tag is just `text`. The tests below are what led there, and help sort out the cases where they don't agree.
 
-Two tests for whether something is a place or a kind of piece:
+Two tests for whether something is a place or an element other than text:
 
 |                                         | Holds other pieces | Read like a sentence | So it's                |
 | --------------------------------------- | ------------------ | -------------------- | ---------------------- |
 | Quote, list, heading, table, bold       | yes                | yes                  | a place                |
 | Link content, footnote content          | yes                | yes                  | a place, with its part |
-| `code.inline`, `code.block`             | no                 | no                   | a kind                 |
-| `url`, `math`, `frontMatter`, `comment` | no                 | no                   | a kind                 |
+| `code.inline`, `code.block`             | no                 | no                   | an element             |
+| `url`, `math`, `frontMatter`, `comment` | no                 | no                   | an element             |
 
 Markdown formats nothing inside code, so code holds nothing but its own characters. If it were a place, `text` would
 also reach code.
@@ -41,13 +41,15 @@ The tests don't agree on:
 
 `info` holds facts about a piece with a small set of values, not people's own data:
 
-| Parser     | Fact                                                   | Tag                           |
-| ---------- | ------------------------------------------------------ | ----------------------------- |
-| Markdown   | A code block's language                                | `info.languageId.ts`          |
-| Markdown   | A table cell's row and column, if people ask for it    | `info.table.col2`             |
-| YAML       | An embedded language, such as a GitHub Actions `run:`  | `info.languageId.shellscript` |
-| TypeScript | An embedded language, such as SQL in a tagged template | `info.languageId.sql`         |
+| Parser     | Fact                                                   | Tag                    |
+| ---------- | ------------------------------------------------------ | ---------------------- |
+| Markdown   | A code block's language                                | `info.languageId.ts`   |
+| Markdown   | A table cell's row and column, if people ask for it    | `info.table.col2`      |
+| YAML       | An embedded language, such as a GitHub Actions `run:`  | `info.languageId.bash` |
+| TypeScript | An embedded language, such as SQL in a tagged template | `info.languageId.sql`  |
 
+- A YAML parser would take the word from the step's `shell:`. Where nothing names the language, the parser would have to
+  pick a word itself, which the Markdown parser never does. Which word it picks is open, because a filter has to match it.
 - In an i18n JSON file, the keys are usually English and the values in another language. Key or value is what the piece
   is, so it's an element. The natural language comes from the user's settings, not the parser.
 - The key a value belongs to stays out of `info`. Keys are people's data, there can be thousands, and their periods
@@ -89,7 +91,7 @@ an `if`, is open too.
   Today it's `comment.*`, whatever the order.
 - Ideas for later, if people need them, for use between periods: `?` or `*?` for exactly one name, and `*+` for at least
   one.
-- Turning a longer filter back on also turns on what was skipped by kind. With `code.inline` and `location.quote` skipped,
+- Turning a longer filter back on also turns on what was skipped by element. With `code.inline` and `location.quote` skipped,
   and `location.quote.list` checked, inline code in those lists is checked. Is that acceptable, now that `!` gives people
   a way around it?
 
