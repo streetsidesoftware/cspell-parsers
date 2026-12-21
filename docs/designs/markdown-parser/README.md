@@ -2,40 +2,26 @@
 
 ## What
 
-The parser splits a Markdown file into two kinds of pieces, and tags each one:
-
-- **Text:** what people read.
-- **Embedded blocks:** pieces in another language, such as code, front matter, math, and HTML that isn't common in
-  Markdown.
+cspell should check a Markdown file the way people read it. The parser gives cspell the text without the Markdown
+syntax, and tags each piece with what it is and where it sits. People then choose by tag what's checked, such as quotes
+or code.
 
 ```markdown
 > Run `npm start` in the **server** folder.
->
-> | Option   | Meaning    |
-> | -------- | ---------- |
-> | `--port` | Which port |
 ```
 
-Here, "Run", "in the", "server" and "folder." come out as separate pieces of text, without the `>` and the `**`. The
-tags say that "server" is bold. The inline code comes out as its own piece too. Everything is tagged as sitting in a
-quote, and the table's cells also by their column, as in `location.quote.table.c1`.
-
-People choose what's checked by filtering on the tags. The tag names here are placeholders:
+| Piece     | What it is    | Where it sits         |
+| --------- | ------------- | --------------------- |
+| Run       | `text`        | `location.quote`      |
+| npm start | `code.inline` | `location.quote`      |
+| in the    | `text`        | `location.quote`      |
+| server    | `text`        | `location.quote.bold` |
+| folder.   | `text`        | `location.quote`      |
 
 ```js
-// Skip quotes and inline code.
-customizePlugin({ tags: { quote: false, 'code.inline': false } });
+// Check the quote, but not the inline code in it.
+customizePlugin({ tags: { 'code.inline': false } });
 ```
-
-The parts:
-
-- **[Text](#text):** what people read, in small pieces, tagged `text`.
-- **[Locations](#locations):** where a piece sits, such as in a list in a quote.
-- **[URLs](#urls):** tagged alike, wherever they are.
-- **[Inline code](#inline-code):** tagged on its own.
-- **[Embedded blocks](#embedded-blocks):** passed on whole, with a hint that says what they are.
-- **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
-- **[Filtering](#filtering):** the new tag filter, first used by this parser.
 
 ## Why
 
