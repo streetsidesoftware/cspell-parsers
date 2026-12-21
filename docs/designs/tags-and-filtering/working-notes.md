@@ -35,6 +35,24 @@ The tests don't agree on:
 - `<kbd>Ctrl</kbd>`: in HTML it can hold other tags, but it's a key name.
 - `<code>` in HTML: unlike inline code in Markdown, it can hold `<b>` and links.
 
+### Long locations in deep code
+
+Markdown stays shallow, but code, especially generated code, can nest hundreds of levels deep. Making a tag once is
+cheap, but each piece sends its tag across to cspell. People only filter on the first and last few names, so a long
+location could keep those and mark the gap with an empty segment:
+
+```text
+location.class.method.if.for.while.if.block.call
+location.class.method.if..if.block.call
+```
+
+- `^` and `$` still work, and a `*` between periods covers the gap. Only a name in the gap can't be matched.
+- Deep pieces that end alike get the same tag, so the filter's cache shares one answer for them.
+- With 4 names kept at each end, Markdown would need more than 8 levels before anything is left out.
+
+To decide when a code parser first emits locations. Whether code parsers should emit them at all, such as braces inside
+an `if`, is open too.
+
 ## Open questions
 
 - Should a narrower filter be applied before a wider one, whatever their segments? By the design's order, some narrower

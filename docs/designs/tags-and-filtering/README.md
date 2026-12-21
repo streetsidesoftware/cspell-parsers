@@ -39,6 +39,8 @@ The other parsers could use the same tags and filter later.
   nesting, that list grows with the square of the depth. The filter works out the levels itself instead.
 - **A name means one thing.** A filter matches a name anywhere in a tag, so a place or a part mustn't share its name
   with a kind of piece. That's why the part between a link's brackets is `content`, and not `text`.
+- **Locations start with `location`, in full.** People rarely type it, because a filter matches anywhere: they write
+  `quote`, and only `^location.quote` needs the word. The long part of a location is its path, not the word.
 - **The new filter sits next to the current one.** Nothing changes for the other parsers, so the new one can be worked
   out without breaking them. Each can choose it later.
 
