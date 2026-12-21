@@ -91,19 +91,13 @@ pieces of text that sit right next to each other in the file. It's optional, so 
 needs them. It also keeps the parser simple: rebuilding the text there takes a detailed map back to the file, for few
 words.
 
-Its tags start with `text`. The word also fits a plain text document, where nothing more is known. A filter on `text`
-then works for both.
+Text is tagged `text`, and nothing more. The word also fits a plain text document, where nothing more is known, so a
+filter on `text` works for both.
 
-What follows is the immediate wrapper, meaning the closest thing around the text, and which part of it the text is in:
-
-- `text.heading.h2` for the words of a level 2 heading
-- `text.table.c1` for a cell in a table's first column
-- `text.link.title` for the title of a link
-- `text.quote` for a sentence in a quote
-
-The tag never looks further up. The words of a link in a heading belong to the link, and no longer to the heading.
-What's around the wrapper is up to the location. That way, people who want one kind of text need only one tag, and
-nesting matters only to those who ask for it.
+Where the text sits, such as in a heading or a link, is up to the [location](#locations). A tag after `text` would only
+repeat it. It was meant as a shortcut for filters, but two tags that say nearly the same made filters harder to reason
+about. It also needed rules of its own, such as which of the things around the text count. The tags of other pieces,
+such as `code.inline`, don't name what's around them either. They say what the piece itself is.
 
 A link's address can be in a line of its own, with a label that connects the two:
 
@@ -113,11 +107,11 @@ Read the [setup guide][install].
 [install]: ./install.md 'How to install'
 ```
 
-Both labels are `text.link.label`. They don't show up on the page, but people also read the Markdown file itself, and
-the author chose the word. In the short form, `[install]`, the same word is the text of the link too.
+Both labels are text. They don't show up on the page, but people also read the Markdown file itself, and the author
+chose the word. In the short form, `[install]`, the same word is the text of the link too.
 
-A paragraph isn't a wrapper. Ordinary text is just `text`, as in a plain text document. Otherwise, the tag would depend
-on how someone wrote the same thing. In this cell, both sentences are `text.table.c1`:
+A paragraph isn't a location. Otherwise, the tags would depend on how someone wrote the same thing. In this cell, both
+sentences are in `location.table.c1`:
 
 ```html
 <td>
@@ -137,11 +131,11 @@ too, but joining them would lose track of what's in bold.
 
 The joined text keeps what the tags share, name by name from the start:
 
-| In the file           | Text         | What it is        | Where it sits              |
-| --------------------- | ------------ | ----------------- | -------------------------- |
-| `## **un**believable` | un           | `text.heading.h2` | `location.heading.h2.bold` |
-|                       | believable   | `text.heading.h2` | `location.heading.h2`      |
-| Joined                | unbelievable | `text.heading.h2` | `location.heading.h2`      |
+| In the file           | Text         | What it is | Where it sits              |
+| --------------------- | ------------ | ---------- | -------------------------- |
+| `## **un**believable` | un           | `text`     | `location.heading.h2.bold` |
+|                       | believable   | `text`     | `location.heading.h2`      |
+| Joined                | unbelievable | `text`     | `location.heading.h2`      |
 
 The whole word is in the heading, but not in bold, and that's what the tags then say. Without the heading, the joined
 word has no location, because the two parts share none.
@@ -152,7 +146,7 @@ A location tag says where a piece sits. It's a path that starts at the outermost
 is in `location.quote.list`. A piece that isn't inside anything has none. Quotes, lists, tables, headings, links,
 images, footnotes, and formatting such as bold are locations.
 
-Together, the two kinds of tags tell apart the text of a thing and everything inside it:
+The location reaches everything in a place, code and links included:
 
 ```markdown
 > ## Setup
@@ -162,15 +156,15 @@ Together, the two kinds of tags tell apart the text of a thing and everything in
 > - Install the server
 ```
 
-| Text               | What it is        | Where it sits               |
-| ------------------ | ----------------- | --------------------------- |
-| Setup              | `text.heading.h2` | `location.quote.heading.h2` |
-| Read this first.   | `text.quote`      | `location.quote`            |
-| Install the server | `text.list`       | `location.quote.list`       |
+| Text               | What it is | Where it sits               |
+| ------------------ | ---------- | --------------------------- |
+| Setup              | `text`     | `location.quote.heading.h2` |
+| Read this first.   | `text`     | `location.quote`            |
+| Install the server | `text`     | `location.quote.list`       |
 
-Filtering on `text.quote` reaches only the quote's own sentences. Filtering on `location.quote` reaches everything in
-the quote, code included. People need both: a quote can be someone else's words, and in a multilingual document it can
-be in another language.
+Filtering on `location.*.quote` reaches everything in a quote, wherever it is. People need that: a quote can be someone
+else's words, and in a multilingual document it can be in another language. Only the words directly in a quote, without
+its list, take `text & location.*.quote & !location.*.quote.*`.
 
 The path keeps the order, because separate tags can't tell a list in a table from a table in a list. With the order in
 the tag, people can write that as one simple filter. The aim is to let people choose what a spell checker looks at, not
@@ -184,51 +178,50 @@ An alert, such as a quote that starts with `[!WARNING]`, is an ordinary quote fo
 GitHub, GitLab, and Obsidian show these in their own way, but Markdown itself only sees a quote. A tag of its own can be
 added below the quote's tag later.
 
-A heading's level is part of the path, as in `location.heading.h2`. The words in it are also `text.heading.h2`, but only
-the path reaches the code and links in it. The path keeps the word `heading`, because `location.*.h2` alone would also
-find the title of a table's second column.
+A heading's level is part of the path, as in `location.heading.h2`. The path keeps the word `heading`, because
+`location.*.h2` alone would also find the title of a table's second column.
 
 A table's columns are part of the path, as in `location.table.c1` for the first one. The first column often holds names,
-so people may want to skip it, along with the code and links in it. `text.table.c1` reaches only the plain words in it.
+so people may want to skip it, along with the code and links in it.
 
 The title cells are named apart from the rest of their column, as in `location.table.h1`. A column of names can then be
 skipped while its title is still checked. The name comes straight after `table`, so it can't be mistaken for a header
 inside a normal cell, which an HTML table can have.
 
 A link is part of the path too, followed by the part of the link: `text`, `title`, or `address`. The text is what people
-click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are tagged
-`text.link.text`, in `location.heading.h2.link.text`. They're often names, so people can skip them without skipping the
-sentences around them.
+click on, and the title is what shows when hovering over it. In a level 2 heading, the words of a link are in
+`location.heading.h2.link.text`. They're often names, so people can skip them without skipping the sentences around
+them.
 
-`text.link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification.
-"Content" could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
+`link.text` repeats itself, but "link text" is the name people know, and the one in Markdown's specification. "Content"
+could also mean the page the link goes to, and the specification uses "label" for the `1` in `[guide][1]`.
 
 The line that gives a label its address is a place of its own, `location.link.definition`, because its parts don't sit
 in the sentence:
 
-| In the file                                | Text           | What it is        | Where it sits                      |
-| ------------------------------------------ | -------------- | ----------------- | ---------------------------------- |
-| `[setup guide][install]`                   | setup guide    | `text.link.text`  | `location.link.text`               |
-|                                            | install        | `text.link.label` | `location.link.label`              |
-| `[install]: ./install.md "How to install"` | install        | `text.link.label` | `location.link.definition.label`   |
-|                                            | ./install.md   | `url`             | `location.link.definition.address` |
-|                                            | How to install | `text.link.title` | `location.link.definition.title`   |
+| In the file                                | Text           | What it is | Where it sits                      |
+| ------------------------------------------ | -------------- | ---------- | ---------------------------------- |
+| `[setup guide][install]`                   | setup guide    | `text`     | `location.link.text`               |
+|                                            | install        | `text`     | `location.link.label`              |
+| `[install]: ./install.md "How to install"` | install        | `text`     | `location.link.definition.label`   |
+|                                            | ./install.md   | `url`      | `location.link.definition.address` |
+|                                            | How to install | `text`     | `location.link.definition.title`   |
 
 People can then skip a long list of addresses at the end of a file. `definition` comes after `link`, so it isn't
 mistaken for a definition list.
 
-Images work the same way, with the parts `alt`, `title`, and `address`, and with `text.image` for the words. An image in
-a link, such as a badge, has both in its path: `location.link.text.image.alt`.
+Images work the same way, with the parts `alt`, `title`, and `address`. An image in a link, such as a badge, has both in
+its path: `location.link.text.image.alt`.
 
 Footnotes are built like links with a label, so they get the same tags. What follows the colon is the `content`, because
 it can hold anything, such as lists and code blocks:
 
-| In the file                                    | Text                  | What it is              | Where it sits                               |
-| ---------------------------------------------- | --------------------- | ----------------------- | ------------------------------------------- |
-| `Node 22.[^versions]`                          | versions              | `text.footnote.label`   | `location.footnote.label`                   |
-| `[^versions]: Older versions need a **flag**.` | versions              | `text.footnote.label`   | `location.footnote.definition.label`        |
-|                                                | Older versions need a | `text.footnote.content` | `location.footnote.definition.content`      |
-|                                                | flag                  | `text.footnote.content` | `location.footnote.definition.content.bold` |
+| In the file                                    | Text                  | What it is | Where it sits                               |
+| ---------------------------------------------- | --------------------- | ---------- | ------------------------------------------- |
+| `Node 22.[^versions]`                          | versions              | `text`     | `location.footnote.label`                   |
+| `[^versions]: Older versions need a **flag**.` | versions              | `text`     | `location.footnote.definition.label`        |
+|                                                | Older versions need a | `text`     | `location.footnote.definition.content`      |
+|                                                | flag                  | `text`     | `location.footnote.definition.content.bold` |
 
 Bold, italics, and strikethrough are part of the path, because they're one more thing that text can be inside of. They
 can hold links and code, and the path keeps the order:
@@ -239,15 +232,15 @@ can hold links and code, and the path keeps the order:
 Read [the **guide**](./guide.md).
 ```
 
-| Text   | What it is        | Where it sits                        |
-| ------ | ----------------- | ------------------------------------ |
-| the    | `text.heading.h2` | `location.heading.h2.bold`           |
-| server | `text.link.text`  | `location.heading.h2.bold.link.text` |
-| guide  | `text.link.text`  | `location.link.text.bold`            |
+| Text   | What it is | Where it sits                        |
+| ------ | ---------- | ------------------------------------ |
+| the    | `text`     | `location.heading.h2.bold`           |
+| server | `text`     | `location.heading.h2.bold.link.text` |
+| guide  | `text`     | `location.link.text.bold`            |
 
-The tag for the text itself doesn't mention it. A heading's words are then `text.heading.h2`, bold or not, and
-`location.*.bold` reaches everything in bold, such as the names of buttons. The price is that a filter for all links in
-such a heading needs a `*`, as in `location.heading.h2.*.link`.
+A heading's words are then in `location.heading.h2`, whether they're bold or not, and `*.bold` reaches everything in
+bold, such as the names of buttons. The price is that a filter for all links in such a heading needs a `*`, as in
+`location.heading.h2.*.link`.
 
 ## URLs
 
@@ -348,9 +341,12 @@ Within a tag, a `*` works on the names between the periods:
 - **On its own between periods**, it stands for any number of names, or none. `location.quote.*.table` reaches a table
   directly in a quote, and one in a list in that quote. Otherwise, people would need a second filter for the simplest
   case, and could easily miss it.
-- **At the end**, it stands for everything below. `text` reaches all text, and `text.*` only the text that has something
-  after `text`, such as `text.heading.h2`. Together they pick out the thing itself: `text & !text.*` is only ordinary
-  text. Patterns in `.gitignore` files treat the middle and the end the same way.
+- **At the start**, it also stands for any number of names, or none. `*.bold` reaches everything in bold, wherever it
+  is.
+- **At the end**, it stands for everything below. `location.quote` reaches a quote and everything in it, and
+  `location.quote.*` only what has something after `quote`, such as `location.quote.list`. Together they pick out the
+  thing itself: `location.quote & !location.quote.*` is only what's directly in the quote. Patterns in `.gitignore`
+  files treat the middle and the end the same way.
 - **As part of a name**, it stays within that name. `comment.b*` matches `comment.block`, but `location.*quote` doesn't
   match `location.list.quote`. Otherwise, part of a name would match across nesting by accident.
 

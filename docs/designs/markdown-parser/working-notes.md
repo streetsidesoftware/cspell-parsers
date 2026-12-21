@@ -20,11 +20,11 @@ source of truth.
 
 ## Approaches
 
-### What a piece is, and where it sits (being explored)
+### What a piece is, and where it sits
 
 The text tag names the closest container, as in `text.heading.h2`, but the tags for code and URLs don't, as in
-`code.inline` in `location.heading.h2`. The location already holds every container down to the part, so the text tag
-may not need them. It needed rules of its own, such as which wrappers count.
+`code.inline` in `location.heading.h2`. The location already holds every container down to the part. Chosen: the text
+tag is just `text`. The tests below are what led there, and help sort out the cases where they don't agree.
 
 Two tests for whether something is a place or a kind of piece:
 
@@ -53,7 +53,6 @@ Tag names in the design and in these notes are placeholders.
 ### Tags
 
 - Can a column also be named by its title? What number does a cell get in an HTML table where cells span columns?
-- Which other kinds of `text` are there?
 - How are definition lists tagged? Standard Markdown has none, so they're usually written in HTML.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
