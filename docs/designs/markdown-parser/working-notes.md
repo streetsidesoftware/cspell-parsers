@@ -11,8 +11,6 @@ source of truth.
 - [ ] Work through each part, with its open questions below.
 - [ ] Decide on the two licenses in the wasm that `docs/dependency-licenses.md` does not cover yet, before it ships.
 - [ ] Build the parser package or packages.
-- [ ] Put the design in the order of [the guide](../../feature-design.md), which starts with "What", once the tags are
-      settled.
 - [ ] Test the parser with caret files, like the other parsers, once it emits tags.
 - [ ] Build the optional step that merges pieces next to each other.
 

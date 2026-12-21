@@ -1,20 +1,6 @@
 # Markdown parser
 
-## Why
-
-cspell checks a Markdown file as one long piece of text. It skips link addresses, but otherwise treats everything alike:
-
-- Inline code and code blocks are checked like ordinary sentences, so names and commands are reported as mistakes.
-- Skipping a part of the document, such as code blocks or quotes, takes a regular expression that finds it.
-- Nothing tells cspell that a code block is TypeScript, or that a table sits in a quote.
-
-The parser is for people who write documentation in Markdown, mainly on GitHub. It's also for whatever receives its
-output. Today that's cspell. Later, it could be a cspell that hands each code block to a parser for its language, or
-that uses different settings for different parts of a document, such as French quotes in an English text.
-
-The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX well would take a parser of its own.
-
-## Overview
+## What
 
 The parser splits a Markdown file into two kinds of pieces, and tags each one:
 
@@ -51,7 +37,21 @@ The parts:
 - **[HTML](#html):** common HTML is part of the document, and the rest is passed on.
 - **[Filtering](#filtering):** the new tag filter, first used by this parser.
 
-The decisions this rests on:
+## Why
+
+cspell checks a Markdown file as one long piece of text. It skips link addresses, but otherwise treats everything alike:
+
+- Inline code and code blocks are checked like ordinary sentences, so names and commands are reported as mistakes.
+- Skipping a part of the document, such as code blocks or quotes, takes a regular expression that finds it.
+- Nothing tells cspell that a code block is TypeScript, or that a table sits in a quote.
+
+The parser is for people who write documentation in Markdown, mainly on GitHub. It's also for whatever receives its
+output. Today that's cspell. Later, it could be a cspell that hands each code block to a parser for its language, or
+that uses different settings for different parts of a document, such as French quotes in an English text.
+
+The parser isn't for MDX. An MDX file mustn't make it fail, but supporting MDX well would take a parser of its own.
+
+## Decisions
 
 - **The parser splits, and doesn't merge.** It says what each piece is and where it sits. Merging pieces again, such as
   the parts of a word that's partly bold, is an optional later step.
