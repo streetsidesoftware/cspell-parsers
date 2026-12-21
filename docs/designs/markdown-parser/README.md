@@ -29,7 +29,7 @@ customizePlugin({ tags: { quote: false, 'code.inline': false } });
 
 The parts:
 
-- **[Text](#text):** what people read, in small pieces, each with a tag for what it belongs to.
+- **[Text](#text):** what people read, in small pieces, tagged `text`.
 - **[Locations](#locations):** where a piece sits, such as in a list in a quote.
 - **[URLs](#urls):** tagged alike, wherever they are.
 - **[Inline code](#inline-code):** tagged on its own.
