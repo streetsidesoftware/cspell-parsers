@@ -92,10 +92,6 @@ Tag names in the design and in these notes are placeholders.
 
 ### HTML and links
 
-- When is a `$` math? GitHub shows `$x^2$` as a formula, but `cost $5 and $10` as plain text. Sätteri reads the second one
-  as math too, unless math with a single `$` is turned off.
-  The trial can tell them apart: check each formula against GitHub's behavior, hide the `$` of the ones that don't fit,
-  and parse again. That agreed with GitHub on 32 of 33 realistic lines. Do we want it?
 - Which HTML tags are on the list of common ones? Is `<img>` treated like a Markdown image, with its alt text as text people read?
 - What happens with link addresses? cspell skips them by looking for the `](` in front, which no longer works once the
   address is a piece of its own.
@@ -204,6 +200,9 @@ to the file, and ships the wasm in our own package.
 - npm refuses to install the wasm package as a normal dependency, because it's marked `cpu: wasm32`. We would probably
   ship the `.wasm` file ourselves.
 - Node prints an `ExperimentalWarning` about WASI when the wasm build loads.
+- It reads `cost $5 and $10` as math, while GitHub shows plain text. That's left to whoever builds the parser. Checking
+  each formula against GitHub's rule agreed with GitHub on 32 of 33 realistic lines. Turning off math with a single `$`
+  would make formulas such as `$\frac{a}{b}$` plain text.
 - The wasm build goes one position too far when a fragment ends in the middle of an emoji.
 - A reference link in an image's alt text, as in `![the [guide][1]](address)`, can't be mapped exactly. A mistake in it is
   reported on the whole image.
