@@ -16,8 +16,7 @@ source of truth.
 
 ## Open questions
 
-Some tag names are still placeholders: the `code` family, `h2` for a table's title cell, and how a code block's language
-is written.
+Some tag names are still placeholders: the `code` family, and `h2` for a table's title cell.
 
 ### Tags
 
