@@ -16,7 +16,8 @@ source of truth.
 
 ## Open questions
 
-Tag names in the design and in these notes are placeholders.
+Some tag names are still placeholders: the `code` family, `h2` for a table's title cell, and how a code block's language
+is written.
 
 ### Tags
 
@@ -24,7 +25,8 @@ Tag names in the design and in these notes are placeholders.
 - An idea for later: split a URL into its parts, such as `url.protocol`, `url.host`, and `url.query`. A filter on `url`
   would still reach all of them.
 - What are HTML tags and attributes tagged as?
-- What are the tags called? In the other parsers, `code` means everything that isn't a string or a comment.
+- Is `code` the right name for the family of inline code and code blocks? In the other parsers, `code` means everything
+  that isn't a string or a comment.
 
 ### Defaults
 
