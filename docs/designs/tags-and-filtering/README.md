@@ -31,8 +31,12 @@ The other parsers could use the same tags and filter later.
 
 ## Decisions
 
-- **A tag says what a piece is, and a location says where it sits.** Something is a place when it can hold other pieces,
-  such as a quote, a list, or bold. It's a kind of piece when it holds nothing but itself and isn't read like a
+- **Tags have dimensions, each with its own top-level name.** The element says what a piece is, as in `text` or
+  `code.inline`. Its name is left off for convenience, so these tags have no prefix. The location says where the piece
+  sits, under `location`. Any other fact about a piece goes under `info`, as in `info.languageId.ts` for a code block's
+  language. A parser adds new facts under `info`, so the top level stays the same for every parser.
+- **What a piece is and where it sits are told apart by what they hold.** Something is a place when it can hold other
+  pieces, such as a quote, a list, or bold. It's a kind of piece when it holds nothing but itself and isn't read like a
   sentence, such as code or a URL. Text is just `text`, because the location already says what's around it.
 - **A piece gets only its full tags.** Text in a list in a quote is in `location.quote.list`, and not also in
   `location.quote`. The current parsers add every level, so that a filter can look up a tag by its exact name. Each

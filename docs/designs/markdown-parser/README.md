@@ -247,19 +247,19 @@ Each block carries a hint for the receiver, in the field cspell's types already 
 - **A file name under the Markdown file**, such as `./README.md/1.ts`. It places the block in the file system, so the
   right configuration is found.
 
-The code in a code block is tagged `code.block.content`, and its language gets a tag of its own, as in `languageId.ts`.
-People can then filter by language today, before cspell can hand a block to another parser:
-`code.block.content & languageId.ts` picks out the blocks marked `ts`.
+The code in a code block is tagged `code.block.content`, and its language is in the info dimension, as in
+`info.languageId.ts`. People can then filter by language today, before cspell can hand a block to another parser:
+`code.block.content & info.languageId.ts` picks out the blocks marked `ts`.
 
-The language is a tag of its own because it can be any word. Inside the code's tag, a word such as `text` or `html`
-would join another family of tags. In its own family, the code's tag stays fixed, so a filter on `code.block.content`
-reaches all code, whatever its language. A filter on `text` still reaches a block marked `text`, and a filter on `html`
-a block marked `html`. That's acceptable, because those blocks are plain text and HTML.
+The language is kept out of the code's tag because it can be any word. Inside it, a word such as `text` or `html` would
+join another family of tags. Kept apart, the code's tag stays fixed, so a filter on `code.block.content` reaches all
+code, whatever its language. A filter on `text` still reaches a block marked `text`, and a filter on `html` a block
+marked `html`. That's acceptable, because those blocks are plain text and HTML.
 
 The language in the tag is the word the author wrote, such as `bash`, because that's what people see in their files. The
 parser never adds a name of its own, such as `shellscript`: people would have to know it, and it can change as cspell
-learns more names. A block with no word has no `languageId` tag, and `code.block.content & !languageId` picks out only
-those.
+learns more names. A block with no word has no `info.languageId` tag, and `code.block.content & !info.languageId` picks
+out only those.
 
 Code, math, front matter, and HTML each have their own family of tags, as in `code.block.content`, `math.block`, and
 `frontMatter.yaml`. Math within a sentence is `math.inline`, next to `code.inline`. They're separate because people
@@ -267,7 +267,7 @@ choose differently for each. Someone who skips code may still want the title and
 checked.
 
 A piece that truly is two things gets a tag for each. GitHub shows a code block marked `math` as a formula, like `$$`,
-so it's `math.block`, along with `code.block.content` and `languageId.math`. A filter on `math` then finds every
+so it's `math.block`, along with `code.block.content` and `info.languageId.math`. A filter on `math` then finds every
 formula.
 
 Authors can put more on a code block than its language, such as `npm2yarn` or `title="src/index.ts"`, for the tool that
@@ -323,5 +323,5 @@ note for whoever reads the file. Its text comes without the `<!--` and `-->`.
 People choose what's checked with the filter in [Tags and filtering](../tags-and-filtering/README.md). This parser is
 the first to use it.
 
-The filter also has to accept tags that aren't known in advance. A code block's `languageId` tag holds its language, and
-people can put any word on a block, so there's no complete list.
+The filter also has to accept tags that aren't known in advance. A code block's `info.languageId` tag holds its
+language, and people can put any word on a block, so there's no complete list.

@@ -37,6 +37,24 @@ The tests don't agree on:
 - `<kbd>Ctrl</kbd>`: in HTML it can hold other tags, but it's a key name.
 - `<code>` in HTML: unlike inline code in Markdown, it can hold `<b>` and links.
 
+### What goes under info
+
+`info` holds facts about a piece with a small set of values, not people's own data:
+
+| Parser     | Fact                                                   | Tag                           |
+| ---------- | ------------------------------------------------------ | ----------------------------- |
+| Markdown   | A code block's language                                | `info.languageId.ts`          |
+| Markdown   | A table cell's row and column, if people ask for it    | `info.table.col2`             |
+| YAML       | An embedded language, such as a GitHub Actions `run:`  | `info.languageId.shellscript` |
+| TypeScript | An embedded language, such as SQL in a tagged template | `info.languageId.sql`         |
+
+- In an i18n JSON file, the keys are usually English and the values in another language. Key or value is what the piece
+  is, so it's an element. The natural language comes from the user's settings, not the parser.
+- The key a value belongs to stays out of `info`. Keys are people's data, there can be thousands, and their periods
+  clash with the tag's.
+- `meta` was turned down because it means something beyond the thing, and this narrows it. `attrib` reads like an
+  element in JSON, YAML, and HTML, and sits close to `code.block.attribute`.
+
 ### Long locations in deep code
 
 Markdown stays shallow, but code, especially generated code, can nest hundreds of levels deep. Making a tag once is
