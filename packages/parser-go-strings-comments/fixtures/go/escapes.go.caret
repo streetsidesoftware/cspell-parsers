@@ -1,0 +1,72 @@
+---
+source: escapes.go
+parser: go-strings-comments
+---
+> package main
+>
+> var simple = "bell\aback\bform\ffor\never\rthe\train\vtab"
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               bell␇back␈form␌for␊ever␍the   rain␋tab
+> var quotes = "she said \"hi\" and \\left"
+#              -^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=               she said "hi" and \left
+> var octal = "\101live tree"
+#             -^^^^^^^^^^^^^- string string.doubleQuote
+=              Alive tree
+> var octalTakesThreeDigits = "\1012 trees"
+#                             -^^^^^^^^^^^- string string.doubleQuote
+=                              A2 trees
+> var hex = "\x41live tree"
+#           -^^^^^^^^^^^^^- string string.doubleQuote
+=            Alive tree
+> var unicode = "caf\u00e9 visit"
+#               -^^^^^^^^^^^^^^^- string string.doubleQuote
+=                café visit
+> var longUnicode = "\U0001F600 smile"
+#                   -^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                    😀 smile
+> var utf8Bytes = "M\xc3\xbcnchen \303\251tudes \xf0\x9f\x98\x80"
+#                 -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                  München études 😀
+> var incompleteBytes = "caf\xc3 visit \xe2\x80"
+#                       -^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                        caf� visit ��
+>
+> var newline = '\n'
+#               -^^- string string.singleQuote
+=                ␊
+> var quote = '\''
+#             -^^- string string.singleQuote
+=              '
+> var backslash = '\\'
+#                 -^^- string string.singleQuote
+=                  \
+> var letter = '\u00e9'
+#              -^^^^^^- string string.singleQuote
+=               é
+> var byteLetter = '\xe9'
+#                  -^^^^- string string.singleQuote
+=                   é
+>
+> var unknown = "\question \'quoted\'"
+#               -^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                �question 'quoted'
+> var tooShort = "\x4 \12 \u12 \U0001F60 word"
+#                -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                 � � � � word
+> var noDigits = "C:\users \xyz"
+#                -^^^^^^^^^^^^^- string string.doubleQuote
+=                 C:�users �xyz
+> var outOfRange = "\400 \ud83d \U00110000 word"
+#                  -^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                   � � � word
+> var brokenLine = "when\
+#                  -^^^^^ \
+=                   when�
+> ever"
+# ^^^^- string string.doubleQuote
+> var raw = `for\never \u00e9`
+#           -^^^^^^^^^^^^^^^^- string string.raw
+> var unterminated = "the end\
+#                    -^^^^^^^^ string string.doubleQuote
+=                     the end�

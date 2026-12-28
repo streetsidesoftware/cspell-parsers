@@ -31,10 +31,10 @@ there's no `emitFragment`-style helper and no need for any scan method itself to
 
 - Line/block comments reuse `@internal/utils`'s `stripCommentMarkers` directly (it already handles the
   doc-comment gutter-stripping correctly, and always starts with `//` or `/*`).
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair
-  (quotes or backticks). `hasClose` must come from the scan itself (whether it actually found a real closing
-  delimiter, vs. running off the end of the file) - it can't be inferred from `rawText`'s length alone, since
-  a well-formed literal can end exactly at EOF.
+- Every string and rune goes through `stripQuotes`, which strips the delimiters (quotes or backticks). Its `hasClose`
+  must come from the scan itself (whether it actually found a real closing delimiter, vs. running off the end of the
+  file) - it can't be inferred from `rawText` alone, since an unterminated string can also end with a quote
+  character.
 
 ### Escape handling
 
@@ -44,6 +44,29 @@ instead of one past it. Every backslash-skip in `scanQuotedString` goes through 
 emitted `range`/`map` can exceed `content.length`, inconsistent with the actual `rawText` (this was a real bug
 in the combined package, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 - see
 `parsers.test.ts`'s "unterminated literals ending in a trailing lone backslash" tests).
+
+The emitted text of a rune or an interpreted string has its escapes decoded, with a `map` back to the source. It
+follows [What a parser sends for a string](../../docs/string-text.md) and the
+[Go specification](https://go.dev/ref/spec#Rune_literals).
+
+A broken escape affects only itself, the way a syntax colorizer handles one. Code is often checked while someone is
+still typing it, so the words around the escape must still be checked. The escape becomes U+FFFD, the replacement
+character, which separates words:
+
+- With too few digits, such as `\x4`, or a value that is too large, such as `\400`, the whole escape is replaced.
+- With no digits, such as `\question` or `C:\users`, only the backslash is replaced. The letters most likely belong to
+  a word. A backslash before a line break is handled the same way.
+- A `\u` or `\U` escape for a surrogate or a value past U+10FFFF is replaced too.
+
+Both `\'` and `\"` are decoded in strings and runes alike, although Go allows each in only one of them.
+
+Byte escapes of `\x80` or `\200` and above mean different things in the two kinds of literal:
+
+- In a string they are bytes, and Go strings are normally UTF-8. Neighboring byte escapes are decoded together, so
+  `"\xc3\xa9"` is `é`. A byte that isn't part of a valid character becomes U+FFFD.
+- In a rune, a byte escape is a whole character, so `'\xe9'` is `é`.
+
+See `fixtures/go/escapes.go` and its `.caret` file.
 
 `scanGoRawString` deliberately does **not** call `skipEscape` at all - a raw string never processes
 backslashes as escapes, so a backslash right before the closing backtick must not "swallow" it. See
@@ -92,10 +115,9 @@ no module-specifier detection, and no template-literal interpolation:
   exercises real file content and makes intent easier to read than an escaped string literal. `fixtures/` is
   excluded from `tsc`/ESLint/Prettier (see [Build and packaging](../../docs/build-and-packaging.md#fixtures-and-samples)) because a fixture's exact bytes - quote style,
   spacing, an unterminated literal's missing closing delimiter - are frequently what's being asserted on;
-  don't let a formatter "fix" one. The one exception is the trailing-lone-backslash-at-EOF regression case,
-  which is embedded inline in the test itself (matching
-  `@cspell/parser-typescript-strings-comments`'s convention) since the test needs precise control over the
-  file's very last character.
+  don't let a formatter "fix" one. Two groups of tests embed their source inline instead: the
+  trailing-lone-backslash-at-EOF cases, which need control over the file's very last character, and the `escapes`
+  cases, where each escape sits next to the text it decodes to.
 - `samples/` is a real, separate end-to-end check: actual cspell configs plus real source files, run for real
   by `pnpm run test:cspell` (`cspell .` from the package root). `samples/customize` in particular proves the
   `customizePlugin` tag filter is doing something real (a genuine misspelling in a segment the filter
