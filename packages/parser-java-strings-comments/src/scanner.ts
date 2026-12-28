@@ -1,35 +1,11 @@
-import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { createCodeTagsEmitter, stripCommentMarkers } from '@internal/utils';
+import type { ParsedText } from '@cspell/cspell-types';
+import type { DecodedText } from '@internal/utils';
+import { createCodeTagsEmitter, joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import { decodeEscapes, findEscapeEnd } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
-/**
- * Strips a fixed-length opening/closing delimiter pair (quotes) from `rawText`. `hasClose` must come from
- * the scan itself (whether it actually found a closing delimiter, vs. running off the end of the file) -
- * it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at EOF.
- */
-function stripDelimited(
-  rawText: string,
-  openLen: number,
-  closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
-}
-
-/**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
- * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it.
- */
-function skipEscape(content: string, i: number): number {
-  return Math.min(i + 2, content.length);
-}
+const TEXT_BLOCK_QUOTES = '"""';
 
 /**
  * Scans Java source for comments and character/string/text-block literals, tagging everything else as
@@ -116,7 +92,7 @@ export class Scanner {
         break;
       }
       if (content[i] === '\\') {
-        i = skipEscape(content, i);
+        i = findEscapeEnd(content, i);
         continue;
       }
       i++;
@@ -124,7 +100,7 @@ export class Scanner {
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
     const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const { text, map } = decodeLiteral(rawText, quote, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -137,7 +113,7 @@ export class Scanner {
     let closed = false;
     while (i < content.length) {
       if (content[i] === '\\') {
-        i = skipEscape(content, i);
+        i = findEscapeEnd(content, i);
         continue;
       }
       if (content[i] === '"' && content[i + 1] === '"' && content[i + 2] === '"') {
@@ -149,8 +125,22 @@ export class Scanner {
     }
     const end = i;
     const rawText = content.slice(start, end);
-    const { text, map } = stripDelimited(rawText, 3, 3, closed);
+    const { text, map } = decodeLiteral(rawText, TEXT_BLOCK_QUOTES, closed);
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: TAGS.STRING_TEXT_BLOCK };
   }
+}
+
+/**
+ * Strips the quotes from the `rawText` of a literal and decodes its escapes.
+ *
+ * `hasClose` must come from the scan itself: an unterminated literal can also end with a quote character, such as `"abc\"`.
+ */
+function decodeLiteral(rawText: string, quotes: string, hasClose: boolean): DecodedText {
+  const contentEnd = hasClose ? rawText.length - quotes.length : rawText.length;
+  return joinDecodedParts([
+    { rawText: quotes, text: '' },
+    ...decodeEscapes(rawText.slice(quotes.length, contentEnd), quotes === TEXT_BLOCK_QUOTES),
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
 }

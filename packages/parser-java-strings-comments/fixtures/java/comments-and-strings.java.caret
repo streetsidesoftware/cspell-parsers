@@ -26,6 +26,8 @@ parser: java-strings-comments
 #                            -^- string string.singleQuote
 >     private char escapedQuote = '\'';
 #                                 -^^- string string.singleQuote
+=                                  '
 >     private String quoteInside = "she said \"hi\" then left";
 #                                  -^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                                   she said "hi" then left
 > }

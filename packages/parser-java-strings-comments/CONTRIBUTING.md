@@ -43,20 +43,34 @@ every scan method:
 
 - Line/block comments reuse `@internal/utils`'s `stripCommentMarkers` directly (it already handles the
   Javadoc gutter-stripping correctly, and always starts with `//` or `/*`).
-- `stripDelimited(rawText, openLen, closeLen, hasClose)` strips a fixed-length open/close delimiter pair -
-  1-character quotes for a char/string literal, 3-character `"""` for a text block. `hasClose` must come
-  from the scan itself (whether it actually found a real closing delimiter, vs. running off the end of the
-  file) - it can't be inferred from `rawText`'s length alone, since a well-formed literal can end exactly at
-  EOF.
+- `decodeLiteral(rawText, quotes, hasClose)` strips the quotes and decodes the escapes. `hasClose` must come from the
+  scan itself (whether it found a real closing delimiter, vs. running off the end of the file) - it can't be
+  inferred from `rawText`, since an unterminated literal can also end with a quote, such as `"abc\"`.
 
 ### Escape handling
 
-`skipEscape(content, i)` clamps a backslash-escape skip (`i + 2`) to `content.length`, so a trailing lone
-backslash right at EOF (an unterminated char/string literal or text block ending mid-escape) lands on the
-end of `content` instead of one past it. Every backslash-skip in `scanQuotedString`/`scanJavaTextBlock` goes
-through this - without it, the emitted `range`/`map` can exceed `content.length`, inconsistent with the
-actual `rawText` (this was a real bug, found by Copilot's review of `@cspell/parser-strings-comments` PR #60 -
-see `parsers.test.ts`'s "unterminated literals at EOF" tests).
+The escapes are handled in `src/escapes.ts`, by the rules of the
+[Java Language Specification](https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html) (3.3 and 3.10.7).
+One regular expression defines what an escape is. The scan uses it, through `findEscapeEnd`, to step over escapes
+while it looks for the closing quote. `decodeEscapes` uses it to split the content into plain text and decoded
+escapes, and `@internal/utils`'s `joinDecodedParts` builds the text and its `map`.
+
+Some cases aren't obvious:
+
+- `\\u00e9` is an escaped backslash followed by plain text. Only a backslash that isn't itself escaped starts a Unicode
+  escape.
+- `\u005c` is a backslash, and can start an escape: `\u005cn` is a newline.
+- An octal escape ends at `\377`, so `\400` is `\40` followed by `0`.
+- A backslash before a line break joins the lines in a text block only. It's malformed in a string.
+- A malformed escape, such as `\q`, is kept as it is.
+- A backslash at the end of the file is kept as it is. No `range` or `map` may go past the end of the file.
+
+Three things differ from Java on purpose:
+
+- The indentation of a text block is kept.
+- `\u0022` and `\u0027` don't end a literal. Java translates them before it looks for the closing quote.
+- An octal escape ends before a digit written as a Unicode escape, so `\1\u0031` is `\1` followed by `1`. Java reads it
+  as `\11`.
 
 ## Javadoc detection
 
