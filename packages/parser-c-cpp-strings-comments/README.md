@@ -219,6 +219,10 @@ interface TagFilterOptions {
   is still spell checked.
 - **A trailing `\` outside a literal isn't treated as a line continuation.** Backslash escapes are only
   recognized inside a string or char literal.
+- **Some escapes aren't turned into their character.** A named escape, such as `\N{EM DASH}`, ends the word
+  it is in. So does an octal or hex escape that isn't valid UTF-8 in a string without the prefix `L`, `u` or `U`.
+
+<!--- Tested by src/parsers.test.ts: "replaces each escape in %j that is not a valid character, or is named" --->
 
 ## Requirements
 

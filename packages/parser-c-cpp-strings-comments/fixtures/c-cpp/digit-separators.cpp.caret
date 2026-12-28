@@ -9,6 +9,7 @@ parser: c-cpp-strings-comments
 > const double tiny = .000'001;
 > const char quote = '\'';
 #                    -^^- string string.singleQuote
+=                     '
 > const char16_t wide = u'w';
 #                        -^- string string.singleQuote
 > const char *after = "a real string after the numbers";
