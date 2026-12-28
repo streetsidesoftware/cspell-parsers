@@ -23,6 +23,7 @@ parser: csharp-strings-comments
 #                    --^^^^^^^^^^^^^^^^^^^^^^- string string.verbatim
 >         var quoted = @"she said ""hello"" softly";
 #                      --^^^^^^^^^^^^^^^^^^^^^^^^^- string string.verbatim
+=                        she said "hello" softly
 >         var message = $"Hello, {name}! Today is {DateTime.Now:yyyy-MM-dd}.";
 #                         ^^^^^^^ string string.interpolated
 #                                      ^^^^^^^^^^^ string string.interpolated
@@ -30,6 +31,7 @@ parser: csharp-strings-comments
 >         var both = $@"Path is {path} and it has a "" quote";
 #                       ^^^^^^^^ string string.verbatim string.interpolated
 #                                     ^^^^^^^^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+=                                      and it has a " quote
 >         var raw = """
 #                   --- \
 >             A raw string literal

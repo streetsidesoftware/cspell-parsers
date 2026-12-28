@@ -11,10 +11,14 @@ parser: csharp-strings-comments
 >     public string DollarAt(string root, string name) => $@"Root is {root} and file is ""{name}""";
 #                                                            ^^^^^^^^ string string.verbatim string.interpolated
 #                                                                          ^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+=                                                                           and file is "
 #                                                                                               ^^ string string.verbatim string.interpolated
+=                                                                                               "
 >
 >     public string AtDollar(string root, string name) => @$"Root is {root} and file is ""{name}""";
 #                                                            ^^^^^^^^ string string.verbatim string.interpolated
 #                                                                          ^^^^^^^^^^^^^^^ string string.verbatim string.interpolated
+=                                                                           and file is "
 #                                                                                               ^^ string string.verbatim string.interpolated
+=                                                                                               "
 > }
