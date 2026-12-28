@@ -80,5 +80,6 @@ export function decodeHtmlTextParts(parts: readonly HtmlTextPart[]): DecodedText
     map.push(part.text.length, decoded.length);
     text += decoded;
   }
-  return { text, map };
+  // Only the joined text shows which surrogates are unpaired.
+  return { text: text.toWellFormed(), map };
 }

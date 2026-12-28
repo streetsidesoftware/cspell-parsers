@@ -16,14 +16,17 @@ export interface DecodedText {
 }
 
 /**
- * Decodes a sequence of string/template-literal parts - as split out by a grammar that already
- * distinguishes literal text from escape sequences (e.g. tree-sitter's `string_fragment` and
- * `escape_sequence` node types) - into the text a spell checker should actually see, plus a `map` back
- * to the original (still-escaped) source. `\u00e9` and `\x41` become `é` and `A`; `\n`/`\t`/etc. become
- * their real control character; a line-continuation escape (backslash followed by an actual newline)
- * disappears entirely (zero-length replacement). This does not handle the surrounding quotes/backticks
- * or the delimiters of a template substitution (`${`/`}`) - a caller splits those out separately, the
- * same way `parts` was already split from them.
+ * Decodes the parts of a JavaScript string into the text to spell check, with a map back to the source.
+ *
+ * Escapes are decoded by JavaScript's rules:
+ *
+ * - `\n`, `\x41`, `\u00e9` and octal escapes such as `\101` become their character.
+ * - A line continuation is left out.
+ * - Half of a surrogate pair without its other half becomes U+FFFD, the replacement character.
+ * - The broken part of a broken escape, such as `\x4`, becomes U+FFFD.
+ *
+ * The caller splits the string into parts.
+ * It leaves out the quotes, and the delimiters of a template substitution (`${` and `}`).
  */
 export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
   const map: SourceMap = [];
@@ -33,7 +36,9 @@ export function decodeStringParts(parts: readonly StringPart[]): DecodedText {
     map.push(part.text.length, decoded.length);
     text += decoded;
   }
-  return { text, map };
+  // Only the joined text shows which surrogates are unpaired.
+  // The replacement has the same length, which keeps the map valid.
+  return { text: text.toWellFormed(), map };
 }
 
 /** One piece of a string literal, already decoded by the parser for its language. */
@@ -73,6 +78,14 @@ export function joinDecodedParts(parts: Iterable<DecodedPart>): DecodedText {
   return { text, map };
 }
 
+/**
+ * Matches the digits of an octal escape.
+ *
+ * The highest value is 377.
+ * In `\400`, the escape is `\40` and the last `0` is plain text.
+ */
+const OCTAL_DIGITS = /^[0-3]?[0-7]{1,2}/;
+
 /** Decodes one escape sequence's raw text (always starting with `\`) to the character(s) it represents. */
 function decodeEscapeSequence(raw: string): string {
   const c = raw[1];
@@ -90,9 +103,14 @@ function decodeEscapeSequence(raw: string): string {
     case 'v':
       return '\v';
     case '0':
-      // Bare "\0" is NUL; anything longer (e.g. "\012") is a legacy octal escape - not decoded to its
-      // numeric value (rare/deprecated, and never spell-checkable content either way), just left as digits.
-      return raw.length === 2 ? '\0' : raw.slice(1);
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+    case '6':
+    case '7':
+      return raw.slice(1).replace(OCTAL_DIGITS, (digits) => String.fromCharCode(parseInt(digits, 8)));
     case '\\':
     case "'":
     case '"':
@@ -104,26 +122,35 @@ function decodeEscapeSequence(raw: string): string {
     case '\u2028':
     case '\u2029':
       return ''; // line continuation - splices the escaped line break out of the string entirely
+    case 'x':
+    case 'u':
+      return decodeHexEscape(raw);
+    default:
+      // Everything else, such as an unrecognized letter: the JS/TS spec just drops the backslash and keeps
+      // the character(s) after it as-is.
+      return raw.slice(1);
   }
+}
 
-  try {
-    switch (c) {
-      case 'x': {
-        const hex = raw.slice(2);
-        return /^[0-9a-fA-F]{2}$/.test(hex) ? String.fromCharCode(parseInt(hex, 16)) : raw.slice(1);
-      }
-      case 'u': {
-        const hex = raw[2] === '{' ? raw.slice(3, -1) : raw.slice(2);
-        return /^[0-9a-fA-F]+$/.test(hex) ? String.fromCodePoint(parseInt(hex, 16)) : raw.slice(1);
-      }
-      default:
-        // Everything else (an unrecognized letter, or a legacy octal digit like "\1"): the JS/TS spec just
-        // drops the backslash and keeps the character(s) after it as-is.
-        return raw.slice(1);
-    }
-  } catch {
-    // e.g. \u{110000} - syntactically valid but out of Unicode's range, so String.fromCodePoint throws.
-    // Fall back to the same "drop just the backslash" behavior as any other unrecognized escape.
-    return raw.slice(1);
+const REPLACEMENT_CHARACTER = '\ufffd';
+
+/** A complete hex escape: `\x41`, `\u00e9` or `\u{1F600}`. */
+const HEX_ESCAPE = /^\\(?:x([\da-f]{2})|u([\da-f]{4})|u\{([\da-f]+)\})$/i;
+
+/**
+ * Decodes a `\x` or `\u` escape.
+ *
+ * In a broken escape, U+FFFD replaces:
+ * - the whole escape, when it has too few digits or its value is too large;
+ * - only the backslash, when it has no digits. The letters are most likely part of a word, as in `C:\users`.
+ */
+function decodeHexEscape(raw: string): string {
+  const [, byte, unit, codePoint] = HEX_ESCAPE.exec(raw) ?? [];
+  const digits = byte ?? unit ?? codePoint;
+  if (digits !== undefined) {
+    const value = parseInt(digits, 16);
+    return value <= 0x10ffff ? String.fromCodePoint(value) : REPLACEMENT_CHARACTER;
   }
+  const hasDigits = /^\\(?:x|u\{?)[\da-f]/i.test(raw);
+  return hasDigits ? REPLACEMENT_CHARACTER : REPLACEMENT_CHARACTER + raw.slice(1);
 }

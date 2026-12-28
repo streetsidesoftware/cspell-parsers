@@ -10,3 +10,5 @@ const malformed = "\xZ \u12 word";
 const template = `one\ntwo ${newline} three\tfour`;
 const rawPath = String.raw`C:\new ${tab} \temp`;
 const spacedRawPath = String.raw `C:\new`;
+const octal = "\101live tree";
+const halfPair = "half \ud83d pair";

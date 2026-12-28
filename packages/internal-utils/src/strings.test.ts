@@ -74,12 +74,55 @@ describe('decodeStringParts', () => {
     expect(decodeStringParts([esc('\\q')])).toEqual({ text: 'q', map: [2, 1] });
   });
 
-  it('falls back to dropping just the backslash for a \\u{...} code point past U+10FFFF', () => {
-    expect(decodeStringParts([esc('\\u{110000}')])).toEqual({ text: 'u{110000}', map: [10, 9] });
+  it.each(['\\x4', '\\u1', '\\u12f', '\\u{41', '\\u{110000}', '\\u{fffffffffffffffffff}'])(
+    'replaces the whole broken escape %j with U+FFFD',
+    (raw) => {
+      expect(decodeStringParts([esc(raw)])).toEqual({ text: '\ufffd', map: [raw.length, 1] });
+    },
+  );
+
+  it.each([
+    ['\\x', '\ufffdx'],
+    ['\\u', '\ufffdu'],
+  ])('replaces only the backslash of %j, which has no digits', (raw, text) => {
+    expect(decodeStringParts([esc(raw)])).toEqual({ text, map: [2, 2] });
   });
 
-  it('leaves a legacy multi-digit octal escape as its literal digits, not its numeric value', () => {
-    expect(decodeStringParts([esc('\\12')])).toEqual({ text: '12', map: [3, 2] });
+  it.each([
+    ['\\1', '\x01'],
+    ['\\12', '\n'],
+    ['\\012', '\n'],
+    ['\\101', 'A'],
+    ['\\377', '\xff'],
+    ['\\400', '\x200'],
+    ['\\8', '8'],
+    ['\\9', '9'],
+  ])('decodes the octal escape %j to %j', (raw, text) => {
+    expect(decodeStringParts([esc(raw)])).toEqual({ text, map: [raw.length, text.length] });
+  });
+
+  it.each([
+    ['a high half', [frag('a'), esc('\\ud83d'), frag('b')], 'a\ufffdb'],
+    ['a low half', [frag('a'), esc('\\ude00'), frag('b')], 'a\ufffdb'],
+    ['a half as a code point', [frag('a'), esc('\\u{D800}'), frag('b')], 'a\ufffdb'],
+    ['two halves in the wrong order', [esc('\\ude00'), esc('\\ud83d')], '\ufffd\ufffd'],
+    ['a half before a pair', [esc('\\ud83d'), esc('\\ud83d'), esc('\\ude00')], '\ufffd😀'],
+  ])('replaces %s of a surrogate pair with U+FFFD', (_, parts, text) => {
+    const result = decodeStringParts(parts);
+    expect(result.text).toBe(text);
+    expect(mapIsConsistent(parts, result.text, result.map)).toBe(true);
+  });
+
+  it.each([
+    ['two escapes', [esc('\\ud83d'), esc('\\ude00')]],
+    ['two code point escapes', [esc('\\u{d83d}'), esc('\\u{de00}')]],
+    ['an escape and a literal half', [esc('\\ud83d'), frag('\ude00')]],
+    ['a literal half and an escape', [frag('\ud83d'), esc('\\ude00')]],
+    ['a line continuation between the halves', [esc('\\ud83d'), esc('\\\n'), esc('\\ude00')]],
+  ])('keeps a surrogate pair made of %s', (_, parts) => {
+    const result = decodeStringParts(parts);
+    expect(result.text).toBe('😀');
+    expect(mapIsConsistent(parts, result.text, result.map)).toBe(true);
   });
 
   it('reproduces the café example from the SourceMap doc comment', () => {
