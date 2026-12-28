@@ -22,10 +22,11 @@ parser: csharp-strings-comments
 #                      -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
 =                       café visit 😀 smile 😀 pair � half � past
 >
->     // Malformed escapes stay as written.
-#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
->     string malformed = "\quick \xZebra \u12 \U0001F60 word";
-#                        -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+>     // Broken escapes become U+FFFD: only the backslash, or the whole escape when it has too few digits.
+#     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
+>     string broken = "\quick \xZebra C:\users \400 \u12 \U0001F60 C:\ubuntu word";
+#                     -^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^- string string.doubleQuote
+=                      �quick �xZebra C:�users �400 � � C:�untu word
 >
 >     char quote = '\'';
 #                  -^^- string string.singleQuote
@@ -67,4 +68,4 @@ parser: csharp-strings-comments
 #     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment comment.line
 >     string unfinished = "one\ttwo\
 #                         -^^^^^^^^^ string string.doubleQuote
-=                          one    two\
+=                          one    two�

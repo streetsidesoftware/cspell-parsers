@@ -264,8 +264,34 @@ describe('csharp-strings-comments parser', () => {
       expect(decode(literal)).toEqual([expected]);
     });
 
-    it.each(['\\q', '\\x', '\\xZ', '\\u12', '\\U0011000', '\\\n'])('keeps the malformed %j as written', (source) => {
-      expect(decode(`"one${source} two\\t"`)).toEqual([`one${source} two\t`]);
+    it.each([
+      ['\\q', '\ufffdq'],
+      ['\\x', '\ufffdx'],
+      ['\\xZ', '\ufffdxZ'],
+      ['\\400', '\ufffd400'],
+      ['\\users', '\ufffdusers'],
+      ['\\{', '\ufffd{'],
+      ['\\\n', '\ufffd\n'],
+      ['\\u12', '\ufffd'],
+      ['\\ubuntu', '\ufffduntu'],
+      ['\\U0011000', '\ufffd'],
+    ])('replaces the broken %j with U+FFFD in a regular and an interpolated string', (source, expected) => {
+      expect(decode(`"one${source} two\\t"`)).toEqual([`one${expected} two\t`]);
+      expect(decode(`$"one${source} two\\t"`)).toEqual([`one${expected} two\t`]);
+    });
+
+    it.each([
+      [String.raw`'\q'`, '\ufffdq'],
+      [String.raw`'\u12'`, '\ufffd'],
+    ])('replaces the broken escape in the char literal %s with U+FFFD', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
+    });
+
+    it.each([
+      ['"abc\\', 'abc\ufffd'],
+      ['$"abc\\', 'abc\ufffd'],
+    ])('replaces a lone backslash at the end of the unterminated %j with U+FFFD', (literal, expected) => {
+      expect(decode(literal)).toEqual([expected]);
     });
 
     it.each([
@@ -427,3 +453,5 @@ describe('csharp-strings-comments parser', () => {
     });
   });
 });
+
+// cspell:ignore untu

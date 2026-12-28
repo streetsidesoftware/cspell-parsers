@@ -94,7 +94,11 @@ The module `escapes.ts` decodes the escapes in a string's text. The kind of stri
 
 The scan for a string's end doesn't decode. It only steps over each escape.
 
-Malformed escapes are errors in C#, so they stay as written.
+An escape that C# rejects becomes U+FFFD, as `docs/string-text.md` says for broken escapes:
+
+- **`\u` or `\U` with too few digits:** the whole escape, as in `\ub` in `"C:\ubuntu"`.
+- **Any other character after the backslash, or none:** only the backslash. This covers `\q`, `\4` and a backslash
+  at the end of an unterminated string.
 
 An escape whose value isn't a valid character becomes U+FFFD: half of a surrogate pair, or a code point past U+10FFFF.
 

@@ -133,10 +133,13 @@ Strings are checked as your program sees them, with their escapes decoded:
 <!--- Tested by src/parsers.test.ts: "decodes a verbatim string's doubled "" to one quote" --->
 <!--- Tested by src/parsers.test.ts: "decodes doubled {{ and }} to literal braces, not the start of a hole" --->
 
-Raw strings have no escapes, so they're checked as written. So is a malformed escape, such as `\q`.
+Raw strings have no escapes, so they're checked as written.
+
+An escape that C# rejects, such as `\q`, becomes U+FFFD, the replacement character. It isn't a letter, so it ends a
+word: `"C:\users"` is checked as `C:` and `users`.
 
 <!--- Tested by src/parsers.test.ts: "keeps backslashes in verbatim and raw strings" --->
-<!--- Tested by src/parsers.test.ts: "keeps the malformed %j as written" --->
+<!--- Tested by src/parsers.test.ts: "replaces the broken %j with U+FFFD in a regular and an interpolated string" --->
 
 ### The `code` tag
 

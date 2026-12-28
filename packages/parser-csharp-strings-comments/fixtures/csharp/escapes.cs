@@ -7,8 +7,8 @@ public class Escapes
     string hex = "\x0048ello \x9tab \x20ACuro";
     string unicode = "caf\u00e9 visit \U0001F600 smile \ud83d\ude00 pair \ud83d half \U00110000 past";
 
-    // Malformed escapes stay as written.
-    string malformed = "\quick \xZebra \u12 \U0001F60 word";
+    // Broken escapes become U+FFFD: only the backslash, or the whole escape when it has too few digits.
+    string broken = "\quick \xZebra C:\users \400 \u12 \U0001F60 C:\ubuntu word";
 
     char quote = '\'';
     char accent = '\u00e9';
