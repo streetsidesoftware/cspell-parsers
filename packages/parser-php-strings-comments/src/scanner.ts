@@ -1,6 +1,9 @@
 import type { ParsedText, SourceMap } from '@cspell/cspell-types';
-import { stripCommentMarkers } from '@internal/utils';
+import type { DecodedPart, DecodedText } from '@internal/utils';
+import { joinDecodedParts, stripCommentMarkers } from '@internal/utils';
 
+import type { EscapedStringKind } from './escapes.ts';
+import { decodeEscapeAt } from './escapes.ts';
 import { TAGS } from './tags.ts';
 
 /**
@@ -15,23 +18,55 @@ function stripLineMarker(rawText: string, markerLen: number): { text: string; ma
 }
 
 /**
- * Strips a fixed-length opening/closing delimiter pair from `rawText` (quotes, or a heredoc/nowdoc's
- * `<<<ID\n` header and `\nID` footer). `hasClose` must reflect whether the scan actually found a genuine
- * closing delimiter (as opposed to running off the end of the file), since an unterminated literal has
- * nothing to strip at the end.
+ * Strips the delimiters of a string literal, and decodes the escapes between them.
+ *
+ * - The delimiters are quotes, or the `<<<ID\n` header and `ID` footer of a heredoc or nowdoc.
+ * - `closeLen` is 0 for an unterminated literal.
+ * - `kind` is undefined for a nowdoc, which has no escapes.
  */
-function stripDelimited(
+function decodeDelimited(
   rawText: string,
   openLen: number,
   closeLen: number,
-  hasClose: boolean,
-): { text: string; map: SourceMap } {
-  const contentEnd = hasClose ? rawText.length - closeLen : rawText.length;
-  const text = rawText.slice(openLen, contentEnd);
-  const map: SourceMap = [openLen, 0];
-  if (text.length) map.push(text.length, text.length);
-  if (hasClose) map.push(closeLen, 0);
-  return { text, map };
+  kind: EscapedStringKind | undefined,
+): DecodedText {
+  const contentEnd = rawText.length - closeLen;
+  const content = rawText.slice(openLen, contentEnd);
+  return joinDecodedParts([
+    { rawText: rawText.slice(0, openLen), text: '' },
+    ...(kind ? decodeContent(content, kind) : [{ rawText: content, text: content }]),
+    { rawText: rawText.slice(contentEnd), text: '' },
+  ]);
+}
+
+/**
+ * Splits the content of a string into plain text and decoded escapes.
+ *
+ * The code in a `{$...}` or `${...}` hole stays as is.
+ */
+function* decodeContent(content: string, kind: EscapedStringKind): Generator<DecodedPart> {
+  let plainStart = 0;
+  let i = 0;
+  while (i < content.length) {
+    if (kind !== 'single' && (content.startsWith('{$', i) || content.startsWith('${', i))) {
+      i = skipPhpBraceInterpolation(content, content.indexOf('{', i));
+      continue;
+    }
+    if (content[i] !== '\\') {
+      i++;
+      continue;
+    }
+    const { rawText, text } = decodeEscapeAt(content, i, kind);
+    if (text !== rawText) {
+      const plain = content.slice(plainStart, i);
+      yield { rawText: plain, text: plain };
+      yield { rawText, text };
+      plainStart = i + rawText.length;
+    }
+    i += rawText.length;
+  }
+  const plain = content.slice(plainStart);
+  yield { rawText: plain, text: plain };
 }
 
 function isIdentChar(ch: string | undefined): boolean {
@@ -39,16 +74,16 @@ function isIdentChar(ch: string | undefined): boolean {
 }
 
 /**
- * Advances past a backslash escape (`\x` as one unit) without stepping beyond `content.length` - a trailing
- * backslash with nothing after it (an unterminated literal ending mid-escape) has nothing left to escape, so
- * this just lands on the end of `content` instead of one past it. Every backslash-skip in this file goes
- * through here so a `range`/`map` built from the resulting index never exceeds `content.length`.
+ * Advances past a backslash and the character after it.
+ *
+ * A backslash at the very end of `content` has nothing after it, so this stops at `content.length`.
+ * The scans for the end of a literal use this, which keeps the literal's `range` within the content.
  */
 function skipEscape(content: string, i: number): number {
   return Math.min(i + 2, content.length);
 }
 
-/** Skips a single `'...'`/`"..."` run (backslash-escaping the next character), used inside PHP's `{$...}`. */
+/** Skips a `'...'` or `"..."` string inside an interpolation hole. */
 function skipSimpleQuoted(content: string, start: number, quote: string): number {
   let i = start + 1;
   while (i < content.length && content[i] !== quote) {
@@ -58,10 +93,12 @@ function skipSimpleQuoted(content: string, start: number, quote: string): number
 }
 
 /**
- * Skips a PHP complex-interpolation `{$...}` hole inside a double-quoted string or heredoc, respecting
- * brace depth and any nested quotes (e.g. `"{$arr['key']}"`) - without this, the `'` in `'key'` would look
- * like the string's own closing quote to a naive scan. The hole's contents are skipped over as part of the
- * same string, not split out into their own `ParsedText` - see `CONTRIBUTING.md` for why.
+ * Skips the code in a `{$...}` or `${...}` hole, where `start` is the hole's `{`.
+ *
+ * It tracks brace depth and skips nested strings. Otherwise a quote in the hole, as in `"{$arr["key"]}"`,
+ * would look like the end of the outer string.
+ *
+ * See `CONTRIBUTING.md` for why a hole isn't split out into its own `ParsedText`.
  */
 function skipPhpBraceInterpolation(content: string, start: number): number {
   let i = start;
@@ -295,8 +332,8 @@ export class Scanner {
     }
     const end = closed ? i + 1 : i;
     const rawText = content.slice(start, end);
-    const tag = quote === "'" ? TAGS.STRING_SINGLE : TAGS.STRING_DOUBLE;
-    const { text, map } = stripDelimited(rawText, 1, 1, closed);
+    const tag = allowInterpolation ? TAGS.STRING_DOUBLE : TAGS.STRING_SINGLE;
+    const { text, map } = decodeDelimited(rawText, 1, closed ? 1 : 0, allowInterpolation ? 'double' : 'single');
     this.i = end;
     return { text, rawText, map, range: [start, end], tags: tag };
   }
@@ -342,14 +379,15 @@ export class Scanner {
     const rawText = content.slice(start, markerEnd);
     const headerLen = bodyStart - start;
     const footerLen = markerEnd - bodyEnd;
-    const { text, map } = stripDelimited(rawText, headerLen, footerLen, found !== null);
+    const isNowdoc = quote === "'";
+    const { text, map } = decodeDelimited(rawText, headerLen, footerLen, isNowdoc ? undefined : 'heredoc');
     this.i = markerEnd;
     yield {
       text,
       rawText,
       map,
       range: [start, markerEnd],
-      tags: quote === "'" ? TAGS.STRING_NOWDOC : TAGS.STRING_HEREDOC,
+      tags: isNowdoc ? TAGS.STRING_NOWDOC : TAGS.STRING_HEREDOC,
     };
   }
 }
