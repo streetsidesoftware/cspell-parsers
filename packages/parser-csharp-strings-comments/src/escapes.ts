@@ -15,8 +15,10 @@ const BACKSLASH_ESCAPE = /\\(?:['"\\0abefnrtv]|x[\da-fA-F]{1,4}|u[\da-fA-F]{4}|U
  *
  * - With too few digits after `\u` or `\U`, it takes the digits too.
  * - Otherwise, it is the backslash alone, because what follows is most likely part of a word.
+ * - It matches any backslash, so it must come after `BACKSLASH_ESCAPE` in a pattern.
  */
 const BROKEN_ESCAPE = /\\(?:u[\da-fA-F]{1,3}|U[\da-fA-F]{1,7})?/;
+const VALID_ESCAPE = new RegExp(`^${BACKSLASH_ESCAPE.source}$`);
 const DOUBLED_QUOTE = /""/;
 const DOUBLED_BRACE = /\{\{|\}\}/;
 
@@ -28,9 +30,6 @@ const ESCAPE_PATTERNS: Readonly<Record<EscapeKind, RegExp>> = {
 };
 
 const REPLACEMENT_CHARACTER = '\ufffd';
-
-/** The number of hex digits an escape needs. */
-const DIGIT_COUNTS: Readonly<Record<string, number>> = { x: 1, u: 4, U: 8 };
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
   "'": "'",
@@ -62,12 +61,8 @@ export function decodeEscapes(content: string, kind: EscapeKind): DecodedPart[] 
 function decodeEscape(escape: string): string {
   // A doubled quote or brace.
   if (escape[0] !== '\\') return escape[0];
-  return SIMPLE_ESCAPES[escape[1]] ?? (isBroken(escape) ? REPLACEMENT_CHARACTER : decodeCodePoint(escape.slice(2)));
-}
-
-function isBroken(escape: string): boolean {
-  const digitCount = DIGIT_COUNTS[escape[1]];
-  return digitCount === undefined || escape.length - 2 < digitCount;
+  if (!VALID_ESCAPE.test(escape)) return REPLACEMENT_CHARACTER;
+  return SIMPLE_ESCAPES[escape[1]] ?? decodeCodePoint(escape.slice(2));
 }
 
 /**

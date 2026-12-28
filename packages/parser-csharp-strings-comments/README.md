@@ -135,8 +135,8 @@ Strings are checked as your program sees them, with their escapes decoded:
 
 Raw strings have no escapes, so they're checked as written.
 
-An escape that C# rejects, such as `\q`, becomes U+FFFD, the replacement character. It isn't a letter, so it ends a
-word: `"C:\users"` is checked as `C:` and `users`.
+A broken escape, one that C# rejects, gets U+FFFD, the replacement character: `"C:\users"` is checked as `C:�users`.
+U+FFFD isn't a letter, so it ends a word.
 
 <!--- Tested by src/parsers.test.ts: "keeps backslashes in verbatim and raw strings" --->
 <!--- Tested by src/parsers.test.ts: "replaces the broken %j with U+FFFD in a regular and an interpolated string" --->
